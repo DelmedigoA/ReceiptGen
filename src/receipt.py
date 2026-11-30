@@ -9,6 +9,9 @@ from src.utils import get_height, get_random_date, get_random_telephone, get_pro
 from faker import Faker
 import numpy as np
 
+# Resources live next to the repository, not inside the Colab runtime.
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 class Receipt:
     def __init__(
         self,
@@ -18,7 +21,8 @@ class Receipt:
         lang: str = "hebrew"
     ):
         self.lang = lang
-        self.fonts_dir = f"resources/{self.lang}/fonts"
+        self.resources_dir = os.path.join(BASE_DIR, "resources")
+        self.fonts_dir = os.path.join(self.resources_dir, self.lang, "fonts")
         self.mode = mode
         self.size = size
         self.color = color
@@ -37,7 +41,7 @@ class Receipt:
         self.text_size = self.h // 60
 
     def set_products(self):
-        with open(f"/content/ReceiptGen/resources/{self.lang}/products/names.txt", "r") as file:
+        with open(os.path.join(self.resources_dir, self.lang, "products", "names.txt"), "r", encoding="utf-8") as file:
             text = file.read()
             products = text.split("\n")
             random.shuffle(products)
@@ -55,7 +59,7 @@ class Receipt:
         self.image = Image.fromarray(cropped, 'L')
   
     def set_stores(self):
-        with open(f"/content/ReceiptGen/resources/{self.lang}/stores/names.txt", "r") as file:
+        with open(os.path.join(self.resources_dir, self.lang, "stores", "names.txt"), "r", encoding="utf-8") as file:
             text = file.read()
             stores = text.split("\n")
             random.shuffle(stores)
@@ -91,7 +95,7 @@ class Receipt:
             "foreground": (0, 0, 0),
             "text_distance": 8,
             "center_text": True,
-            "font_path": "/content/ReceiptGen/resources/hebrew/fonts/cour.ttf",
+            "font_path": os.path.join(self.fonts_dir, "cour.ttf"),
             "quiet_zone": 1.0,
             "font_size": 16,
             "module_width": 0.25,
@@ -109,7 +113,7 @@ class Receipt:
         self.texts.append(dict(text="BARCOD", x=paste_x, y=self.y, height=new_height))
 
     def show(self):
-        display(self.image)
+        self.image.show()
 
     def add_date(self):
         self.bar_down(random.randint(0, self.h // 100))
@@ -143,11 +147,12 @@ class Receipt:
         for x, col in zip(xs, columns):
             self.add_text(text=(len(col) + 2) * "-", x=x, font_size=14)
         product_ids = [get_product_id() for i in range(random.randint(1,8))]
+        product_names = random.choices(self.products, k=len(product_ids))
         random.shuffle(product_names)
         product_prices = ["{:.2f}".format(random.uniform(1, 10)) for _ in range(len(product_names))]
         quantities = ["{:.3f}".format(random.randint(1,200) / 100) for _ in range(len(product_names))]
         prod_items = []
-        for name, price, quantity in zip(product_ids, product_prices, quantities):
+        for name, price, quantity in zip(product_names, product_prices, quantities):
             prod_items.append({"name": name, "price": price, "quantity": quantity})
         self.total_without_maam = 0.0  # initialize the sum before VAT
         self.bar_down(random.randint(0, self.h // 20))

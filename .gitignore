@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Environment
+.venv/
+venv/
+
+# Generated files
+receipt.png
+tmp.png
+output/
+
+# macOS
+.DS_Store

@@ -1,0 +1,16 @@
+[project]
+name = "receiptgen"
+version = "1.0.1"
+description = "Synthetic Israeli receipt generator (original implementation)"
+requires-python = ">=3.11"
+dependencies = [
+    "faker>=25",
+    "numpy>=1.26",
+    "pillow>=11",
+    "python-barcode[images]>=0.15.1",
+]
+
+# The original code is a set of modules under src/, imported as src.receipt.
+# It is not packaged; uv only manages the environment.
+[tool.uv]
+package = false

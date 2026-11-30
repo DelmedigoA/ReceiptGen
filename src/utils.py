@@ -40,5 +40,5 @@ def get_random_date():
 
 def get_product_id():
     first_digit = "7"
-    number = str(random.randint(1e11,1e12))
+    number = str(random.randint(10**11, 10**12 - 1))
     return first_digit + number
