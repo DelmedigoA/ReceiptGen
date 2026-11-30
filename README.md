@@ -1,107 +1,136 @@
 # ReceiptGen
 
-Generate synthetic Israeli supermarket receipts as images with matching
-structured metadata. Each receipt gets a randomized but realistic layout:
-page size, text size, font, section template, line items, spacing, and optional
-scanner noise.
+**Randomized Israeli supermarket receipts for OCR, document AI, and synthetic
+data.** Every receipt is a realistic image plus a validated JSON record.
 
-Two templates are built in:
+<table>
+  <tr>
+    <td align="center"><img src="docs/examples/legacy.png" width="230" alt="Legacy receipt"></td>
+    <td align="center"><img src="docs/examples/classic.png" width="230" alt="Classic receipt"></td>
+    <td align="center"><img src="docs/examples/legacy-noisy.png" width="230" alt="Noisy legacy receipt"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>legacy</strong><br>large store heading, weighed rows</td>
+    <td align="center"><strong>classic</strong><br>metadata block, compact table</td>
+    <td align="center"><strong>scanner noise</strong><br>same receipt, degraded</td>
+  </tr>
+</table>
 
-- `legacy`: date-first, large store heading, weighed/unit product rows, receipt
-  metadata below the barcode. Matches the original notebook/dataset style.
-- `classic`: store-first, contact block, metadata block, and the original
-  single-receipt item table.
+The examples use light noise and rotation so the text stays readable. The
+defaults are configurable from both the CLI and the Python API.
 
-By default the generator picks a template and page geometry at random. Use
-`LayoutConfig.classic()` for the fixed 448x888 layout or `LayoutConfig.legacy()`
-for the notebook template with randomized geometry.
-
-## Install
-
-Requires Python 3.11 or newer. On macOS, Python 3.15 is recommended because its
-Pillow wheels include Raqm, which is needed for correct Hebrew shaping.
-
-```bash
-uv sync                 # from a checkout
-# or
-pip install -e .        # editable install
-```
-
-The package installs a `receiptgen` command and a Python API.
-
-## Command line
+## Try it
 
 ```bash
-receiptgen                                  # output/receipt-001.png, noisy
-receiptgen --no-noise                       # clean render
-receiptgen --layout classic                 # fixed 448x888 classic template
-receiptgen --layout legacy                  # dataset-style template only
-receiptgen -n 20 --seed 7 -o batch/         # reproducible noisy batch
-receiptgen --shuffle-sections 0.25          # occasionally reorder sections
-receiptgen -o receipt.png --json            # one file plus receipt.json
-receiptgen -o receipt.pdf --no-noise        # PNG, JPEG, and PDF are supported
-receiptgen --help
+uv sync
+uv run receiptgen
+open output/receipt-001.png
+
+# Clean, classic 448x888 receipt
+uv run receiptgen --layout classic --no-noise --no-rotation
+
+# Reproducible batch with JSON sidecars
+uv run receiptgen -n 10 --seed 7 -o batch/ --json
 ```
 
-Without `-o`, files are written to `output/`. A path with a supported suffix is
-treated as one file; any other path is treated as a directory. Folder output is
-numbered `receipt-001.png`, `receipt-002.png`, and so on.
+Without `-o`, images go to `output/`. A path with `.png`, `.jpg`, `.jpeg`, or
+`.pdf` is treated as one file; anything else is a directory of numbered files.
 
-| Option | Default | Purpose |
+## The two receipt styles
+
+| | `legacy` | `classic` |
 | --- | --- | --- |
-| `-o, --out` | `output/` | Output file or batch directory |
-| `-n, --count` | `1` | Number of receipts |
-| `--seed` | random | Base seed; reproduces a batch |
-| `--width` | sampled | Exact image width override |
-| `--layout` | `random` | `random`, `classic`, or `legacy` template |
-| `--shuffle-sections` | `0.0` | Probability of reordering sections |
-| `--noise / --no-noise` | enabled | Toggle scanner noise |
-| `--noise-probability` | `0.4` | Probability of the four ink effects |
-| `--json` | off | Write a JSON metadata sidecar |
-| `--format` | inferred | `png`, `jpeg`, or `pdf` |
-| `-q, --quiet` | off | Hide per-file summaries |
+| Header | Date first, then a large store name | Store name first |
+| Details | Phone, fax, address, email | Phone, fax, address, email, domain |
+| Items | Weighed produce and unit-priced goods | Compact weighed-goods table |
+| Footer | Barcode, receipt number, checkout | Barcode |
+
+By default ReceiptGen randomly picks one of the two templates, then samples the
+page width, height, text size, font, item count, spacing, page tilt, and optional
+scanner noise. A seed always reproduces the same image, layout, and data.
+
+## What the JSON looks like
+
+Each image can have a matching `.json` sidecar. This is an excerpt of the exact
+output for [`legacy.png`](docs/examples/legacy.png); the full file is
+[`legacy.json`](docs/examples/legacy.json).
+
+```json
+{
+  "seed": 23,
+  "noisy": false,
+  "rotated": true,
+  "image": "legacy.png",
+  "layout": {
+    "preset": "legacy",
+    "width": 399,
+    "height": 874,
+    "text_size": 13,
+    "sections": ["date", "store", "details", "separator", "items",
+                 "summary", "barcode", "receipt_id", "checkout"]
+  },
+  "store": "בסט בייט",
+  "date": "4-1-2024",
+  "receipt_id": "11844",
+  "checkout": "19",
+  "phone": "08-7361668",
+  "fax": "04-4221177",
+  "address": "בן צבי יצחק 14, מסד, 0481559",
+  "email": "shyrybn-symvn@lyhv.com",
+  "items": [
+    {
+      "code": "7123284084438",
+      "name": "שמיר מהדרין",
+      "quantity": 0.493,
+      "unit_price": 32.76,
+      "total": 16.15,
+      "weighed": true,
+      "weighed_price": 32.76
+    },
+    {
+      "code": "7506257191935",
+      "name": "נענה כשר יבולי הכפר",
+      "quantity": 2.0,
+      "unit_price": 11.16,
+      "total": 22.32,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 236.18,
+  "vat_rate": 0.18,
+  "vat": 42.51,
+  "total": 278.69,
+  "barcode": "2283076577854324"
+}
+```
+
+The example above is shortened to two items; the sidecar contains all eight.
+Other examples:
+
+- [`classic.png`](docs/examples/classic.png) · [`classic.json`](docs/examples/classic.json)
+- [`legacy-noisy.png`](docs/examples/legacy-noisy.png) · [`legacy-noisy.json`](docs/examples/legacy-noisy.json)
 
 ## Python API
 
 ```python
-from receiptgen import NoiseConfig, ReceiptConfig, ReceiptGenerator
+from receiptgen import LayoutConfig, ReceiptConfig, ReceiptGenerator
 
-config = ReceiptConfig(noise=NoiseConfig(enabled=False))
-receipt = ReceiptGenerator(config, seed=7).generate()
+config = ReceiptConfig(layout=LayoutConfig.legacy())
+receipt = ReceiptGenerator(config, seed=23).generate()
 
 receipt.save("receipt.png")
-receipt.save_metadata("receipt.png")
-print(receipt.layout.preset, receipt.layout.width, receipt.layout.text_size)
-print(receipt.data.store, receipt.data.total)
+receipt.save_metadata("receipt.png")  # writes receipt.json
+
+print(receipt.layout.width, receipt.data.total, len(receipt.data.items))
 ```
 
-`generator.generate()` without a seed takes the next seed from the generator's
-counter, so a batch never repeats. Passing a seed always reproduces the same
-image, layout, and data. For a one-shot call, use `generate_receipt(seed=7)`.
-
-The result contains:
-
-- `image`: a Pillow image.
-- `data`: a validated `ReceiptData` model with store, contact details, items,
-  subtotal, VAT, total, and barcode.
-- `layout`: the concrete page geometry and section order used for the image.
-- `seed` and `noisy`: how the receipt was produced.
-
-Save directly with format inference:
-
-```python
-receipt.save("out/receipt.png")
-receipt.save("out/receipt.jpg")  # converted to RGB automatically
-receipt.save("out/receipt.pdf")
-receipt.save("out/receipt.data", format="png")
-```
-
-`receipt.save_metadata(path)` writes a `.json` file next to the image with the
-same data plus the seed, layout, and output name.
+`receipt.data` is a Pydantic model. `receipt.image` is a Pillow image.
+`receipt.layout` records the pre-rotation geometry and section order, so a
+dataset can be filtered or reproduced later. Rotation adds white scan margins,
+so the final image can be slightly larger than `layout.width × layout.height`.
 
 ## Layouts
-
-`LayoutConfig` controls randomization:
 
 ```python
 from receiptgen import IntRange, LayoutConfig, LayoutPreset, ReceiptConfig
@@ -111,76 +140,78 @@ layout = LayoutConfig(
     width=IntRange(360, 420),
     height=IntRange(850, 1000),
     text_size_divisor=IntRange(30, 34),
-    shuffle_probability=0.0,
-    include_probability=1.0,
+    shuffle_probability=0.0,  # opt-in section reordering
+    include_probability=1.0,  # opt-in section omission
 )
 config = ReceiptConfig(layout=layout)
 ```
 
-- `LayoutConfig()` is the default: a random preset and randomized geometry.
-- `LayoutConfig.classic()` fixes 448x888 and the classic section order.
-- `LayoutConfig.legacy()` uses the dataset-style template with randomized size.
-- `shuffle_probability` reorders sections; totals remain correct because data is
-  generated before drawing.
-- `include_probability` can omit sections for sparse receipts.
-- `ReceiptConfig(width=..., height=..., text_size=...)` are optional exact
-  overrides on top of the sampled layout.
+- `LayoutConfig()` — random template and randomized geometry (default).
+- `LayoutConfig.classic()` — fixed 448x888 classic receipt.
+- `LayoutConfig.legacy()` — dataset-style template only.
+- `ReceiptConfig(width=..., height=..., text_size=...)` — exact overrides.
 
-To reuse one page layout for several invoices, sample it once:
+Reuse one layout for a batch:
 
 ```python
 generator = ReceiptGenerator(config, seed=1)
 layout = generator.sample_layout(seed=0)
+
 for index in range(10):
     receipt = generator.generate(seed=index, layout=layout)
 ```
 
-Or construct a concrete layout directly:
+## Noise and rotation
+
+- **Noise:** Augraphy texture, scribbles, noisy lines, dirty drum, and
+  letterpress. Enabled by default; `NoiseConfig(enabled=False)` disables it.
+- **2D rotation:** subtle random angle, default ±1.5°.
+- **3D rotation:** occasional perspective tilt, default 35% of receipts.
 
 ```python
-from receiptgen import LEGACY_SECTIONS, Layout, LayoutPreset
+from receiptgen import NoiseConfig, ReceiptConfig, RotationConfig
 
-layout = Layout(
-    preset=LayoutPreset.LEGACY,
-    width=380,
-    height=900,
-    text_size=12,
-    sections=LEGACY_SECTIONS,
+config = ReceiptConfig(
+    noise=NoiseConfig(
+        enabled=True,
+        probability=0.15,
+        letterpress_probability=0.2,
+    ),
+    rotation=RotationConfig(
+        enabled=True,
+        max_angle=1.2,
+        perspective_probability=1.0,
+        max_perspective=0.02,
+    ),
 )
-receipt = generator.generate(seed=1, layout=layout)
 ```
 
-Product and store names are replaceable without touching layout code:
+CLI equivalents:
 
-```python
-from receiptgen import Catalog, FontBook, ReceiptConfig, ReceiptGenerator
-
-catalog = Catalog(
-    products=("קפה", "לחם", "חלב"),
-    stores=("המכולת שלי",),
-)
-fonts = FontBook.load("hebrew")
-config = ReceiptConfig(min_items=3, max_items=6, vat_rate=0.17)
-generator = ReceiptGenerator(config, seed=1, catalog=catalog, fonts=fonts)
+```bash
+receiptgen --noise-probability 0.15 --max-angle 1.2 --perspective-probability 1.0
+receiptgen --no-rotation
+receiptgen --no-noise
 ```
 
-## Noise
+## CLI reference
 
-Noise is Augraphy's original ink pipeline (`NoiseTexturize`, `Scribbles`,
-`NoisyLines`, `DirtyDrum`, `Letterpress`). Set `NoiseConfig(enabled=False)` to
-skip it, or adjust `probability` and `letterpress_probability`. The same receipt
-seed always derives the same noise seed; set `NoiseConfig(seed=...)` to control
-it separately. To use a different degradation pipeline, disable built-in noise
-and post-process `receipt.image` yourself. You can also apply the bundled
-pipeline directly:
-
-```python
-from receiptgen import NoiseConfig, ReceiptConfig, apply_noise, generate_receipt
-
-clean = generate_receipt(ReceiptConfig(noise=NoiseConfig(enabled=False)), seed=7)
-noisy = apply_noise(clean.image, NoiseConfig(probability=0.2), seed=3)
-noisy.save("custom-noise.png")
-```
+| Option | Default | Purpose |
+| --- | --- | --- |
+| `-o, --out` | `output/` | File or batch directory |
+| `-n, --count` | `1` | Number of receipts |
+| `--seed` | random | Reproduce a batch exactly |
+| `--layout` | `random` | `random`, `classic`, or `legacy` |
+| `--width` | sampled | Exact image width |
+| `--shuffle-sections` | `0.0` | Chance of reordering sections |
+| `--noise / --no-noise` | enabled | Scanner noise |
+| `--noise-probability` | `0.4` | Strength of four ink effects |
+| `--rotation / --no-rotation` | enabled | 2D and 3D rotation |
+| `--max-angle` | `1.5` | Maximum in-plane degrees |
+| `--perspective-probability` | `0.35` | Chance of a 3D tilt |
+| `--json` | off | Write metadata sidecars |
+| `--format` | inferred | `png`, `jpeg`, or `pdf` |
+| `-q, --quiet` | off | Hide per-file summaries |
 
 ## Development
 
@@ -190,5 +221,5 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Tests cover configuration, layouts, catalogues, identifiers, drawing, cropping,
-noise, determinism, metadata, file formats, and the CLI.
+Tests cover layouts, rendering, rotation, noise, metadata, catalogs, CLI,
+determinism, and file formats.

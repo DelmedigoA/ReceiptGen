@@ -39,7 +39,7 @@ allow-direct-references = true
 packages = ["src/receiptgen"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/receiptgen", "tests", "README.md", "pyproject.toml"]
+include = ["src/receiptgen", "tests", "docs/examples", "README.md", "pyproject.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

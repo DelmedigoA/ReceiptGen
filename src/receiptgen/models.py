@@ -75,6 +75,7 @@ class GeneratedReceipt:
     seed: int
     layout: Layout
     noisy: bool = False
+    rotated: bool = False
 
     def save(self, path: str | Path, *, format: str | None = None) -> Path:
         """Write the image and return the created path.
@@ -104,6 +105,7 @@ class GeneratedReceipt:
         payload: dict[str, object] = {
             "seed": self.seed,
             "noisy": self.noisy,
+            "rotated": self.rotated,
             "image": image_path.name,
             "layout": self.layout.model_dump(mode="json"),
             **self.data.as_dict(),

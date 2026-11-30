@@ -72,6 +72,7 @@ def test_metadata_sidecar_contains_seed_and_data(
     assert metadata_path.name == "receipt.json"
     assert payload["seed"] == 15
     assert payload["noisy"] is False
+    assert payload["rotated"] is False
     assert payload["image"] == "receipt.png"
     assert payload["layout"]["preset"] == receipt.layout.preset
     assert payload["layout"]["width"] == receipt.layout.width

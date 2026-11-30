@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from . import __version__
-from .config import NoiseConfig, ReceiptConfig
+from .config import NoiseConfig, ReceiptConfig, RotationConfig
 from .generator import GeneratedReceipt, ReceiptGenerator
 from .layout import LayoutConfig
 
@@ -36,6 +36,17 @@ def _probability(value: str) -> float:
     if not 0.0 <= probability <= 1.0:
         raise argparse.ArgumentTypeError("must be between 0 and 1")
     return probability
+
+
+def _angle(value: str) -> float:
+    """Argparse type for a rotation angle in degrees."""
+    try:
+        angle = float(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"{value!r} is not a number") from exc
+    if not 0.0 <= angle <= 15.0:
+        raise argparse.ArgumentTypeError("must be between 0 and 15 degrees")
+    return angle
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -93,6 +104,24 @@ def _build_parser() -> argparse.ArgumentParser:
         type=_probability,
         default=0.4,
         help="probability of the four ink-noise effects (default: 0.4)",
+    )
+    parser.add_argument(
+        "--rotation",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="apply 2D/3D page rotation (default: enabled)",
+    )
+    parser.add_argument(
+        "--max-angle",
+        type=_angle,
+        default=1.5,
+        help="maximum in-plane rotation in degrees (default: 1.5)",
+    )
+    parser.add_argument(
+        "--perspective-probability",
+        type=_probability,
+        default=0.35,
+        help="chance of a 3D perspective tilt (default: 0.35)",
     )
     parser.add_argument(
         "--json",
@@ -175,6 +204,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         noise = NoiseConfig(enabled=args.noise, probability=args.noise_probability)
+        rotation = RotationConfig(
+            enabled=args.rotation,
+            max_angle=args.max_angle,
+            perspective_probability=args.perspective_probability,
+        )
         layout = {
             "random": LayoutConfig(),
             "classic": LayoutConfig.classic(),
@@ -188,6 +222,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             layout=layout,
             width=args.width,
             noise=noise,
+            rotation=rotation,
         )
         generator = ReceiptGenerator(config=config, seed=args.seed)
     except (ValueError, FileNotFoundError) as exc:

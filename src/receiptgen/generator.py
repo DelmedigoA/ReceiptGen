@@ -11,9 +11,11 @@ from .layout import Layout
 from .models import GeneratedReceipt
 from .noise import apply_noise
 from .receipt import Receipt
+from .rotation import apply_rotation
 
 _MAX_SEED = 2**32 - 1
 _NOISE_SEED_MASK = 0xD3634A3
+_ROTATION_SEED_MASK = 0x9E3779B1
 
 
 class ReceiptGenerator:
@@ -98,12 +100,22 @@ class ReceiptGenerator:
             )
             image = apply_noise(image, self.config.noise, seed=noise_seed)
 
+        rotated = self.config.rotation.enabled
+        if rotated:
+            rotation_seed = (
+                self.config.rotation.seed
+                if self.config.rotation.seed is not None
+                else seed ^ _ROTATION_SEED_MASK
+            )
+            image = apply_rotation(image, self.config.rotation, seed=rotation_seed)
+
         return GeneratedReceipt(
             image=image,
             data=data,
             seed=seed,
             layout=layout,
             noisy=noisy,
+            rotated=rotated,
         )
 
 

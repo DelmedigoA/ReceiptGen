@@ -126,7 +126,21 @@ def test_single_output_reports_dimensions(
     """The default report includes the path, size, item count, seed, and mode."""
     target = tmp_path / "receipt.png"
 
-    assert main(["-o", str(target), "--no-noise", "--layout", "classic", "--seed", "4"]) == 0
+    assert (
+        main(
+            [
+                "-o",
+                str(target),
+                "--no-noise",
+                "--no-rotation",
+                "--layout",
+                "classic",
+                "--seed",
+                "4",
+            ]
+        )
+        == 0
+    )
 
     output = capsys.readouterr().out
     assert str(target) in output
@@ -140,7 +154,20 @@ def test_classic_layout_option_produces_fixed_width(tmp_path: Path) -> None:
     """``--layout classic`` restores the original 448 px receipt."""
     target = tmp_path / "receipt.png"
 
-    assert main(["-o", str(target), "--no-noise", "--layout", "classic", "--quiet"]) == 0
+    assert (
+        main(
+            [
+                "-o",
+                str(target),
+                "--no-noise",
+                "--no-rotation",
+                "--layout",
+                "classic",
+                "--quiet",
+            ]
+        )
+        == 0
+    )
 
     with Image.open(target) as image:
         assert image.width == 448
@@ -150,7 +177,20 @@ def test_legacy_layout_option_uses_dataset_template(tmp_path: Path) -> None:
     """``--layout legacy`` keeps the notebook geometry range."""
     target = tmp_path / "receipt.png"
 
-    assert main(["-o", str(target), "--no-noise", "--layout", "legacy", "--quiet"]) == 0
+    assert (
+        main(
+            [
+                "-o",
+                str(target),
+                "--no-noise",
+                "--no-rotation",
+                "--layout",
+                "legacy",
+                "--quiet",
+            ]
+        )
+        == 0
+    )
 
     with Image.open(target) as image:
         assert 350 <= image.width <= 400

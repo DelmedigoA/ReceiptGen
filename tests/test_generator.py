@@ -17,6 +17,7 @@ from receiptgen import (
     NoiseConfig,
     ReceiptConfig,
     ReceiptGenerator,
+    RotationConfig,
     generate_receipt,
 )
 from receiptgen.receipt import Receipt
@@ -142,7 +143,11 @@ def test_width_can_be_customized(
     fonts: FontBook,
 ) -> None:
     """A narrower canvas changes image width without breaking the barcode."""
-    config = ReceiptConfig(width=300, noise=NoiseConfig(enabled=False))
+    config = ReceiptConfig(
+        width=300,
+        noise=NoiseConfig(enabled=False),
+        rotation=RotationConfig(enabled=False),
+    )
     receipt = ReceiptGenerator(config, seed=3, catalog=catalog, fonts=fonts).generate()
 
     assert receipt.image.width == 300

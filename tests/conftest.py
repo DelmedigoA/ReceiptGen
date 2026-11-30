@@ -11,6 +11,7 @@ from receiptgen import (
     NoiseConfig,
     ReceiptConfig,
     ReceiptGenerator,
+    RotationConfig,
 )
 
 
@@ -28,10 +29,11 @@ def fonts() -> FontBook:
 
 @pytest.fixture
 def clean_config() -> ReceiptConfig:
-    """A fixed classic layout that skips the expensive noise pass."""
+    """A fixed classic layout with noise and rotation disabled."""
     return ReceiptConfig(
         layout=LayoutConfig.classic(),
         noise=NoiseConfig(enabled=False),
+        rotation=RotationConfig(enabled=False),
     )
 
 

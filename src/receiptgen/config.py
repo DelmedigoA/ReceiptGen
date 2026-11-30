@@ -30,6 +30,27 @@ class NoiseConfig(BaseModel):
     seed: int | None = None
 
 
+class RotationConfig(BaseModel):
+    """Settings for 2D and perspective (3D-style) page rotation.
+
+    Attributes:
+        enabled: Apply rotation after rendering and noise. Enabled by default.
+        max_angle: Maximum absolute in-plane angle in degrees.
+        perspective_probability: Chance of applying a perspective tilt.
+        max_perspective: Maximum corner displacement as a fraction of the
+            shorter page dimension.
+        seed: Optional seed used only for rotation.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    enabled: bool = True
+    max_angle: float = Field(default=1.5, ge=0.0, le=15.0)
+    perspective_probability: float = Field(default=0.35, ge=0.0, le=1.0)
+    max_perspective: float = Field(default=0.03, ge=0.0, le=0.15)
+    seed: int | None = None
+
+
 class ReceiptConfig(BaseModel):
     """Everything that controls the look and contents of one receipt.
 
@@ -52,6 +73,7 @@ class ReceiptConfig(BaseModel):
         vat_rate: VAT rate added to the item subtotal.
         barcode_width: Rendered barcode width, clamped to the canvas width.
         noise: Scanner-noise settings.
+        rotation: 2D and perspective rotation settings.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -69,6 +91,7 @@ class ReceiptConfig(BaseModel):
     vat_rate: float = Field(default=0.18, ge=0.0, lt=1.0)
     barcode_width: int = Field(default=300, ge=1)
     noise: NoiseConfig = Field(default_factory=NoiseConfig)
+    rotation: RotationConfig = Field(default_factory=RotationConfig)
 
     @model_validator(mode="after")
     def _validate_item_range(self) -> Self:

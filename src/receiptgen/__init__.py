@@ -11,7 +11,7 @@ Example:
 from __future__ import annotations
 
 from .catalog import Catalog, FontBook
-from .config import NoiseConfig, ReceiptConfig
+from .config import NoiseConfig, ReceiptConfig, RotationConfig
 from .generator import ReceiptGenerator, generate_receipt
 from .layout import (
     CLASSIC_SECTIONS,
@@ -24,8 +24,9 @@ from .layout import (
 )
 from .models import GeneratedReceipt, LineItem, ReceiptData
 from .noise import apply_noise
+from .rotation import apply_rotation
 
-__version__ = "2.1.0"
+__version__ = "2.2.0"
 
 __all__ = [
     "CLASSIC_SECTIONS",
@@ -42,8 +43,10 @@ __all__ = [
     "ReceiptConfig",
     "ReceiptData",
     "ReceiptGenerator",
+    "RotationConfig",
     "Section",
     "__version__",
     "apply_noise",
+    "apply_rotation",
     "generate_receipt",
 ]
