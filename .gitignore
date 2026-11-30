@@ -7,9 +7,13 @@ __pycache__/
 venv/
 
 # Generated files
-receipt.png
+receipt*.png
 tmp.png
 output/
+
+# Augraphy runtime caches (created when --noise runs)
+augraphy_cache/
+fonts/
 
 # macOS
 .DS_Store

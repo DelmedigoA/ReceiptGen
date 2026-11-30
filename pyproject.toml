@@ -4,12 +4,17 @@ version = "1.0.1"
 description = "Synthetic Israeli receipt generator (original implementation)"
 requires-python = ">=3.11"
 dependencies = [
+    "augraphy",
     "faker>=25",
     "numpy>=1.26",
     "pillow>=11",
     "python-barcode[images]>=0.15.1",
 ]
 
+# Same source the original requirements.txt pinned. The PyPI release (8.2.6)
+# crashes in Scribbles on modern NumPy; this checkout casts the value to int.
+[tool.uv.sources]
+augraphy = { git = "https://github.com/sparkfish/augraphy" }
 # The original code is a set of modules under src/, imported as src.receipt.
 # It is not packaged; uv only manages the environment.
 [tool.uv]

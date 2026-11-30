@@ -1,7 +1,5 @@
+augraphy @ git+https://github.com/sparkfish/augraphy
 faker>=25
 numpy>=1.26
 pillow>=11
 python-barcode[images]>=0.15.1
-
-# src/transformations/custom_pipeline.py is optional and needs Augraphy.
-# It was never imported by the receipt generator, so it is not installed.

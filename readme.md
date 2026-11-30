@@ -15,9 +15,18 @@ uv run python generate.py
 open receipt.png
 ```
 
+For a receipt with the original Augraphy noise (scribbles, noisy lines, dirty
+drum, letterpress):
+
+```bash
+uv run python generate.py --noise -o receipt-noisy.png
+open receipt-noisy.png
+```
+
 `generate.py` just calls the methods on the original `Receipt` class in the
 order a receipt is built: store, contact details, metadata, item table, totals,
-barcode.
+barcode. The noise step is the original `add_noise()` from
+`src/transformations/custom_pipeline.py`, applied after the page is rendered.
 
 ## What was fixed to make it run on macOS
 
@@ -39,11 +48,7 @@ shape.
 Augraphy (`NoiseTexturize`, `Scribbles`, `NoisyLines`, `DirtyDrum`,
 `Letterpress`) and `add_noise(image)` applies it to an image you pass in.
 
-It was **not wired into receipt generation** in the original code, and it is
-still not. It is also not installed by default because it was unused; install
-Augraphy yourself if you want to apply it to an already-generated image:
-
-```bash
-uv pip install augraphy
-uv run python -c "from PIL import Image; from src.transformations.custom_pipeline import add_noise; add_noise(Image.open('receipt.png')).save('receipt-noisy.png')"
-```
+It is wired into `generate.py` behind `--noise`; without the flag, generation is
+unchanged. Augraphy is installed from the same git source the original
+`requirements.txt` pinned, because the PyPI release crashes in `Scribbles` on
+current NumPy.
