@@ -1,21 +1,65 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [project]
 name = "receiptgen"
-version = "1.0.1"
-description = "Synthetic Israeli receipt generator (original implementation)"
+dynamic = ["version"]
+description = "Synthetic Israeli supermarket receipts with randomized layouts and scanner noise."
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "augraphy",
+    "augraphy @ git+https://github.com/sparkfish/augraphy@ed4dcbdaf7b1da6ef59ac60816f96ea253da4c9b",
     "faker>=25",
     "numpy>=1.26",
     "pillow>=11",
+    "pydantic>=2.7",
     "python-barcode[images]>=0.15.1",
 ]
 
-# Same source the original requirements.txt pinned. The PyPI release (8.2.6)
-# crashes in Scribbles on modern NumPy; this checkout casts the value to int.
-[tool.uv.sources]
-augraphy = { git = "https://github.com/sparkfish/augraphy" }
-# The original code is a set of modules under src/, imported as src.receipt.
-# It is not packaged; uv only manages the environment.
-[tool.uv]
-package = false
+[project.scripts]
+receiptgen = "receiptgen.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.9",
+]
+
+# The PyPI release of Augraphy crashes in Scribbles on modern NumPy, so the
+# dependency above pins the git commit used by the original project.
+
+[tool.hatch.version]
+path = "src/receiptgen/__init__.py"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/receiptgen"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/receiptgen", "tests", "README.md", "pyproject.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ANN", "D", "RUF"]
+allowed-confusables = ["׳", "״"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.isort]
+known-first-party = ["receiptgen"]
+
+[tool.ruff.format]
+quote-style = "double"

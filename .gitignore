@@ -1,19 +1,27 @@
 # Python
 __pycache__/
 *.py[cod]
+*.egg-info/
+build/
+dist/
 
-# Environment
+# Environment and tool caches
 .venv/
 venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
 
 # Generated files
 receipt*.png
 tmp.png
 output/
 
-# Augraphy runtime caches (created when --noise runs)
+# Augraphy runtime caches (created when noise runs)
 augraphy_cache/
-fonts/
+/fonts/
 
 # macOS
 .DS_Store

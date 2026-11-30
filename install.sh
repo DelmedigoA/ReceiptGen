@@ -6,7 +6,7 @@ set -euo pipefail
 uv sync
 
 echo
-echo "Done. Generate a receipt with:"
-echo "  uv run python generate.py"
-echo "Then open it with:"
-echo "  open receipt.png"
+echo "Done. Generate a noisy receipt with:"
+echo "  uv run receiptgen"
+echo "Or a clean one with:"
+echo "  uv run receiptgen --no-noise"

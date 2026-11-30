@@ -1,0 +1,214 @@
+"""Command-line interface for generating synthetic receipts."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+
+from . import __version__
+from .config import NoiseConfig, ReceiptConfig
+from .generator import GeneratedReceipt, ReceiptGenerator
+from .layout import LayoutConfig
+
+_SUFFIX_FORMATS = {".png": "png", ".jpg": "jpeg", ".jpeg": "jpeg", ".pdf": "pdf"}
+_EXTENSIONS = {"png": "png", "jpeg": "jpg", "pdf": "pdf"}
+
+
+def _positive_int(value: str) -> int:
+    """Argparse type that rejects zero and negative numbers."""
+    try:
+        number = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"{value!r} is not an integer") from exc
+    if number < 1:
+        raise argparse.ArgumentTypeError("must be a positive integer")
+    return number
+
+
+def _probability(value: str) -> float:
+    """Argparse type that accepts a probability in the closed range [0, 1]."""
+    try:
+        probability = float(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"{value!r} is not a number") from exc
+    if not 0.0 <= probability <= 1.0:
+        raise argparse.ArgumentTypeError("must be between 0 and 1")
+    return probability
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    """Build the CLI parser with all supported options."""
+    parser = argparse.ArgumentParser(
+        prog="receiptgen",
+        description="Generate realistic synthetic Israeli supermarket receipts.",
+    )
+    parser.add_argument(
+        "-o",
+        "--out",
+        type=Path,
+        default=Path("output"),
+        help="output file, or directory for a batch (default: output/)",
+    )
+    parser.add_argument(
+        "-n",
+        "--count",
+        type=_positive_int,
+        default=1,
+        help="number of receipts to generate (default: 1)",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="base seed; the same seed reproduces the same batch",
+    )
+    parser.add_argument(
+        "--width",
+        type=_positive_int,
+        default=None,
+        help="exact image width override (default: sampled from the layout)",
+    )
+    parser.add_argument(
+        "--layout",
+        choices=("random", "classic", "legacy"),
+        default="random",
+        help="layout template: random, classic, or legacy (default: random)",
+    )
+    parser.add_argument(
+        "--shuffle-sections",
+        type=_probability,
+        default=0.0,
+        help="probability of shuffling section order (default: 0.0)",
+    )
+    parser.add_argument(
+        "--noise",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="apply scanner noise (default: enabled)",
+    )
+    parser.add_argument(
+        "--noise-probability",
+        type=_probability,
+        default=0.4,
+        help="probability of the four ink-noise effects (default: 0.4)",
+    )
+    parser.add_argument(
+        "--json",
+        dest="with_metadata",
+        action="store_true",
+        help="write a JSON sidecar with each receipt's values",
+    )
+    parser.add_argument(
+        "--format",
+        choices=("png", "jpeg", "pdf"),
+        default=None,
+        help="output format (default: inferred from --out, else png)",
+    )
+    parser.add_argument(
+        "-q",
+        "--quiet",
+        action="store_true",
+        help="suppress the per-file summary",
+    )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    return parser
+
+
+def _resolve_format(
+    out: Path,
+    explicit: str | None,
+    count: int,
+    parser: argparse.ArgumentParser,
+) -> tuple[str, bool]:
+    """Return the output format and whether ``out`` is a file path."""
+    suffix = out.suffix.lower()
+    known_suffix = suffix in _SUFFIX_FORMATS
+
+    if known_suffix and count > 1:
+        parser.error("--out must be a directory when --count is greater than 1")
+    if suffix and not known_suffix:
+        parser.error(f"unsupported output suffix {suffix!r}; use .png, .jpg, or .pdf")
+    if explicit and known_suffix and _SUFFIX_FORMATS[suffix] != explicit:
+        parser.error("--format conflicts with the suffix on --out")
+
+    if explicit:
+        return explicit, known_suffix
+    if known_suffix:
+        return _SUFFIX_FORMATS[suffix], True
+    return "png", False
+
+
+def _output_paths(
+    out: Path,
+    *,
+    output_format: str,
+    count: int,
+    out_is_file: bool,
+) -> list[Path]:
+    """Resolve every destination path before generation starts."""
+    if out_is_file:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        return [out]
+
+    out.mkdir(parents=True, exist_ok=True)
+    extension = _EXTENSIONS[output_format]
+    return [out / f"receipt-{index:03d}.{extension}" for index in range(1, count + 1)]
+
+
+def _report(path: Path, receipt: GeneratedReceipt) -> None:
+    """Print one line describing a written receipt."""
+    width, height = receipt.image.size
+    mode = "noisy" if receipt.noisy else "clean"
+    print(
+        f"{path}  {width}x{height}  {len(receipt.data.items)} items  "
+        f"seed={receipt.seed}  {receipt.layout.preset.value}  {mode}"
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the command-line interface and return a process exit code."""
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+    output_format, out_is_file = _resolve_format(args.out, args.format, args.count, parser)
+
+    try:
+        noise = NoiseConfig(enabled=args.noise, probability=args.noise_probability)
+        layout = {
+            "random": LayoutConfig(),
+            "classic": LayoutConfig.classic(),
+            "legacy": LayoutConfig.legacy(),
+        }[args.layout]
+        if args.shuffle_sections:
+            layout = layout.model_copy(
+                update={"shuffle_probability": args.shuffle_sections},
+            )
+        config = ReceiptConfig(
+            layout=layout,
+            width=args.width,
+            noise=noise,
+        )
+        generator = ReceiptGenerator(config=config, seed=args.seed)
+    except (ValueError, FileNotFoundError) as exc:
+        parser.error(str(exc))
+
+    paths = _output_paths(
+        args.out,
+        output_format=output_format,
+        count=args.count,
+        out_is_file=out_is_file,
+    )
+    for path in paths:
+        receipt = generator.generate()
+        receipt.save(path, format=output_format)
+        if args.with_metadata:
+            receipt.save_metadata(path)
+        if not args.quiet:
+            _report(path, receipt)
+
+    return 0
+
+
+if __name__ == "__main__":  # pragma: no cover
+    sys.exit(main())

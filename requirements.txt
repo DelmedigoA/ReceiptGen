@@ -1,5 +1,0 @@
-augraphy @ git+https://github.com/sparkfish/augraphy
-faker>=25
-numpy>=1.26
-pillow>=11
-python-barcode[images]>=0.15.1

@@ -1,0 +1,80 @@
+"""Facade for building and rendering one receipt."""
+
+from __future__ import annotations
+
+import random
+from pathlib import Path
+
+from PIL import Image
+
+from .canvas import Canvas
+from .catalog import Catalog
+from .config import ReceiptConfig
+from .content import build_receipt_data
+from .layout import Layout
+from .models import ReceiptData
+from .renderer import ReceiptRenderer
+
+
+class Receipt:
+    """Generate the content for one receipt and render its layout."""
+
+    _config: ReceiptConfig
+    _catalog: Catalog
+    _rng: random.Random
+    _layout: Layout
+    _canvas: Canvas
+    _barcode_font_path: Path
+    _data: ReceiptData | None
+
+    def __init__(
+        self,
+        config: ReceiptConfig,
+        catalog: Catalog,
+        rng: random.Random,
+        *,
+        layout: Layout,
+        font_path: Path,
+        barcode_font_path: Path | None = None,
+    ) -> None:
+        """Create a canvas sized by ``layout`` and store generation inputs."""
+        self._config = config
+        self._catalog = catalog
+        self._rng = rng
+        self._layout = layout
+        self._barcode_font_path = barcode_font_path or font_path
+        self._canvas = Canvas(
+            width=layout.width,
+            height=layout.height,
+            font_path=font_path,
+            direction=config.direction,
+        )
+        self._data: ReceiptData | None = None
+
+    @property
+    def image(self) -> Image.Image:
+        """The rendered image."""
+        return self._canvas.image
+
+    def render(self) -> ReceiptData:
+        """Build all receipt values, draw the selected sections, and crop."""
+        if self._data is not None:
+            return self._data
+
+        data = build_receipt_data(
+            self._config,
+            self._catalog,
+            self._rng,
+            self._layout.preset,
+        )
+        renderer = ReceiptRenderer(
+            data,
+            self._layout,
+            self._config,
+            self._rng,
+            self._canvas,
+            barcode_font_path=self._barcode_font_path,
+        )
+        renderer.render()
+        self._data = data
+        return data
