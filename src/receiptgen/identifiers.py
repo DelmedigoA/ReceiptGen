@@ -8,6 +8,7 @@ from typing import Final
 
 _AREA_CODES: Final[tuple[str, ...]] = ("02", "03", "04", "05", "06", "07", "08", "09")
 _BARCODE_ALPHABET: Final[str] = string.digits + string.ascii_uppercase + "-"
+_PAYMENT_METHODS: Final[tuple[str, ...]] = ("VISA", "MASTERCARD", "AMEX", "DEBIT", "CASH")
 
 
 def random_telephone(rng: random.Random) -> str:
@@ -56,3 +57,29 @@ def random_branch(rng: random.Random) -> str:
 def random_checkout(rng: random.Random) -> str:
     """Return a checkout-lane number in the range printed by the original layout."""
     return str(rng.randint(0, 30))
+
+
+def random_us_date(rng: random.Random) -> str:
+    """Return a US-style date formatted ``MM/DD/YYYY``."""
+    year = rng.randint(2023, 2025)
+    month = rng.randint(1, 12)
+    day = rng.randint(1, 28)
+    return f"{month:02d}/{day:02d}/{year}"
+
+
+def random_us_phone(rng: random.Random) -> str:
+    """Return a US-style phone number such as ``(512) 555-0142``."""
+    area = rng.randint(200, 999)
+    exchange = rng.randint(200, 999)
+    line = rng.randint(1000, 9999)
+    return f"({area}) {exchange}-{line}"
+
+
+def random_time(rng: random.Random) -> str:
+    """Return a plausible shopping time formatted ``HH:MM``."""
+    return f"{rng.randint(7, 21):02d}:{rng.randint(0, 59):02d}"
+
+
+def random_payment_method(rng: random.Random) -> str:
+    """Return a common card or cash tender label."""
+    return rng.choice(_PAYMENT_METHODS)

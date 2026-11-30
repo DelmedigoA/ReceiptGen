@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from . import __version__
-from .config import NoiseConfig, ReceiptConfig, RotationConfig
+from .config import NoiseConfig, PhotoConfig, ReceiptConfig, RotationConfig
 from .generator import GeneratedReceipt, ReceiptGenerator
 from .layout import LayoutConfig
 
@@ -53,7 +53,7 @@ def _build_parser() -> argparse.ArgumentParser:
     """Build the CLI parser with all supported options."""
     parser = argparse.ArgumentParser(
         prog="receiptgen",
-        description="Generate realistic synthetic Israeli supermarket receipts.",
+        description="Generate realistic synthetic supermarket and thermal receipts.",
     )
     parser.add_argument(
         "-o",
@@ -83,9 +83,12 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--layout",
-        choices=("random", "classic", "legacy"),
+        choices=("random", "classic", "legacy", "thermal"),
         default="random",
-        help="layout template: random, classic, or legacy (default: random)",
+        help=(
+            "layout template: random, classic, legacy, or thermal "
+            "(thermal uses English/US content; default: random)"
+        ),
     )
     parser.add_argument(
         "--shuffle-sections",
@@ -110,6 +113,21 @@ def _build_parser() -> argparse.ArgumentParser:
         action=argparse.BooleanOptionalAction,
         default=True,
         help="apply 2D/3D page rotation (default: enabled)",
+    )
+    parser.add_argument(
+        "--photo",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help=(
+            "apply the photo-realistic camera pass; defaults to enabled for "
+            "thermal and disabled otherwise"
+        ),
+    )
+    parser.add_argument(
+        "--background",
+        choices=("auto", "wood", "fabric", "desk", "tile", "paper"),
+        default="auto",
+        help="tabletop surface for the photo pass (default: auto)",
     )
     parser.add_argument(
         "--max-angle",
@@ -189,7 +207,7 @@ def _output_paths(
 def _report(path: Path, receipt: GeneratedReceipt) -> None:
     """Print one line describing a written receipt."""
     width, height = receipt.image.size
-    mode = "noisy" if receipt.noisy else "clean"
+    mode = "photo" if receipt.photo else "noisy" if receipt.noisy else "clean"
     print(
         f"{path}  {width}x{height}  {len(receipt.data.items)} items  "
         f"seed={receipt.seed}  {receipt.layout.preset.value}  {mode}"
@@ -213,16 +231,32 @@ def main(argv: Sequence[str] | None = None) -> int:
             "random": LayoutConfig(),
             "classic": LayoutConfig.classic(),
             "legacy": LayoutConfig.legacy(),
+            "thermal": LayoutConfig.thermal(),
         }[args.layout]
         if args.shuffle_sections:
             layout = layout.model_copy(
                 update={"shuffle_probability": args.shuffle_sections},
             )
+        thermal = args.layout == "thermal"
+        photo = None
+        if args.photo is not None or args.background != "auto":
+            photo = PhotoConfig(
+                enabled=True if args.photo is None else args.photo,
+                background=args.background,
+            )
         config = ReceiptConfig(
             layout=layout,
             width=args.width,
+            language="english" if thermal else "hebrew",
+            faker_locale="en_US" if thermal else "he_IL",
+            direction="ltr" if thermal else "rtl",
+            max_product_name_length=26 if thermal else 20,
+            max_items=12 if thermal else 8,
+            min_items=4 if thermal else 1,
+            vat_rate=0.0825 if thermal else 0.18,
             noise=noise,
             rotation=rotation,
+            photo=photo,
         )
         generator = ReceiptGenerator(config=config, seed=args.seed)
     except (ValueError, FileNotFoundError) as exc:

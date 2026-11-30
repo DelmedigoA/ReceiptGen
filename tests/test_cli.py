@@ -215,3 +215,99 @@ def test_section_shuffle_option_is_accepted(tmp_path: Path) -> None:
     )
 
     assert target.is_file()
+
+
+def test_thermal_layout_uses_english_content_and_us_tax(tmp_path: Path) -> None:
+    """``--layout thermal`` selects the English resources and 8.25% tax."""
+    target = tmp_path / "thermal.png"
+
+    assert (
+        main(
+            [
+                "-o",
+                str(target),
+                "--layout",
+                "thermal",
+                "--no-photo",
+                "--no-noise",
+                "--no-rotation",
+                "--seed",
+                "3",
+                "--json",
+                "--quiet",
+            ]
+        )
+        == 0
+    )
+
+    payload = json.loads((tmp_path / "thermal.json").read_text(encoding="utf-8"))
+    assert payload["layout"]["preset"] == "thermal"
+    assert payload["photo"] is False
+    assert payload["vat_rate"] == 0.0825
+    assert 4 <= len(payload["items"]) <= 12
+    assert payload["payment_method"] in {"CASH", "VISA", "MASTERCARD", "AMEX", "DEBIT"}
+
+    with Image.open(target) as image:
+        assert image.mode == "L"
+        assert 360 <= image.width <= 420
+
+
+def test_thermal_photo_option_produces_a_camera_scene(tmp_path: Path) -> None:
+    """``--photo`` turns the flat thermal page into an RGB photograph."""
+    target = tmp_path / "thermal-photo.png"
+
+    assert (
+        main(
+            [
+                "-o",
+                str(target),
+                "--layout",
+                "thermal",
+                "--photo",
+                "--no-noise",
+                "--no-rotation",
+                "--seed",
+                "3",
+                "--json",
+                "--quiet",
+            ]
+        )
+        == 0
+    )
+
+    payload = json.loads((tmp_path / "thermal-photo.json").read_text(encoding="utf-8"))
+    assert payload["photo"] is True
+    assert payload["noisy"] is False
+    assert payload["rotated"] is False
+
+    with Image.open(target) as image:
+        assert image.mode == "RGB"
+        assert image.width > payload["layout"]["width"]
+
+
+def test_background_option_enables_the_photo_pass(tmp_path: Path) -> None:
+    """Choosing a surface implies the camera pass even without ``--photo``."""
+    target = tmp_path / "wood.png"
+
+    assert (
+        main(
+            [
+                "-o",
+                str(target),
+                "--layout",
+                "thermal",
+                "--background",
+                "wood",
+                "--no-noise",
+                "--no-rotation",
+                "--seed",
+                "3",
+                "--json",
+                "--quiet",
+            ]
+        )
+        == 0
+    )
+
+    payload = json.loads((tmp_path / "wood.json").read_text(encoding="utf-8"))
+    assert payload["photo"] is True

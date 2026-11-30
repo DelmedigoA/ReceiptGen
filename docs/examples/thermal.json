@@ -1,0 +1,127 @@
+{
+  "seed": 2,
+  "noisy": false,
+  "rotated": false,
+  "photo": true,
+  "image": "thermal.jpg",
+  "layout": {
+    "preset": "thermal",
+    "width": 415,
+    "height": 778,
+    "text_size": 14,
+    "sections": [
+      "store",
+      "details",
+      "date",
+      "branch",
+      "checkout",
+      "receipt_id",
+      "separator",
+      "items",
+      "summary",
+      "payment",
+      "footer",
+      "barcode"
+    ]
+  },
+  "store": "Maple Mart",
+  "date": "03/14/2025",
+  "receipt_id": "89534",
+  "branch": "36",
+  "checkout": "18",
+  "phone": "(953) 885-6048",
+  "fax": "(457) 820-4476",
+  "address": "2276 Taylor Stravenue Apt. 338, Portermouth, IL 68910",
+  "email": "alyssasmith@howard.org",
+  "domain": "lee-campbell.com",
+  "items": [
+    {
+      "code": "7651666448082",
+      "name": "Pasta",
+      "quantity": 1.0,
+      "unit_price": 4.2,
+      "total": 4.2,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7499549833285",
+      "name": "Trash Bags",
+      "quantity": 1.0,
+      "unit_price": 10.5,
+      "total": 10.5,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7565488619631",
+      "name": "Mayonnaise",
+      "quantity": 1.0,
+      "unit_price": 11.81,
+      "total": 11.81,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7282646717392",
+      "name": "Plastic Wrap",
+      "quantity": 2.0,
+      "unit_price": 7.59,
+      "total": 15.18,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7295680902008",
+      "name": "Cat Food",
+      "quantity": 1.0,
+      "unit_price": 12.27,
+      "total": 12.27,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7354417212792",
+      "name": "Carrots",
+      "quantity": 2.0,
+      "unit_price": 11.49,
+      "total": 22.98,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7293375998000",
+      "name": "Ice Cream",
+      "quantity": 2.0,
+      "unit_price": 6.64,
+      "total": 13.28,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7290375039285",
+      "name": "Tortilla Chips",
+      "quantity": 2.0,
+      "unit_price": 10.93,
+      "total": 21.86,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7658932859298",
+      "name": "Sparkling Water",
+      "quantity": 1.0,
+      "unit_price": 8.3,
+      "total": 8.3,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 120.38,
+  "vat_rate": 0.0825,
+  "vat": 9.93,
+  "total": 130.31,
+  "barcode": "2871861556066412",
+  "time": "17:25",
+  "payment_method": "CASH"
+}

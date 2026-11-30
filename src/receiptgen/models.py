@@ -40,7 +40,28 @@ class LineItem(BaseModel):
 
 
 class ReceiptData(BaseModel):
-    """All values used to compose one receipt and its metadata."""
+    """All values used to compose one receipt and its metadata.
+
+    Attributes:
+        store: Merchant name.
+        date: Printed date.
+        receipt_id: Transaction or receipt number.
+        branch: Store or branch number.
+        checkout: Register or checkout lane.
+        phone: Merchant phone number.
+        fax: Merchant fax number.
+        address: Merchant address.
+        email: Merchant email address.
+        domain: Merchant web domain.
+        items: Printed line items.
+        subtotal: Sum of line totals before tax.
+        vat_rate: Tax rate applied to the subtotal.
+        vat: Tax amount.
+        total: Final amount due.
+        barcode: Machine-readable receipt value.
+        time: Printed time of day, ``HH:MM``.
+        payment_method: Tender printed on the receipt, such as ``VISA``.
+    """
 
     model_config = ConfigDict(frozen=True)
 
@@ -60,6 +81,8 @@ class ReceiptData(BaseModel):
     vat: float
     total: float
     barcode: str
+    time: str | None = None
+    payment_method: str | None = None
 
     def as_dict(self) -> dict[str, object]:
         """Return a JSON-ready mapping, with tuples converted to lists."""
@@ -76,6 +99,7 @@ class GeneratedReceipt:
     layout: Layout
     noisy: bool = False
     rotated: bool = False
+    photo: bool = False
 
     def save(self, path: str | Path, *, format: str | None = None) -> Path:
         """Write the image and return the created path.
@@ -106,6 +130,7 @@ class GeneratedReceipt:
             "seed": self.seed,
             "noisy": self.noisy,
             "rotated": self.rotated,
+            "photo": self.photo,
             "image": image_path.name,
             "layout": self.layout.model_dump(mode="json"),
             **self.data.as_dict(),

@@ -6,16 +6,18 @@ import random
 import secrets
 
 from .catalog import Catalog, FontBook
-from .config import ReceiptConfig
-from .layout import Layout
+from .config import PhotoConfig, ReceiptConfig
+from .layout import Layout, LayoutPreset
 from .models import GeneratedReceipt
 from .noise import apply_noise
+from .photo import apply_photo
 from .receipt import Receipt
 from .rotation import apply_rotation
 
 _MAX_SEED = 2**32 - 1
 _NOISE_SEED_MASK = 0xD3634A3
 _ROTATION_SEED_MASK = 0x9E3779B1
+_PHOTO_SEED_MASK = 0x51ED270B
 
 
 class ReceiptGenerator:
@@ -90,7 +92,14 @@ class ReceiptGenerator:
         )
         data = receipt.render()
 
-        noisy = self.config.noise.enabled
+        photo_config = self.config.photo
+        if photo_config is None:
+            photo_config = PhotoConfig(enabled=layout.preset is LayoutPreset.THERMAL)
+        photo = photo_config.enabled
+
+        # Photo scenes include their own bend, roll, and grain, so scanner noise
+        # and the separate rotation pass are skipped to avoid stacked artifacts.
+        noisy = self.config.noise.enabled and not photo
         image = receipt.image
         if noisy:
             noise_seed = (
@@ -100,7 +109,7 @@ class ReceiptGenerator:
             )
             image = apply_noise(image, self.config.noise, seed=noise_seed)
 
-        rotated = self.config.rotation.enabled
+        rotated = self.config.rotation.enabled and not photo
         if rotated:
             rotation_seed = (
                 self.config.rotation.seed
@@ -109,6 +118,12 @@ class ReceiptGenerator:
             )
             image = apply_rotation(image, self.config.rotation, seed=rotation_seed)
 
+        if photo:
+            photo_seed = (
+                photo_config.seed if photo_config.seed is not None else seed ^ _PHOTO_SEED_MASK
+            )
+            image = apply_photo(image, photo_config, seed=photo_seed)
+
         return GeneratedReceipt(
             image=image,
             data=data,
@@ -116,6 +131,7 @@ class ReceiptGenerator:
             layout=layout,
             noisy=noisy,
             rotated=rotated,
+            photo=photo,
         )
 
 

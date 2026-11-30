@@ -89,3 +89,45 @@ def test_crop_keeps_a_blank_canvas_unchanged(fonts: FontBook) -> None:
     canvas.crop_white_borders()
 
     assert canvas.image.size == (200, 150)
+
+
+def test_padding_adds_blank_rows_above_and_below(fonts: FontBook) -> None:
+    """Thermal paper margins survive cropping via explicit padding."""
+    canvas = Canvas(width=300, height=300, font_path=fonts.paths[0])
+    canvas.y = 50
+    canvas.text("hello", x_factor=2, font_size=20)
+    canvas.crop_white_borders()
+    cropped_height = canvas.image.height
+
+    canvas.pad_top(12)
+    canvas.pad_bottom(8)
+
+    pixels = np.asarray(canvas.image)
+    assert canvas.image.height == cropped_height + 20
+    assert np.all(pixels[:12] == 255)
+    assert np.all(pixels[-8:] == 255)
+
+
+def test_rule_stays_inside_the_requested_padding(fonts: FontBook) -> None:
+    """Dashed rules are inset so thermal text keeps a paper margin."""
+    canvas = Canvas(width=320, height=160, font_path=fonts.paths[0])
+
+    canvas.rule(font_size=12, pad=40)
+
+    pixels = np.asarray(canvas.image)
+    ink_columns = np.flatnonzero((pixels < 255).any(axis=0))
+    assert ink_columns.size > 0
+    assert ink_columns.min() >= 40
+    assert ink_columns.max() <= 320 - 40 + 12
+
+
+def test_right_aligned_text_stops_before_the_padding(fonts: FontBook) -> None:
+    """Right-aligned prices leave the same margin as the rule."""
+    canvas = Canvas(width=320, height=160, font_path=fonts.paths[0])
+
+    canvas.text_right("TOTAL 12.34", font_size=12, pad=40)
+
+    pixels = np.asarray(canvas.image)
+    ink_columns = np.flatnonzero((pixels < 255).any(axis=0))
+    assert ink_columns.size > 0
+    assert ink_columns.max() <= 320 - 40

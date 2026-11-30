@@ -51,6 +51,46 @@ class RotationConfig(BaseModel):
     seed: int | None = None
 
 
+class PhotoConfig(BaseModel):
+    """Settings for the photo-realistic camera pass.
+
+    The pass turns a flat rendered receipt into a phone-photo scene: colored
+    thermal paper, a bent page, a procedural tabletop, a contact shadow, uneven
+    lighting, and JPEG grain. It is opt-in for the Israeli templates and
+    enabled by default for the thermal template.
+
+    Attributes:
+        enabled: Apply the photo pass. Disabled leaves a flat rendered image.
+        background: Tabletop surface, or ``"auto"`` to sample one per receipt.
+        scale: Upscale factor applied before bending; larger values look more
+            like a high-resolution phone photo but cost more time.
+        margin: Background margin around the receipt as a fraction of its size.
+        bend: Strength of the cylindrical page bend, from 0 to 1.
+        shadow: Strength of the contact and ambient shadows.
+        lighting: Strength of the directional light and vignette.
+        fade: Strength of thermal-print fading and banding.
+        grain: Standard deviation of the final sensor grain.
+        blur: Radius of the final camera blur.
+        jpeg_quality: JPEG quality used for the final compression pass.
+        seed: Optional seed used only for the photo pass.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    enabled: bool = True
+    background: Literal["auto", "wood", "fabric", "desk", "tile", "paper"] = "auto"
+    scale: float = Field(default=1.45, ge=1.0, le=3.0)
+    margin: float = Field(default=0.15, ge=0.05, le=0.6)
+    bend: float = Field(default=0.65, ge=0.0, le=1.0)
+    shadow: float = Field(default=0.62, ge=0.0, le=1.0)
+    lighting: float = Field(default=0.26, ge=0.0, le=0.8)
+    fade: float = Field(default=0.24, ge=0.0, le=0.8)
+    grain: float = Field(default=1.8, ge=0.0, le=12.0)
+    blur: float = Field(default=0.55, ge=0.0, le=3.0)
+    jpeg_quality: int = Field(default=86, ge=30, le=100)
+    seed: int | None = None
+
+
 class ReceiptConfig(BaseModel):
     """Everything that controls the look and contents of one receipt.
 
@@ -74,6 +114,8 @@ class ReceiptConfig(BaseModel):
         barcode_width: Rendered barcode width, clamped to the canvas width.
         noise: Scanner-noise settings.
         rotation: 2D and perspective rotation settings.
+        photo: Camera-pass settings. ``None`` enables the photo pass for the
+            thermal template and disables it for the Israeli templates.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -92,6 +134,7 @@ class ReceiptConfig(BaseModel):
     barcode_width: int = Field(default=300, ge=1)
     noise: NoiseConfig = Field(default_factory=NoiseConfig)
     rotation: RotationConfig = Field(default_factory=RotationConfig)
+    photo: PhotoConfig | None = None
 
     @model_validator(mode="after")
     def _validate_item_range(self) -> Self:

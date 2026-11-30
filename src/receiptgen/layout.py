@@ -1,9 +1,10 @@
 """Layout presets, section order, and randomized page settings.
 
 A layout is sampled once and can then be reused for many invoices. The default
-configuration mixes two realistic templates and randomizes page geometry, text
-size, and section presence. :meth:`LayoutConfig.classic` preserves the fixed
-448x888 single-receipt layout.
+configuration mixes the two Israeli templates and randomizes page geometry,
+text size, and section presence. :meth:`LayoutConfig.classic` preserves the
+fixed 448x888 single-receipt layout, and :meth:`LayoutConfig.thermal` selects
+the English/US thermal-receipt template.
 """
 
 from __future__ import annotations
@@ -29,6 +30,8 @@ class Section(StrEnum):
     SEPARATOR = "separator"
     ITEMS = "items"
     SUMMARY = "summary"
+    PAYMENT = "payment"
+    FOOTER = "footer"
     BARCODE = "barcode"
 
 
@@ -37,6 +40,7 @@ class LayoutPreset(StrEnum):
 
     LEGACY = "legacy"
     CLASSIC = "classic"
+    THERMAL = "thermal"
 
 
 #: Section order used by the original notebook and published dataset.
@@ -65,6 +69,31 @@ CLASSIC_SECTIONS: Final[tuple[Section, ...]] = (
     Section.ITEMS,
     Section.SUMMARY,
     Section.BARCODE,
+)
+
+#: Section order used by the English/US thermal receipt template.
+THERMAL_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.DATE,
+    Section.BRANCH,
+    Section.CHECKOUT,
+    Section.RECEIPT_ID,
+    Section.SEPARATOR,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.FOOTER,
+    Section.BARCODE,
+)
+
+#: Presets that the default random sampler may choose.
+#:
+#: The thermal template is deliberately opt-in: existing seeds keep producing
+#: the same Israeli layouts, and callers must request the English template.
+RANDOM_PRESETS: Final[tuple[LayoutPreset, ...]] = (
+    LayoutPreset.LEGACY,
+    LayoutPreset.CLASSIC,
 )
 
 
@@ -128,23 +157,31 @@ _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
         text_size_divisor=IntRange(minimum=30, maximum=35),
         sections=CLASSIC_SECTIONS,
     ),
+    LayoutPreset.THERMAL: _PresetDefaults(
+        width=IntRange(minimum=360, maximum=420),
+        height=IntRange(minimum=750, maximum=1100),
+        text_size_divisor=IntRange(minimum=28, maximum=32),
+        sections=THERMAL_SECTIONS,
+    ),
 }
 
 
 class LayoutConfig(BaseModel):
     """Rules for sampling concrete layouts.
 
-    With no overrides, a random preset is chosen and every receipt gets a
-    realistic page size and text size. Pass :meth:`classic` for the exact
-    448x888 layout, or :meth:`legacy` for the randomized notebook template only.
+    With no overrides, a random Israeli preset is chosen and every receipt gets
+    a realistic page size and text size. Pass :meth:`classic` for the exact
+    448x888 layout, :meth:`legacy` for the randomized notebook template only,
+    or :meth:`thermal` for the English/US thermal template.
 
     Attributes:
-        preset: Template to use. ``None`` chooses one at random per layout.
+        preset: Template to use. ``None`` chooses one of the Israeli presets at
+            random per layout; the thermal template is opt-in.
         width: Canvas width range; ``None`` uses the preset's range.
         height: Initial canvas height range; ``None`` uses the preset's range.
         text_size_divisor: Text size is ``width // divisor``; ``None`` uses the
             preset's range.
-        sections: Drawing order; ``None`` uses the preset's classic order.
+        sections: Drawing order; ``None`` uses the preset's default order.
         shuffle_probability: Chance of shuffling the section order per layout.
         include_probability: Chance of keeping each section per layout.
     """
@@ -190,6 +227,11 @@ class LayoutConfig(BaseModel):
         """Return the randomized notebook template only."""
         return cls(preset=LayoutPreset.LEGACY)
 
+    @classmethod
+    def thermal(cls) -> Self:
+        """Return the English/US thermal receipt template only."""
+        return cls(preset=LayoutPreset.THERMAL)
+
     def sample(
         self,
         rng: random.Random,
@@ -199,7 +241,7 @@ class LayoutConfig(BaseModel):
         text_size: int | None = None,
     ) -> Layout:
         """Sample one concrete layout, applying explicit overrides last."""
-        preset = self.preset if self.preset is not None else rng.choice(tuple(LayoutPreset))
+        preset = self.preset if self.preset is not None else rng.choice(RANDOM_PRESETS)
         defaults = _PRESET_DEFAULTS[preset]
         width_range = self.width or defaults.width
         height_range = self.height or defaults.height

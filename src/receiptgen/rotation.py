@@ -17,7 +17,7 @@ def _background(image: Image.Image) -> int | tuple[int, ...]:
     return tuple([255] * len(image.getbands()))
 
 
-def _perspective_coefficients(
+def perspective_coefficients(
     destination: list[tuple[float, float]],
     source: list[tuple[float, float]],
 ) -> tuple[float, ...]:
@@ -58,7 +58,7 @@ def _perspective(
         (x + rng.uniform(-strength, strength), y + rng.uniform(-strength, strength))
         for x, y in base
     ]
-    coefficients = _perspective_coefficients(destination, source)
+    coefficients = perspective_coefficients(destination, source)
     return image.transform(
         (width + 2 * padding, height + 2 * padding),
         Image.Transform.PERSPECTIVE,

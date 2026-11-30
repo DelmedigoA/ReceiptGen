@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "receiptgen"
 dynamic = ["version"]
-description = "Synthetic Israeli supermarket receipts with randomized layouts and scanner noise."
+description = "Synthetic Israeli and US thermal receipts with randomized layouts, scanner noise, and photo-realistic rendering."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -39,7 +39,8 @@ allow-direct-references = true
 packages = ["src/receiptgen"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/receiptgen", "tests", "docs/examples", "README.md", "pyproject.toml"]
+include = ["src/receiptgen", "tests", "docs/examples", "agents", "README.md", "pyproject.toml"]
+exclude = ["/.opencode", "/notebooks", "/opencode.json", "/AGENTS.md", "/docs/marketing-channels.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

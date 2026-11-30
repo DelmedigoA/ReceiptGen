@@ -109,10 +109,12 @@ class Canvas:
         preferred: int,
         *,
         minimum: int = 6,
+        max_width: int | None = None,
     ) -> int:
-        """Reduce ``preferred`` until ``text`` fits the canvas width."""
+        """Reduce ``preferred`` until ``text`` fits the available width."""
+        limit = self.width if max_width is None else max_width
         size = max(minimum, preferred)
-        while size > minimum and self._font(size).getlength(text) > self.width:
+        while size > minimum and self._font(size).getlength(text) > limit:
             size -= 1
         return size
 
@@ -134,6 +136,23 @@ class Canvas:
         font = self._font(font_size)
         gap = self.width - font.getlength(text)
         x = int(gap / x_factor)
+        self.text_at(text, x=x, font_size=font_size, fill=fill)
+
+    def text_at(
+        self,
+        text: str,
+        *,
+        x: int,
+        font_size: int,
+        fill: int | None = None,
+    ) -> None:
+        """Draw one line at an explicit horizontal position.
+
+        Unlike :meth:`text`, this method does not derive the x position from
+        the text width. It is intended for multi-column rows where one side is
+        left-aligned and the other is right-aligned on the same line.
+        """
+        font = self._font(font_size)
         line_height = text_height(font, text)
         self._ensure_height(self.y + line_height + 1)
 
@@ -145,6 +164,27 @@ class Canvas:
             direction=self.direction,
         )
         self._line_height = line_height
+
+    def rule(self, *, font_size: int, char: str = "-", pad: int = 0) -> None:
+        """Draw a dashed rule across the content width, optionally inset."""
+        font = self._font(font_size)
+        char_width = max(1.0, font.getlength(char))
+        available = max(1, self.width - 2 * pad)
+        count = max(1, int(available / char_width))
+        self.text_at(char * count, x=pad, font_size=font_size)
+
+    def text_right(
+        self,
+        text: str,
+        *,
+        font_size: int,
+        pad: int = 0,
+        fill: int | None = None,
+    ) -> None:
+        """Draw one line flush right, leaving ``pad`` pixels of margin."""
+        font = self._font(font_size)
+        x = max(0, int(self.width - font.getlength(text) - pad))
+        self.text_at(text, x=x, font_size=font_size, fill=fill)
 
     def advance(self, space: int = 0) -> None:
         """Move the cursor below the previous line, plus ``space`` pixels."""
@@ -173,3 +213,26 @@ class Canvas:
         cropped = pixels[top:bottom, :]
         self._image = Image.fromarray(cropped, "L")
         self._draw = ImageDraw.Draw(self._image)
+        self.y = self._image.height
+
+    def pad_top(self, height: int) -> None:
+        """Prepend ``height`` blank rows above the content."""
+        if height <= 0:
+            return
+
+        pixels = np.asarray(self._image)
+        padding = np.full((height, pixels.shape[1]), WHITE, dtype=pixels.dtype)
+        self._image = Image.fromarray(np.vstack((padding, pixels)), "L")
+        self._draw = ImageDraw.Draw(self._image)
+        self.y += height
+
+    def pad_bottom(self, height: int) -> None:
+        """Append ``height`` blank rows below the content."""
+        if height <= 0:
+            return
+
+        pixels = np.asarray(self._image)
+        padding = np.full((height, pixels.shape[1]), WHITE, dtype=pixels.dtype)
+        self._image = Image.fromarray(np.vstack((pixels, padding)), "L")
+        self._draw = ImageDraw.Draw(self._image)
+        self.y = self._image.height

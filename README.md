@@ -1,23 +1,27 @@
 # ReceiptGen
 
-**Randomized Israeli supermarket receipts for OCR, document AI, and synthetic
-data.** Every receipt is a realistic image plus a validated JSON record.
+**Randomized Israeli and US thermal receipts for OCR, document AI, and
+synthetic data.** Every receipt is a realistic image plus a validated JSON
+record.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/examples/legacy.png" width="230" alt="Legacy receipt"></td>
-    <td align="center"><img src="docs/examples/classic.png" width="230" alt="Classic receipt"></td>
-    <td align="center"><img src="docs/examples/legacy-noisy.png" width="230" alt="Noisy legacy receipt"></td>
+    <td align="center"><img src="docs/examples/legacy.png" width="210" alt="Legacy receipt"></td>
+    <td align="center"><img src="docs/examples/classic.png" width="210" alt="Classic receipt"></td>
+    <td align="center"><img src="docs/examples/legacy-noisy.png" width="210" alt="Noisy legacy receipt"></td>
+    <td align="center"><img src="docs/examples/thermal.jpg" width="210" alt="Thermal receipt photo"></td>
   </tr>
   <tr>
     <td align="center"><strong>legacy</strong><br>large store heading, weighed rows</td>
     <td align="center"><strong>classic</strong><br>metadata block, compact table</td>
     <td align="center"><strong>scanner noise</strong><br>same receipt, degraded</td>
+    <td align="center"><strong>thermal photo</strong><br>US grocery layout, camera pass</td>
   </tr>
 </table>
 
-The examples use light noise and rotation so the text stays readable. The
-defaults are configurable from both the CLI and the Python API.
+The Israeli examples use light noise and rotation so the text stays readable.
+The thermal example is an English/US grocery receipt rendered through the
+photo-realistic camera pass. Both are configurable from the CLI and Python API.
 
 ## Try it
 
@@ -29,6 +33,9 @@ open output/receipt-001.png
 # Clean, classic 448x888 receipt
 uv run receiptgen --layout classic --no-noise --no-rotation
 
+# US grocery thermal receipt with a wooden tabletop
+uv run receiptgen --layout thermal --background wood --seed 2
+
 # Reproducible batch with JSON sidecars
 uv run receiptgen -n 10 --seed 7 -o batch/ --json
 ```
@@ -36,24 +43,30 @@ uv run receiptgen -n 10 --seed 7 -o batch/ --json
 Without `-o`, images go to `output/`. A path with `.png`, `.jpg`, `.jpeg`, or
 `.pdf` is treated as one file; anything else is a directory of numbered files.
 
-## The two receipt styles
+## The three receipt styles
 
-| | `legacy` | `classic` |
-| --- | --- | --- |
-| Header | Date first, then a large store name | Store name first |
-| Details | Phone, fax, address, email | Phone, fax, address, email, domain |
-| Items | Weighed produce and unit-priced goods | Compact weighed-goods table |
-| Footer | Barcode, receipt number, checkout | Barcode |
+| | `legacy` | `classic` | `thermal` |
+| --- | --- | --- | --- |
+| Market | Israeli supermarket | Israeli supermarket | US grocery |
+| Header | Date first, then a large store name | Store name first | Centered store name |
+| Details | Phone, fax, address, email | Phone, fax, address, email, domain | Address, phone |
+| Items | Weighed produce and unit-priced goods | Compact weighed-goods table | Name left, price right, multiplier below |
+| Footer | Barcode, receipt number, checkout | Barcode | Payment, thank-you, barcode |
+| Paper | White scan | White scan | Warm thermal paper, bent, on a tabletop |
+| Default | Random choice | Random choice | Opt-in only |
 
-By default ReceiptGen randomly picks one of the two templates, then samples the
-page width, height, text size, font, item count, spacing, page tilt, and optional
-scanner noise. A seed always reproduces the same image, layout, and data.
+By default ReceiptGen randomly picks one of the two Israeli templates, then
+samples the page width, height, text size, font, item count, spacing, page tilt,
+and optional scanner noise. The thermal template is deliberately opt-in so
+existing seeds and datasets keep producing the same output. A seed always
+reproduces the same image, layout, and data.
 
 ## What the JSON looks like
 
-Each image can have a matching `.json` sidecar. This is an excerpt of the exact
-output for [`legacy.png`](docs/examples/legacy.png); the full file is
-[`legacy.json`](docs/examples/legacy.json).
+Each image can have a matching `.json` sidecar. This is an excerpt from
+[`legacy.json`](docs/examples/legacy.json); the full file is linked below.
+Sidecars written by the current version also include `photo`, `time`, and
+`payment_method` fields.
 
 ```json
 {
@@ -106,10 +119,33 @@ output for [`legacy.png`](docs/examples/legacy.png); the full file is
 ```
 
 The example above is shortened to two items; the sidecar contains all eight.
-Other examples:
+Newer sidecars also include a `photo` flag that records whether the camera pass
+ran. Other examples:
 
 - [`classic.png`](docs/examples/classic.png) · [`classic.json`](docs/examples/classic.json)
 - [`legacy-noisy.png`](docs/examples/legacy-noisy.png) · [`legacy-noisy.json`](docs/examples/legacy-noisy.json)
+- [`thermal.jpg`](docs/examples/thermal.jpg) · [`thermal.json`](docs/examples/thermal.json)
+
+An excerpt of the thermal sidecar shows the English/US fields, the 8.25% tax
+rate, the `photo` flag, and the payment method:
+
+```json
+{
+  "seed": 2,
+  "noisy": false,
+  "rotated": false,
+  "photo": true,
+  "layout": { "preset": "thermal", "width": 415, "height": 778 },
+  "store": "Maple Mart",
+  "date": "03/14/2025",
+  "time": "17:25",
+  "payment_method": "CASH",
+  "vat_rate": 0.0825,
+  "subtotal": 120.38,
+  "vat": 9.93,
+  "total": 130.31
+}
+```
 
 ## Python API
 
@@ -130,6 +166,32 @@ print(receipt.layout.width, receipt.data.total, len(receipt.data.items))
 dataset can be filtered or reproduced later. Rotation adds white scan margins,
 so the final image can be slightly larger than `layout.width × layout.height`.
 
+For a photo of a US grocery receipt:
+
+```python
+from receiptgen import LayoutConfig, PhotoConfig, ReceiptConfig, ReceiptGenerator
+
+config = ReceiptConfig(
+    layout=LayoutConfig.thermal(),
+    language="english",
+    faker_locale="en_US",
+    direction="ltr",
+    max_product_name_length=26,
+    min_items=4,
+    max_items=12,
+    vat_rate=0.0825,
+    photo=PhotoConfig(background="wood"),
+)
+receipt = ReceiptGenerator(config, seed=2).generate()
+
+receipt.image.save("thermal.jpg", quality=90)
+receipt.save_metadata("thermal.jpg")
+print(receipt.photo, receipt.image.mode, receipt.data.total)
+```
+
+The camera pass is enabled automatically for `LayoutConfig.thermal()` when
+`photo` is omitted. Pass `PhotoConfig(enabled=False)` for a flat receipt.
+
 ## Layouts
 
 ```python
@@ -137,18 +199,19 @@ from receiptgen import IntRange, LayoutConfig, LayoutPreset, ReceiptConfig
 
 layout = LayoutConfig(
     preset=LayoutPreset.LEGACY,
-    width=IntRange(360, 420),
-    height=IntRange(850, 1000),
-    text_size_divisor=IntRange(30, 34),
+    width=IntRange(minimum=360, maximum=420),
+    height=IntRange(minimum=850, maximum=1000),
+    text_size_divisor=IntRange(minimum=30, maximum=34),
     shuffle_probability=0.0,  # opt-in section reordering
     include_probability=1.0,  # opt-in section omission
 )
 config = ReceiptConfig(layout=layout)
 ```
 
-- `LayoutConfig()` — random template and randomized geometry (default).
+- `LayoutConfig()` — random Israeli template and randomized geometry (default).
 - `LayoutConfig.classic()` — fixed 448x888 classic receipt.
 - `LayoutConfig.legacy()` — dataset-style template only.
+- `LayoutConfig.thermal()` — English/US grocery thermal template.
 - `ReceiptConfig(width=..., height=..., text_size=...)` — exact overrides.
 
 Reuse one layout for a batch:
@@ -194,6 +257,44 @@ receiptgen --no-rotation
 receiptgen --no-noise
 ```
 
+## Photo-realistic camera pass
+
+The `thermal` preset turns a flat render into a phone photo: warm paper, faded
+thermal ink, a cylindrical bend, corner curl, a procedural tabletop, contact and
+cast shadows, uneven lighting, grain, and JPEG compression.
+
+```python
+from receiptgen import LayoutConfig, PhotoConfig, ReceiptConfig
+
+config = ReceiptConfig(
+    layout=LayoutConfig.thermal(),
+    language="english",
+    faker_locale="en_US",
+    direction="ltr",
+    photo=PhotoConfig(
+        background="wood",  # auto, wood, fabric, desk, tile, or paper
+        scale=1.45,
+        bend=0.65,
+        shadow=0.62,
+        lighting=0.26,
+        fade=0.24,
+        grain=1.8,
+        blur=0.55,
+        jpeg_quality=86,
+    ),
+)
+```
+
+The camera pass is deterministic for a seed. It is enabled by default for the
+thermal preset and disabled for the Israeli presets unless `photo` is set
+explicitly. When it runs, scanner noise and the separate rotation pass are
+skipped so the artifacts do not stack.
+
+The surfaces and props are generated from seeded fractal noise, so the package
+stays small and every background is reproducible. Scanner noise still uses
+Augraphy; the bend, lighting, and shadow model is implemented directly with
+Pillow and NumPy, inspired by SynthDoG and open receipt-photo pipelines.
+
 ## CLI reference
 
 | Option | Default | Purpose |
@@ -201,7 +302,7 @@ receiptgen --no-noise
 | `-o, --out` | `output/` | File or batch directory |
 | `-n, --count` | `1` | Number of receipts |
 | `--seed` | random | Reproduce a batch exactly |
-| `--layout` | `random` | `random`, `classic`, or `legacy` |
+| `--layout` | `random` | `random`, `classic`, `legacy`, or `thermal` |
 | `--width` | sampled | Exact image width |
 | `--shuffle-sections` | `0.0` | Chance of reordering sections |
 | `--noise / --no-noise` | enabled | Scanner noise |
@@ -209,9 +310,26 @@ receiptgen --no-noise
 | `--rotation / --no-rotation` | enabled | 2D and 3D rotation |
 | `--max-angle` | `1.5` | Maximum in-plane degrees |
 | `--perspective-probability` | `0.35` | Chance of a 3D tilt |
+| `--photo / --no-photo` | auto | Camera pass; on for thermal |
+| `--background` | `auto` | `auto`, `wood`, `fabric`, `desk`, `tile`, or `paper` |
 | `--json` | off | Write metadata sidecars |
 | `--format` | inferred | `png`, `jpeg`, or `pdf` |
 | `-q, --quiet` | off | Hide per-file summaries |
+
+## Dataset and layout workflow
+
+The thermal layout was designed from
+[`docjay131/receipts-ocr-dataset`](https://huggingface.co/datasets/docjay131/receipts-ocr-dataset),
+230 English/US receipt photos with Gemini-extracted JSON labels (MIT). The
+dataset is not bundled; it is downloaded on demand and cached outside the repo.
+
+The workflow for adding another family is documented for agents:
+
+- [`agents/AGENTS.md`](agents/AGENTS.md) — dataset access, schema, inspection
+  commands, layout taxonomy, implementation map, and guardrails.
+- [`agents/skills/receipt-layouts/SKILL.md`](agents/skills/receipt-layouts/SKILL.md)
+  — look, measure, implement, render, compare, test, and document a new layout,
+  using the thermal preset as the worked example.
 
 ## Development
 
@@ -221,5 +339,5 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Tests cover layouts, rendering, rotation, noise, metadata, catalogs, CLI,
-determinism, and file formats.
+Tests cover layouts, rendering, rotation, noise, photo backgrounds, the camera
+pass, metadata, catalogs, CLI, determinism, and file formats.

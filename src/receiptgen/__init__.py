@@ -1,4 +1,4 @@
-"""ReceiptGen: synthetic Israeli supermarket receipts as images and data.
+"""ReceiptGen: synthetic supermarket receipts as images and data.
 
 Example:
     >>> from receiptgen import ReceiptConfig, ReceiptGenerator
@@ -10,12 +10,15 @@ Example:
 
 from __future__ import annotations
 
+from .backgrounds import BackgroundKind, make_background
 from .catalog import Catalog, FontBook
-from .config import NoiseConfig, ReceiptConfig, RotationConfig
+from .config import NoiseConfig, PhotoConfig, ReceiptConfig, RotationConfig
 from .generator import ReceiptGenerator, generate_receipt
 from .layout import (
     CLASSIC_SECTIONS,
     LEGACY_SECTIONS,
+    RANDOM_PRESETS,
+    THERMAL_SECTIONS,
     IntRange,
     Layout,
     LayoutConfig,
@@ -24,13 +27,17 @@ from .layout import (
 )
 from .models import GeneratedReceipt, LineItem, ReceiptData
 from .noise import apply_noise
+from .photo import apply_photo
 from .rotation import apply_rotation
 
-__version__ = "2.2.0"
+__version__ = "2.4.0"
 
 __all__ = [
     "CLASSIC_SECTIONS",
     "LEGACY_SECTIONS",
+    "RANDOM_PRESETS",
+    "THERMAL_SECTIONS",
+    "BackgroundKind",
     "Catalog",
     "FontBook",
     "GeneratedReceipt",
@@ -40,6 +47,7 @@ __all__ = [
     "LayoutPreset",
     "LineItem",
     "NoiseConfig",
+    "PhotoConfig",
     "ReceiptConfig",
     "ReceiptData",
     "ReceiptGenerator",
@@ -47,6 +55,8 @@ __all__ = [
     "Section",
     "__version__",
     "apply_noise",
+    "apply_photo",
     "apply_rotation",
     "generate_receipt",
+    "make_background",
 ]

@@ -18,9 +18,13 @@ from .identifiers import (
     random_branch,
     random_checkout,
     random_date,
+    random_payment_method,
     random_product_code,
     random_receipt_id,
     random_telephone,
+    random_time,
+    random_us_date,
+    random_us_phone,
 )
 from .layout import LayoutPreset
 from .models import LineItem, ReceiptData
@@ -36,16 +40,26 @@ def build_receipt_data(
     fake = Faker(config.faker_locale)
     fake.seed_instance(rng.getrandbits(32))
 
+    thermal = preset is LayoutPreset.THERMAL
     store = catalog.random_store(rng)
-    phone = random_telephone(rng)
-    fax = random_telephone(rng)
+    phone = random_us_phone(rng) if thermal else random_telephone(rng)
+    fax = random_us_phone(rng) if thermal else random_telephone(rng)
     address = fake.address().replace("(", "").replace(")", "")
+    if thermal:
+        address = address.replace("\n", ", ")
     email = fake.ascii_company_email()
     domain = fake.domain_name()
     receipt_id = random_receipt_id(rng)
     branch = random_branch(rng)
     checkout = random_checkout(rng)
-    date = random_date(rng)
+    if thermal:
+        date = random_us_date(rng)
+        time: str | None = random_time(rng)
+        payment_method: str | None = random_payment_method(rng)
+    else:
+        date = random_date(rng)
+        time = None
+        payment_method = None
 
     items = _build_items(config, catalog, rng, preset)
     subtotal = round(sum(item.total for item in items), 2)
@@ -69,6 +83,8 @@ def build_receipt_data(
         vat=vat,
         total=total,
         barcode=random_barcode(rng),
+        time=time,
+        payment_method=payment_method,
     )
 
 
@@ -84,6 +100,8 @@ def _build_items(
     names = catalog.sample_products(rng, item_count)
     if preset is LayoutPreset.LEGACY:
         return _legacy_items(codes, names, rng)
+    if preset is LayoutPreset.THERMAL:
+        return _thermal_items(codes, names, rng)
     return _classic_items(codes, names, rng)
 
 
@@ -116,6 +134,43 @@ def _classic_items(
             strict=True,
         )
     )
+
+
+def _thermal_items(
+    codes: list[str],
+    names: list[str],
+    rng: random.Random,
+) -> tuple[LineItem, ...]:
+    """Build unit-priced grocery rows with a few weighed produce rows.
+
+    US thermal receipts mostly print whole-unit quantities. A small share of
+    weighed produce keeps the layout honest without making every row a scale
+    label.
+    """
+    items: list[LineItem] = []
+    for code, name in zip(codes, names, strict=True):
+        weighed = rng.random() < 0.12
+        if weighed:
+            quantity = round(rng.uniform(0.3, 2.2), 2)
+            unit_price = round(rng.uniform(1.29, 6.99), 2)
+            weighed_price: float | None = unit_price
+        else:
+            quantity = float(rng.choices((1, 2, 3), weights=(0.7, 0.22, 0.08))[0])
+            unit_price = round(rng.uniform(0.79, 12.99), 2)
+            weighed_price = None
+
+        items.append(
+            LineItem(
+                code=code,
+                name=name,
+                quantity=quantity,
+                unit_price=unit_price,
+                total=round(quantity * unit_price, 2),
+                weighed=weighed,
+                weighed_price=weighed_price,
+            )
+        )
+    return tuple(items)
 
 
 def _legacy_items(

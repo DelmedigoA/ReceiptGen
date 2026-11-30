@@ -50,6 +50,21 @@ def test_receipt_data_is_internally_consistent(generator: ReceiptGenerator) -> N
     assert data.barcode
 
 
+def test_legacy_seed_keeps_the_historical_draw_order(generator: ReceiptGenerator) -> None:
+    """A pinned seed guards the original content and image geometry."""
+    receipt = generator.generate(seed=42)
+
+    assert receipt.image.size == (448, 931)
+    assert receipt.data.store == "מרקט הבית"
+    assert receipt.data.date == "7/9/2023"
+    assert receipt.data.receipt_id == "40495"
+    assert receipt.data.items[0].name == "ברוקולי יחידה"
+    assert receipt.data.items[-1].total == 1.38
+    assert receipt.data.total == 40.18
+    assert receipt.data.time is None
+    assert receipt.data.payment_method is None
+
+
 def test_same_seed_reproduces_image_and_data(generator: ReceiptGenerator) -> None:
     """Seeded generation is byte-identical and returns equal metadata."""
     first = generator.generate(seed=42)
