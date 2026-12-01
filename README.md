@@ -41,6 +41,41 @@ A vision model extracts structured data from a photographed fast-food receipt.
 The [JSON file](docs/examples/pine-street-burgers.json) and
 [receipt image](docs/examples/pine-street-burgers.png) are available separately.
 
+## Coherent semantic receipts (opt-in)
+
+Legacy generation samples product names and prices independently, so a repeated
+product can print at two different prices. Pass `--semantic` to generate from a
+bundled merchant profile instead: one store identity, one menu price per product,
+explicit combo components and paid upgrades, and integer-cent arithmetic that is
+validated before drawing.
+
+```sh
+uv run receiptgen --layout fast-food --semantic --profile copper-griddle \
+  --seed 22 --json --no-photo --no-noise --no-rotation -o output/coherent.png
+```
+
+```python
+from receiptgen.config import LayoutConfig, ReceiptConfig, SemanticConfig
+from receiptgen.generator import generate_receipt
+
+config = ReceiptConfig(
+    layout=LayoutConfig.fast_food(),
+    semantic=SemanticConfig(enabled=True, profile_id="copper-griddle"),
+)
+receipt = generate_receipt(config, seed=22)
+```
+
+Profiles live in `resources/<family>/profiles.json`. Omit `--profile` to let the
+seed choose one from that layout family. The validator checks row arithmetic,
+subtotal, tax, total, payment, repeated-product prices, and that the printed
+identity comes from the selected profile. The image and JSON sidecar are both
+built from that one validated transaction.
+
+Semantic mode is off by default: existing seeds, layouts, and imitation replay
+recipes render byte-for-byte as before. Discounts are represented in the
+transaction validator but are never generated, because the current layouts have
+no discount row; repeated products therefore always share one printed price.
+
 ## Generate receipts in auto mode
 
 The [Python SDK example](examples/receiptgen_auto.py) samples one of five

@@ -16,6 +16,7 @@ from .config import (
     PhotoConfig,
     ReceiptConfig,
     RotationConfig,
+    SemanticConfig,
 )
 from .generator import GeneratedReceipt, ReceiptGenerator
 from .layout import LayoutConfig
@@ -207,6 +208,17 @@ def _build_parser() -> argparse.ArgumentParser:
         help="chance of a 3D perspective tilt (default: 0.35)",
     )
     parser.add_argument(
+        "--semantic",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="generate from a coherent merchant profile and validated transaction (default: off)",
+    )
+    parser.add_argument(
+        "--profile",
+        default=None,
+        help="merchant profile id for --semantic (default: chosen from the seed)",
+    )
+    parser.add_argument(
         "--json",
         dest="with_metadata",
         action="store_true",
@@ -296,6 +308,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             "--fast-food-font, --stickers, --edge-print, --vary-fast-food, and "
             "--no-fast-food-variation require a fast-food layout"
         )
+    if args.profile is not None and not args.semantic:
+        parser.error("--profile requires --semantic")
     output_format, out_is_file = _resolve_format(args.out, args.format, args.count, parser)
 
     try:
@@ -356,6 +370,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             rotation=rotation,
             photo=photo,
             fast_food=fast_food,
+            semantic=SemanticConfig(enabled=args.semantic, profile_id=args.profile),
             **content_settings,
         )
         generator = ReceiptGenerator(config=config, seed=args.seed)

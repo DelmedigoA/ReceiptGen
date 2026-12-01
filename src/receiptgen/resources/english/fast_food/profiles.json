@@ -1,0 +1,646 @@
+{
+  "profiles": [
+    {
+      "profile_id": "copper-griddle",
+      "store": "COPPER GRIDDLE",
+      "phone": "(512) 555-0142",
+      "fax": "(512) 555-0142",
+      "address": "18 Cedar Ave, Alder Crossing, TX 78701",
+      "email": "hello@coppergriddle.example",
+      "domain": "coppergriddle.example",
+      "branch": "2",
+      "checkout": "3",
+      "vat_rate_bp": 825,
+      "default_price_bounds_cents": [
+        149,
+        1349
+      ],
+      "products": [
+        {
+          "name": "Classic Burger Combo",
+          "price_cents": 1099,
+          "weighed": false
+        },
+        {
+          "name": "Double Burger Combo",
+          "price_cents": 1299,
+          "weighed": false
+        },
+        {
+          "name": "Chicken Sandwich Combo",
+          "price_cents": 1149,
+          "weighed": false
+        },
+        {
+          "name": "Crispy Fish Combo",
+          "price_cents": 1249,
+          "weighed": false
+        },
+        {
+          "name": "Grilled Chicken Combo",
+          "price_cents": 1199,
+          "weighed": false
+        },
+        {
+          "name": "Veggie Burger Combo",
+          "price_cents": 999,
+          "weighed": false
+        },
+        {
+          "name": "Chicken Tenders Combo",
+          "price_cents": 1249,
+          "weighed": false
+        },
+        {
+          "name": "BBQ Burger Combo",
+          "price_cents": 1199,
+          "weighed": false
+        },
+        {
+          "name": "Classic Burger",
+          "price_cents": 649,
+          "weighed": false
+        },
+        {
+          "name": "Crispy Chicken Wrap",
+          "price_cents": 599,
+          "weighed": false
+        },
+        {
+          "name": "Regular Fries",
+          "price_cents": 349,
+          "weighed": false
+        },
+        {
+          "name": "Cheddar Bites",
+          "price_cents": 449,
+          "weighed": false
+        },
+        {
+          "name": "Apple Hand Pie",
+          "price_cents": 299,
+          "weighed": false
+        },
+        {
+          "name": "Vanilla Shake",
+          "price_cents": 429,
+          "weighed": false
+        },
+        {
+          "name": "Soft Serve Cup",
+          "price_cents": 249,
+          "weighed": false
+        },
+        {
+          "name": "Lemon Iced Tea",
+          "price_cents": 199,
+          "weighed": false
+        },
+        {
+          "name": "Fountain Cola",
+          "price_cents": 179,
+          "weighed": false
+        },
+        {
+          "name": "Side Salad",
+          "price_cents": 279,
+          "weighed": false
+        }
+      ],
+      "combos": [
+        {
+          "parent": "Classic Burger Combo",
+          "components": [
+            "Regular Fries",
+            "Fountain Cola"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 75
+            }
+          ]
+        },
+        {
+          "parent": "Double Burger Combo",
+          "components": [
+            "Regular Fries",
+            "Lemon Iced Tea"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 100
+            }
+          ]
+        },
+        {
+          "parent": "Chicken Sandwich Combo",
+          "components": [
+            "Regular Fries",
+            "Fountain Cola"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 125
+            }
+          ]
+        },
+        {
+          "parent": "Crispy Fish Combo",
+          "components": [
+            "Regular Fries",
+            "Lemon Iced Tea"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 75
+            }
+          ]
+        },
+        {
+          "parent": "Grilled Chicken Combo",
+          "components": [
+            "Regular Fries",
+            "Fountain Cola"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 100
+            }
+          ]
+        },
+        {
+          "parent": "Veggie Burger Combo",
+          "components": [
+            "Regular Fries",
+            "Lemon Iced Tea"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 125
+            }
+          ]
+        },
+        {
+          "parent": "Chicken Tenders Combo",
+          "components": [
+            "Regular Fries",
+            "Fountain Cola"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 75
+            }
+          ]
+        },
+        {
+          "parent": "BBQ Burger Combo",
+          "components": [
+            "Regular Fries",
+            "Lemon Iced Tea"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 100
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "profile_id": "pine-street-burgers",
+      "store": "PINE STREET BURGERS",
+      "phone": "(512) 555-0188",
+      "fax": "(512) 555-0188",
+      "address": "7 Pine St, Cedar Vale, TX 78702",
+      "email": "hello@pinestreetburgers.example",
+      "domain": "pinestreetburgers.example",
+      "branch": "1",
+      "checkout": "5",
+      "vat_rate_bp": 825,
+      "default_price_bounds_cents": [
+        149,
+        1349
+      ],
+      "products": [
+        {
+          "name": "Classic Burger Combo",
+          "price_cents": 1124,
+          "weighed": false
+        },
+        {
+          "name": "Double Burger Combo",
+          "price_cents": 1324,
+          "weighed": false
+        },
+        {
+          "name": "Chicken Sandwich Combo",
+          "price_cents": 1174,
+          "weighed": false
+        },
+        {
+          "name": "Crispy Fish Combo",
+          "price_cents": 1274,
+          "weighed": false
+        },
+        {
+          "name": "Grilled Chicken Combo",
+          "price_cents": 1224,
+          "weighed": false
+        },
+        {
+          "name": "Veggie Burger Combo",
+          "price_cents": 1024,
+          "weighed": false
+        },
+        {
+          "name": "Chicken Tenders Combo",
+          "price_cents": 1274,
+          "weighed": false
+        },
+        {
+          "name": "BBQ Burger Combo",
+          "price_cents": 1224,
+          "weighed": false
+        },
+        {
+          "name": "Classic Burger",
+          "price_cents": 674,
+          "weighed": false
+        },
+        {
+          "name": "Crispy Chicken Wrap",
+          "price_cents": 624,
+          "weighed": false
+        },
+        {
+          "name": "Regular Fries",
+          "price_cents": 374,
+          "weighed": false
+        },
+        {
+          "name": "Cheddar Bites",
+          "price_cents": 474,
+          "weighed": false
+        },
+        {
+          "name": "Apple Hand Pie",
+          "price_cents": 324,
+          "weighed": false
+        },
+        {
+          "name": "Vanilla Shake",
+          "price_cents": 454,
+          "weighed": false
+        },
+        {
+          "name": "Soft Serve Cup",
+          "price_cents": 274,
+          "weighed": false
+        },
+        {
+          "name": "Lemon Iced Tea",
+          "price_cents": 224,
+          "weighed": false
+        },
+        {
+          "name": "Fountain Cola",
+          "price_cents": 204,
+          "weighed": false
+        },
+        {
+          "name": "Side Salad",
+          "price_cents": 304,
+          "weighed": false
+        }
+      ],
+      "combos": [
+        {
+          "parent": "Classic Burger Combo",
+          "components": [
+            "Regular Fries",
+            "Lemon Iced Tea"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 75
+            }
+          ]
+        },
+        {
+          "parent": "Double Burger Combo",
+          "components": [
+            "Regular Fries",
+            "Fountain Cola"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 100
+            }
+          ]
+        },
+        {
+          "parent": "Chicken Sandwich Combo",
+          "components": [
+            "Regular Fries",
+            "Lemon Iced Tea"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 125
+            }
+          ]
+        },
+        {
+          "parent": "Crispy Fish Combo",
+          "components": [
+            "Regular Fries",
+            "Fountain Cola"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 75
+            }
+          ]
+        },
+        {
+          "parent": "Grilled Chicken Combo",
+          "components": [
+            "Regular Fries",
+            "Lemon Iced Tea"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 100
+            }
+          ]
+        },
+        {
+          "parent": "Veggie Burger Combo",
+          "components": [
+            "Regular Fries",
+            "Fountain Cola"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 125
+            }
+          ]
+        },
+        {
+          "parent": "Chicken Tenders Combo",
+          "components": [
+            "Regular Fries",
+            "Lemon Iced Tea"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 75
+            }
+          ]
+        },
+        {
+          "parent": "BBQ Burger Combo",
+          "components": [
+            "Regular Fries",
+            "Fountain Cola"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 100
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "profile_id": "hilltop-fry-house",
+      "store": "HILLTOP FRY HOUSE",
+      "phone": "(512) 555-0164",
+      "fax": "(512) 555-0164",
+      "address": "240 Hilltop Rd, West Finch, TX 78703",
+      "email": "hello@hilltopfryhouse.example",
+      "domain": "hilltopfryhouse.example",
+      "branch": "3",
+      "checkout": "1",
+      "vat_rate_bp": 825,
+      "default_price_bounds_cents": [
+        149,
+        1349
+      ],
+      "products": [
+        {
+          "name": "Classic Burger Combo",
+          "price_cents": 1079,
+          "weighed": false
+        },
+        {
+          "name": "Double Burger Combo",
+          "price_cents": 1279,
+          "weighed": false
+        },
+        {
+          "name": "Chicken Sandwich Combo",
+          "price_cents": 1129,
+          "weighed": false
+        },
+        {
+          "name": "Crispy Fish Combo",
+          "price_cents": 1229,
+          "weighed": false
+        },
+        {
+          "name": "Grilled Chicken Combo",
+          "price_cents": 1179,
+          "weighed": false
+        },
+        {
+          "name": "Veggie Burger Combo",
+          "price_cents": 979,
+          "weighed": false
+        },
+        {
+          "name": "Chicken Tenders Combo",
+          "price_cents": 1229,
+          "weighed": false
+        },
+        {
+          "name": "BBQ Burger Combo",
+          "price_cents": 1179,
+          "weighed": false
+        },
+        {
+          "name": "Classic Burger",
+          "price_cents": 629,
+          "weighed": false
+        },
+        {
+          "name": "Crispy Chicken Wrap",
+          "price_cents": 579,
+          "weighed": false
+        },
+        {
+          "name": "Regular Fries",
+          "price_cents": 329,
+          "weighed": false
+        },
+        {
+          "name": "Cheddar Bites",
+          "price_cents": 429,
+          "weighed": false
+        },
+        {
+          "name": "Apple Hand Pie",
+          "price_cents": 279,
+          "weighed": false
+        },
+        {
+          "name": "Vanilla Shake",
+          "price_cents": 409,
+          "weighed": false
+        },
+        {
+          "name": "Soft Serve Cup",
+          "price_cents": 229,
+          "weighed": false
+        },
+        {
+          "name": "Lemon Iced Tea",
+          "price_cents": 179,
+          "weighed": false
+        },
+        {
+          "name": "Fountain Cola",
+          "price_cents": 159,
+          "weighed": false
+        },
+        {
+          "name": "Side Salad",
+          "price_cents": 259,
+          "weighed": false
+        }
+      ],
+      "combos": [
+        {
+          "parent": "Classic Burger Combo",
+          "components": [
+            "Regular Fries",
+            "Fountain Cola"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 75
+            }
+          ]
+        },
+        {
+          "parent": "Double Burger Combo",
+          "components": [
+            "Regular Fries",
+            "Soft Serve Cup"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 100
+            }
+          ]
+        },
+        {
+          "parent": "Chicken Sandwich Combo",
+          "components": [
+            "Regular Fries",
+            "Fountain Cola"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 125
+            }
+          ]
+        },
+        {
+          "parent": "Crispy Fish Combo",
+          "components": [
+            "Regular Fries",
+            "Soft Serve Cup"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 75
+            }
+          ]
+        },
+        {
+          "parent": "Grilled Chicken Combo",
+          "components": [
+            "Regular Fries",
+            "Fountain Cola"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 100
+            }
+          ]
+        },
+        {
+          "parent": "Veggie Burger Combo",
+          "components": [
+            "Regular Fries",
+            "Soft Serve Cup"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 125
+            }
+          ]
+        },
+        {
+          "parent": "Chicken Tenders Combo",
+          "components": [
+            "Regular Fries",
+            "Fountain Cola"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 75
+            }
+          ]
+        },
+        {
+          "parent": "BBQ Burger Combo",
+          "components": [
+            "Regular Fries",
+            "Soft Serve Cup"
+          ],
+          "upgrades": [
+            {
+              "name": "Large Drink",
+              "price_cents": 100
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

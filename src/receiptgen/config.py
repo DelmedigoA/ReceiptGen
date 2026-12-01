@@ -144,6 +144,23 @@ class FastFoodConfig(BaseModel):
     variations: tuple[FastFoodVariation, ...] = DEFAULT_FAST_FOOD_VARIATIONS
 
 
+class SemanticConfig(BaseModel):
+    """Opt-in coherent merchant, menu, and transaction generation.
+
+    Attributes:
+        enabled: Use a merchant profile and validated integer-cent arithmetic
+            instead of the legacy independent random choices. Off by default so
+            existing seeds render byte-identical output.
+        profile_id: Force one bundled merchant profile. When omitted, the seed
+            chooses among the profiles bundled for the layout's family.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    enabled: bool = False
+    profile_id: str | None = None
+
+
 class ReceiptConfig(BaseModel):
     """Everything that controls the look and contents of one receipt.
 
@@ -169,7 +186,8 @@ class ReceiptConfig(BaseModel):
         rotation: 2D and perspective rotation settings.
         photo: Camera-pass settings. ``None`` enables it for the English templates
             and both fast-food layouts.
-        fast_food: Appearance overrides for the fast-food layouts.
+        fast_food: Appearance overrides for both fast-food layouts.
+        semantic: Opt-in coherent merchant and transaction generation.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -190,6 +208,7 @@ class ReceiptConfig(BaseModel):
     rotation: RotationConfig = Field(default_factory=RotationConfig)
     photo: PhotoConfig | None = None
     fast_food: FastFoodConfig = Field(default_factory=FastFoodConfig)
+    semantic: SemanticConfig | None = None
 
     @model_validator(mode="before")
     @classmethod
