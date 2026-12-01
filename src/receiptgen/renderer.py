@@ -53,7 +53,8 @@ _HEBREW_PAYMENT_LABELS: Final[dict[str, str]] = {
     "AMEX": "אמריקן אקספרס",
     "DEBIT": "חיוב",
 }
-_HEBREW_AMOUNT_INSET: Final[float] = 0.055
+_HEBREW_AMOUNT_INSET: Final[float] = 0.10
+_FAST_FOOD_AMOUNT_INSET: Final[float] = 0.05
 
 
 class ReceiptRenderer:
@@ -187,6 +188,15 @@ class ReceiptRenderer:
     def _right_margin(self) -> int:
         """Leave room beside fast-food text for the yellow edge legend."""
         return round(self._layout.width * 0.115) if self._fast_food else self._margin
+
+    @property
+    def _amount_inset(self) -> int:
+        """Additional gap that keeps totals clear of the edge legend."""
+        if self._hebrew_fast_food:
+            return round(self._layout.width * _HEBREW_AMOUNT_INSET)
+        if self._fast_food:
+            return round(self._layout.width * _FAST_FOOD_AMOUNT_INSET)
+        return 0
 
     def _draw_store(self) -> None:
         """Draw the store name; each template has its own heading style."""
@@ -377,12 +387,16 @@ class ReceiptRenderer:
                 self._canvas.text_right(register, font_size=register_size, pad=self._right_margin)
                 self._canvas.text_at(
                     timestamp,
-                    x=self._margin,
+                    x=self._margin + self._amount_inset,
                     font_size=timestamp_size,
                     direction="ltr",
                 )
             else:
-                self._canvas.text_right(timestamp, font_size=timestamp_size, pad=self._right_margin)
+                self._canvas.text_right(
+                    timestamp,
+                    font_size=timestamp_size,
+                    pad=self._right_margin + self._amount_inset,
+                )
                 self._canvas.text_at(register, x=self._margin, font_size=register_size)
             return
         if self._english:
@@ -471,13 +485,14 @@ class ReceiptRenderer:
         width = self._layout.width
         quantity_x = round(width * (0.075 if heading else 0.110))
         name_x = round(width * 0.156) + self._column_shift
-        total_right = width - self._right_margin
+        total_right = width - self._right_margin - self._amount_inset
         total_width = round(width * 0.18)
         gap = round(width * 0.012)
         if modifier:
             inset = round(width * 0.032)
             quantity_x += inset
             name_x += inset
+        amount_pad = self._right_margin + self._amount_inset
         for text, x, width in (
             (quantity, quantity_x, name_x - quantity_x - gap),
             (name, name_x, total_right - total_width - name_x - gap),
@@ -486,7 +501,7 @@ class ReceiptRenderer:
             if text:
                 size = self._canvas.fit_font_size(text, self._text_size, max_width=width)
                 if x is None:
-                    self._canvas.text_right(text, font_size=size, pad=self._right_margin)
+                    self._canvas.text_right(text, font_size=size, pad=amount_pad)
                 else:
                     self._canvas.text_at(text, x=x, font_size=size)
         self._canvas.advance(5)
@@ -504,7 +519,7 @@ class ReceiptRenderer:
         width = self._layout.width
         content_left = self._margin
         content_right = width - self._right_margin
-        amount_left = content_left + round(width * _HEBREW_AMOUNT_INSET)
+        amount_left = content_left + self._amount_inset
         amount_width = round(width * 0.18)
         quantity_width = round(width * 0.12 if heading else width * 0.10)
         gap = round(width * 0.012)
@@ -687,7 +702,7 @@ class ReceiptRenderer:
             self._canvas.text_right(label, font_size=self._text_size, pad=self._right_margin)
             self._canvas.text_at(
                 f"₪{amount:.2f}",
-                x=self._margin + round(self._layout.width * _HEBREW_AMOUNT_INSET),
+                x=self._margin + self._amount_inset,
                 font_size=self._text_size,
             )
             self._canvas.advance(2)
@@ -697,7 +712,7 @@ class ReceiptRenderer:
         self._canvas.text_right(
             formatted,
             font_size=self._text_size,
-            pad=self._right_margin,
+            pad=self._right_margin + self._amount_inset,
         )
         self._canvas.advance(2)
 
