@@ -6,6 +6,7 @@ import json
 import random
 import re
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
@@ -21,8 +22,14 @@ from receiptgen import (
     ReceiptGenerator,
     RotationConfig,
 )
+from receiptgen import generator as generator_module
 from receiptgen.cli import main
-from receiptgen.generator import _HEBREW_FAST_FOOD_FONT_CANDIDATES
+from receiptgen.generator import (
+    _HEBREW_DEFAULT_FONT,
+    _HEBREW_FAST_FOOD_FONT_CANDIDATES,
+    _HEBREW_FAST_FOOD_FONT_FILES,
+)
+from receiptgen.resources import language_dir
 
 
 def _flat_config(**overrides: object) -> ReceiptConfig:
@@ -130,9 +137,17 @@ def test_hebrew_fast_food_cli_writes_order_and_modifiers(tmp_path: Path) -> None
 
 def test_hebrew_fast_food_fonts_are_seeded_and_language_checked() -> None:
     """Auto font selection is reproducible and English faces are rejected."""
+    default = ReceiptGenerator(_flat_config()).generate(seed=22)
+    explicit_default = ReceiptGenerator(
+        _flat_config(fast_food=FastFoodConfig(font="assistant", variations=()))
+    ).generate(seed=22)
+    assert default.image.tobytes() == explicit_default.image.tobytes()
+
     for seed in range(12):
         selected = random.Random(f"{seed}:font").choice(_HEBREW_FAST_FOOD_FONT_CANDIDATES)
-        auto = ReceiptGenerator(_flat_config()).generate(seed=seed)
+        auto = ReceiptGenerator(
+            _flat_config(fast_food=FastFoodConfig(font="auto", variations=()))
+        ).generate(seed=seed)
         explicit = ReceiptGenerator(
             _flat_config(fast_food=FastFoodConfig(font=selected, variations=()))
         ).generate(seed=seed)
@@ -143,6 +158,38 @@ def test_hebrew_fast_food_fonts_are_seeded_and_language_checked() -> None:
     )
     with pytest.raises(ValueError, match="not available for fast-food-hebrew"):
         generator.generate(seed=22)
+
+
+def test_standard_hebrew_receipts_default_to_assistant(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The default Hebrew renderer passes Assistant to the receipt renderer."""
+    receipt = Mock()
+    constructor = Mock(return_value=receipt)
+    monkeypatch.setattr(generator_module, "Receipt", constructor)
+
+    config = ReceiptConfig(
+        layout=LayoutConfig.legacy(),
+        noise=NoiseConfig(enabled=False),
+        rotation=RotationConfig(enabled=False),
+        photo=PhotoConfig(enabled=False),
+    )
+    ReceiptGenerator(config).generate(seed=22)
+
+    assert constructor.call_args.kwargs["font_path"] == (
+        language_dir("hebrew") / _HEBREW_DEFAULT_FONT
+    )
+
+
+def test_every_hebrew_fast_food_font_candidate_renders() -> None:
+    """Every Hebrew font can be selected explicitly and renders the same order."""
+    assert (language_dir("hebrew") / _HEBREW_DEFAULT_FONT).is_file()
+    baseline = None
+    for font in _HEBREW_FAST_FOOD_FONT_FILES:
+        receipt = ReceiptGenerator(
+            _flat_config(fast_food=FastFoodConfig(font=font, variations=()))
+        ).generate(seed=22)
+        if baseline is None:
+            baseline = receipt.data
+        assert receipt.data == baseline
 
 
 def test_hebrew_fast_food_component_variations_preserve_the_order() -> None:

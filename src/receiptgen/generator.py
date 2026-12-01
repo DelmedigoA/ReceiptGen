@@ -64,14 +64,22 @@ _HEBREW_FAST_FOOD_FONT_FILES = {
     "arial": "fonts/arial.ttf",
     "gisha": "fonts/gisha.ttf",
     "calibri": "fonts/calibri.ttf",
+    "courier": "fonts/cour.ttf",
+    "alef": "fast_food/fonts/Alef-Regular.ttf",
+    "assistant": "fast_food/fonts/Assistant[wght].ttf",
+    "rubik": "fast_food/fonts/Rubik[wght].ttf",
+    "noto-sans-hebrew": "fast_food/fonts/NotoSansHebrew[wdth,wght].ttf",
 }
 _HEBREW_FAST_FOOD_FONT_CANDIDATES = (
+    "assistant",
     "heebo",
     "heebo-medium",
     "david",
     "arial",
     "gisha",
+    "courier",
 )
+_HEBREW_DEFAULT_FONT = "fast_food/fonts/Assistant[wght].ttf"
 _TILL_CHECK_MONO = "restaurant/fonts/TillCheckMono-Regular.ttf"
 
 
@@ -183,7 +191,9 @@ class ReceiptGenerator:
                 else _FAST_FOOD_FONT_CANDIDATES
             )
             language = "hebrew" if hebrew_fast_food else "english"
-            if font is None or font == "auto":
+            if hebrew_fast_food and font is None:
+                font_path = language_dir(language) / _HEBREW_DEFAULT_FONT
+            elif font is None or font == "auto":
                 if self._custom_fonts:
                     font_path = random.Random(f"{seed}:font").choice(self._fonts.paths)
                 else:
@@ -197,7 +207,10 @@ class ReceiptGenerator:
                     f"choose one of: {', '.join(candidates)}"
                 )
         else:
-            font_path = self._fonts.choose(rng)
+            if self.config.language == "hebrew" and not self._custom_fonts:
+                font_path = language_dir("hebrew") / _HEBREW_DEFAULT_FONT
+            else:
+                font_path = self._fonts.choose(rng)
         receipt = Receipt(
             self.config,
             self._catalog,

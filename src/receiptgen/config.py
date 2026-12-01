@@ -119,6 +119,10 @@ FastFoodFont = Literal[
     "arial",
     "gisha",
     "calibri",
+    "alef",
+    "assistant",
+    "rubik",
+    "noto-sans-hebrew",
     "auto",
 ]
 FAST_FOOD_FONTS = get_args(FastFoodFont)
