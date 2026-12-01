@@ -16,3 +16,103 @@ Soft Serve Cup
 Lemon Iced Tea
 Fountain Cola
 Side Salad
+Bacon Cheeseburger Combo
+Double Cheeseburger Combo
+Spicy Chicken Combo
+Mushroom Burger Combo
+Triple Burger Combo
+Deluxe Burger Combo
+Chicken Nuggets Combo
+Buffalo Chicken Combo
+Plant-Based Burger Combo
+Chicken Wrap Combo
+Cheeseburger
+Double Cheeseburger
+Triple Cheeseburger
+Bacon Cheeseburger
+BBQ Bacon Burger
+Mushroom Swiss Burger
+Spicy Jalapeno Burger
+Double Smash Burger
+Classic Veggie Burger
+Deluxe Beef Burger
+Crispy Chicken Sandwich
+Spicy Chicken Sandwich
+Grilled Chicken Sandwich
+Buffalo Chicken Sandwich
+BBQ Chicken Sandwich
+Chicken Tenders
+Chicken Nuggets
+Popcorn Chicken
+Spicy Chicken Wings
+Boneless Chicken Wings
+Grilled Chicken Wrap
+Buffalo Chicken Wrap
+BBQ Chicken Wrap
+Veggie Wrap
+Spicy Chicken Wrap
+Chicken Caesar Wrap
+Beef Burrito
+Bean Burrito
+Chicken Quesadilla
+Cheese Quesadilla
+Small Fries
+Large Fries
+Curly Fries
+Sweet Potato Fries
+Loaded Fries
+Cheese Fries
+Onion Rings
+Mozzarella Sticks
+Potato Wedges
+Hash Browns
+Breakfast Burger
+Egg and Cheese Muffin
+Sausage Breakfast Sandwich
+Bacon Egg Sandwich
+Breakfast Burrito
+Pancake Stack
+French Toast Sticks
+Breakfast Biscuit
+Scrambled Egg Bowl
+Breakfast Combo
+Chocolate Shake
+Strawberry Shake
+Caramel Shake
+Oreo Shake
+Chocolate Sundae
+Caramel Sundae
+Vanilla Ice Cream
+Chocolate Chip Cookie
+Cinnamon Churros
+Chocolate Brownie
+Diet Cola
+Cherry Cola
+Orange Soda
+Lemon Lime Soda
+Root Beer
+Bottled Water
+Sparkling Water
+Peach Iced Tea
+Fresh Lemonade
+Fruit Punch
+Caesar Salad
+Grilled Chicken Salad
+Garden Salad
+Crispy Chicken Salad
+Coleslaw
+Mac and Cheese
+Mashed Potatoes
+Corn on the Cob
+Garlic Bread
+Cheese Nachos
+BBQ Sauce
+Honey Mustard Sauce
+Ranch Dressing
+Buffalo Sauce
+Sweet Chili Sauce
+Garlic Aioli
+Spicy Mayo
+Extra Cheese
+Extra Bacon
+Extra Beef Patty
