@@ -10,17 +10,20 @@ from typing import Self
 from .resources import font_paths, products_path, stores_path
 
 
-def _load_lines(path: Path, *, max_length: int | None = None) -> tuple[str, ...]:
+def _load_lines(
+    path: Path, *, max_length: int | None = None, enriched: bool = False
+) -> tuple[str, ...]:
     """Read a newline-separated catalogue, cleaning and de-duplicating lines."""
-    if not path.is_file():
-        raise FileNotFoundError(f"catalogue not found: {path}")
-
+    paths = (path, path.with_name("additional.txt")) if enriched else (path,)
     names: dict[str, None] = {}
-    for raw_line in path.read_text(encoding="utf-8").splitlines():
-        name = raw_line.strip().replace("  ", " ")
-        if not name or (max_length is not None and len(name) >= max_length):
-            continue
-        names.setdefault(name, None)
+    for source in paths:
+        if not source.is_file():
+            raise FileNotFoundError(f"catalogue not found: {source}")
+        for raw_line in source.read_text(encoding="utf-8").splitlines():
+            name = raw_line.strip().replace("  ", " ")
+            if not name or (max_length is not None and len(name) >= max_length):
+                continue
+            names.setdefault(name, None)
     return tuple(names)
 
 
@@ -48,14 +51,16 @@ class Catalog:
         language: str = "hebrew",
         *,
         max_product_name_length: int = 20,
+        enriched: bool = False,
     ) -> Self:
-        """Load and clean the bundled catalogues for ``language``."""
+        """Load bundled names, including supplemental lists if ``enriched`` is set."""
         return cls(
             products=_load_lines(
                 products_path(language),
                 max_length=max_product_name_length,
+                enriched=enriched,
             ),
-            stores=_load_lines(stores_path(language)),
+            stores=_load_lines(stores_path(language), enriched=enriched),
         )
 
     def sample_products(self, rng: random.Random, count: int) -> list[str]:
