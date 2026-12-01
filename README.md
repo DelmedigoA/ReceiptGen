@@ -59,3 +59,28 @@ mode uses the bundled light-wood tabletop from the fast-food preset. The
 [fast-food](assets/imitations/fast-food/) and
 [restaurant](assets/imitations/restaurant/) imitation bundles include the
 original references, approved renders, and exact replay recipes.
+
+## Vary a fast-food receipt
+
+```sh
+uv run receiptgen --layout fast-food --seed 19 --count 8 --json \
+  --vary-fast-food background angle shadow bend length edge reverse columns pickup-spacing \
+  --out output/varied
+```
+
+Pass any subset of the component names after `--vary-fast-food`. Background
+variation reframes the bundled light-wood tabletop. Angle variation stays
+within 2.5° most of the time, with occasional angles up to 11°. Shadows vary
+in direction, strength, and softness. The middle bend can land nearly anywhere
+on the paper and range from almost flat to pronounced. Length fits the paper
+to the order and defaults to 2–14 items. Item and price columns shift by a few
+pixels, and the gap above the pickup number varies slightly. Use `--items` to
+specify a count or range. Edge legends can appear on neither edge, either edge,
+or both. Reverse print varies the mirrored copy, layout, placement, and faint
+show-through. The current fast-food font candidate pool samples equally from
+Share Tech Mono, Till Check Mono, Till Mono, and IBM Plex Mono; the matched
+font crops are pending user approval. Use `--fast-food-font` to choose one
+font explicitly. All listed variations are on by default for fast-food; pass
+`--vary-fast-food` with a subset to choose components, or
+`--no-fast-food-variation` to disable them. Edge and reverse variation also
+work with `--no-photo`.

@@ -60,6 +60,7 @@ class ReceiptRenderer:
         canvas: Canvas,
         *,
         barcode_font_path: Path,
+        variation_seed: int | None = None,
     ) -> None:
         """Store the data, layout, RNG, and drawing surface."""
         self._data = data
@@ -70,12 +71,27 @@ class ReceiptRenderer:
         self._barcode_font_path = barcode_font_path
         self._text_size = layout.text_size
         self._previous_section: Section | None = None
+        seed_key = repr(rng.getstate()) if variation_seed is None else str(variation_seed)
+        self._column_shift = 0
+        self._pickup_spacing = 0
+        if "columns" in config.fast_food.variations:
+            column_rng = random.Random(f"{seed_key}:columns")
+            self._column_shift = round(column_rng.uniform(-0.012, 0.012) * layout.width)
+        if "pickup-spacing" in config.fast_food.variations:
+            pickup_rng = random.Random(f"{seed_key}:pickup-spacing")
+            self._pickup_spacing = round(pickup_rng.uniform(-0.008, 0.008) * layout.width)
 
     def render(self) -> None:
         """Draw every selected section top-to-bottom, then crop the page."""
         reference_order = self._fast_food and self._layout.sections == FAST_FOOD_SECTIONS
+        fit_paper = "length" in self._config.fast_food.variations
         for section in self._layout.sections:
-            if reference_order and section in _FAST_FOOD_SECTION_POSITIONS:
+            use_reference_position = not fit_paper or section is Section.ORDER_NUMBER
+            if (
+                reference_order
+                and use_reference_position
+                and section in _FAST_FOOD_SECTION_POSITIONS
+            ):
                 position = round(self._layout.width * _FAST_FOOD_SECTION_POSITIONS[section])
                 self._canvas.y = max(self._canvas.y, position)
             self._draw_section(section)
@@ -85,9 +101,10 @@ class ReceiptRenderer:
             width = self._layout.width
             if Section.STORE in self._layout.sections:
                 self._canvas.pad_top(round(width * 0.345))
-            self._canvas.pad_bottom(
-                max(width // 13, round(width * 2.82) - self._canvas.image.height)
-            )
+            bottom = width // 13
+            if not fit_paper:
+                bottom = max(bottom, round(width * 2.82) - self._canvas.image.height)
+            self._canvas.pad_bottom(bottom)
         elif self._english:
             margin = max(6, self._layout.width // 40)
             self._canvas.pad_top(margin)
@@ -342,12 +359,12 @@ class ReceiptRenderer:
             font_size=self._text_size,
         )
 
-    def _draw_separator(self) -> None:
+    def _draw_separator(self, *, pickup_gap: int = 0) -> None:
         """Draw a rule between receipt sections."""
         if self._fast_food:
             self._canvas.advance(4)
             self._canvas.horizontal_rule(pad=self._margin, right_pad=self._right_margin)
-            self._canvas.advance(self._layout.width // 26)
+            self._canvas.advance(max(0, self._layout.width // 26 + pickup_gap))
             return
         if self._english:
             self._canvas.advance(4)
@@ -374,7 +391,7 @@ class ReceiptRenderer:
         """Set the customer-facing pickup number apart from the sale ID."""
         if self._data.order_number is None:
             return
-        self._draw_separator()
+        self._draw_separator(pickup_gap=self._pickup_spacing)
         self._canvas.center_mask(
             pickup_number_mask(self._data.order_number, height=round(self._layout.width * 0.244))
         )
@@ -403,7 +420,7 @@ class ReceiptRenderer:
         """Place a row inside three non-overlapping column widths."""
         width = self._layout.width
         quantity_x = round(width * (0.075 if heading else 0.110))
-        name_x = round(width * 0.156)
+        name_x = round(width * 0.156) + self._column_shift
         total_right = width - self._right_margin
         total_width = round(width * 0.18)
         gap = round(width * 0.012)

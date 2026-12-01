@@ -43,7 +43,19 @@ _RESTAURANT_PHOTO = PhotoConfig(
     blur=0.36,
     jpeg_quality=88,
 )
-_SHARE_TECH_MONO = "fast_food/fonts/ShareTechMono-Regular.ttf"
+_FAST_FOOD_FONT_FILES = {
+    "share-tech-mono": "fast_food/fonts/ShareTechMono-Regular.ttf",
+    "till-check-mono": "restaurant/fonts/TillCheckMono-Regular.ttf",
+    "till-mono": "fast_food/fonts/TillMono-Regular.ttf",
+    "ibm-plex-mono": "fast_food/fonts/IBMPlexMono-Regular.ttf",
+    "courier": "fonts/cour.ttf",
+}
+_FAST_FOOD_FONT_CANDIDATES = (
+    "share-tech-mono",
+    "till-check-mono",
+    "till-mono",
+    "ibm-plex-mono",
+)
 _TILL_CHECK_MONO = "restaurant/fonts/TillCheckMono-Regular.ttf"
 
 
@@ -83,11 +95,15 @@ class ReceiptGenerator:
         """Store configuration and load bundled catalogues when not provided."""
         self.config = config or ReceiptConfig()
         catalog_language = self.config.language
+        self._custom_fonts = fonts is not None
         if self.config.layout.preset is LayoutPreset.FAST_FOOD and catalog_language == "english":
             catalog_language = "english/fast_food"
             if fonts is None:
                 fonts = FontBook(
-                    paths=(language_dir("english") / _SHARE_TECH_MONO,),
+                    paths=tuple(
+                        language_dir("english") / _FAST_FOOD_FONT_FILES[name]
+                        for name in _FAST_FOOD_FONT_CANDIDATES
+                    ),
                 )
         if self.config.layout.preset is LayoutPreset.RESTAURANT and catalog_language == "english":
             catalog_language = "english/restaurant"
@@ -128,17 +144,21 @@ class ReceiptGenerator:
 
         rng = random.Random(seed)
         layout = layout or self.config.sample_layout(rng)
-        font_path = self._fonts.choose(rng)
         fast_food = layout.preset is LayoutPreset.FAST_FOOD
         restaurant = layout.preset is LayoutPreset.RESTAURANT
         style = self.config.fast_food
-        if fast_food and style.font is not None:
+        if fast_food:
             font = style.font
-            if font == "auto":
-                font = random.Random(f"{seed}:font").choice(("share-tech-mono", "courier"))
-            font_path = language_dir("english") / (
-                _SHARE_TECH_MONO if font == "share-tech-mono" else "fonts/cour.ttf"
-            )
+            if font is None or font == "auto":
+                if self._custom_fonts:
+                    font_path = random.Random(f"{seed}:font").choice(self._fonts.paths)
+                else:
+                    font = random.Random(f"{seed}:font").choice(_FAST_FOOD_FONT_CANDIDATES)
+                    font_path = language_dir("english") / _FAST_FOOD_FONT_FILES[font]
+            else:
+                font_path = language_dir("english") / _FAST_FOOD_FONT_FILES[font]
+        else:
+            font_path = self._fonts.choose(rng)
         receipt = Receipt(
             self.config,
             self._catalog,
@@ -146,6 +166,7 @@ class ReceiptGenerator:
             layout=layout,
             font_path=font_path,
             barcode_font_path=self._fonts.barcode_font,
+            variation_seed=seed,
         )
         data = receipt.render()
 
@@ -161,6 +182,7 @@ class ReceiptGenerator:
                 seed=seed,
                 stickers=_fast_food_toggle(style.stickers, seed, "stickers"),
                 edge_print=_fast_food_toggle(style.edge_print, seed, "edge-print"),
+                variations=style.variations,
             )
         elif restaurant:
             decorate = None
@@ -201,6 +223,7 @@ class ReceiptGenerator:
                     seed=photo_seed,
                     decorate=decorate,
                     frame_aspect=0.75,
+                    variations=style.variations,
                     paper_noise=partial(apply_noise, config=noise, seed=noise_seed)
                     if noisy and noise.scope == "receipt"
                     else None,

@@ -12,6 +12,9 @@ contact sheet for recurring patterns. Keep the exact supplied image bytes and
 record its origin, dataset row or path, and permission to retain it. Include
 the dataset revision or immutable URL when available.
 
+Start with the [receipt imitation review skill](../receipt-imitation-review/SKILL.md)
+and ask how the user wants to review the result before changing the renderer.
+
 ## Measure and render
 
 1. Inspect the picture at thumbnail size and 100%. Record the paper corners
@@ -48,6 +51,24 @@ the dataset revision or immutable URL when available.
    structured order for appearance-only changes. Exercise both ends of any
    count range. Verify that `RANDOM_PRESETS` stays limited to legacy and classic
    and run the repository's format, lint, and test checks.
+
+## Specify component variation
+
+Describe the reference as components future layouts can reuse. Include paper
+geometry, print zones, reverse print, decorations, surface, camera pose, and
+lighting when present. Mark each component fixed, subtly varied, or broadly
+varied. Record what stays recognizable, which choices are common, which are
+rare, and which combinations require other components. For example, keep the
+pickup number and totals readable, give camera rolls a bias toward upright,
+and let edge text vary in placement, wording, and ink.
+
+Use a separately derived seed for each independently configurable component
+so its choices are repeatable and can be checked in isolation. Use the PR
+template to record defaults, ranges or options, weights, constraints, and
+verification evidence for every new or revised imitation.
+For typography, compare matched glyph crops at the same paper width, record
+the font files and redistribution licenses, and use equal odds only among
+fonts the user approves for that receipt family. Keep explicit overrides.
 
 ## Capture and verify a replay
 

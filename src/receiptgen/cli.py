@@ -8,7 +8,15 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from . import __version__
-from .config import FastFoodConfig, NoiseConfig, PhotoConfig, ReceiptConfig, RotationConfig
+from .config import (
+    FAST_FOOD_FONTS,
+    FAST_FOOD_VARIATIONS,
+    FastFoodConfig,
+    NoiseConfig,
+    PhotoConfig,
+    ReceiptConfig,
+    RotationConfig,
+)
 from .generator import GeneratedReceipt, ReceiptGenerator
 from .layout import LayoutConfig
 
@@ -146,8 +154,21 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--fast-food-font",
-        choices=("share-tech-mono", "courier", "auto"),
-        help="fast-food typeface, or auto to sample one (default: Share Tech Mono)",
+        choices=FAST_FOOD_FONTS,
+        help="fast-food typeface, or auto to sample from the candidate pool (default: random)",
+    )
+    parser.add_argument(
+        "--vary-fast-food",
+        nargs="+",
+        choices=FAST_FOOD_VARIATIONS,
+        metavar="COMPONENT",
+        default=None,
+        help="vary fast-food components: " + ", ".join(FAST_FOOD_VARIATIONS),
+    )
+    parser.add_argument(
+        "--no-fast-food-variation",
+        action="store_true",
+        help="turn off fast-food component variations",
     )
     parser.add_argument(
         "--stickers",
@@ -248,8 +269,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run the command-line interface and return a process exit code."""
     parser = _build_parser()
     args = parser.parse_args(argv)
-    if args.layout != "fast-food" and any((args.fast_food_font, args.stickers, args.edge_print)):
-        parser.error("--fast-food-font, --stickers, and --edge-print require --layout fast-food")
+    if args.layout != "fast-food" and any(
+        (
+            args.fast_food_font,
+            args.stickers,
+            args.edge_print,
+            args.vary_fast_food is not None,
+            args.no_fast_food_variation,
+        )
+    ):
+        parser.error(
+            "--fast-food-font, --stickers, --edge-print, --vary-fast-food, and "
+            "--no-fast-food-variation require --layout fast-food"
+        )
     output_format, out_is_file = _resolve_format(args.out, args.format, args.count, parser)
 
     try:
@@ -291,6 +323,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             font=args.fast_food_font,
             stickers=toggles[args.stickers],
             edge_print=toggles[args.edge_print],
+            variations=(
+                ()
+                if args.no_fast_food_variation
+                else tuple(args.vary_fast_food)
+                if args.vary_fast_food is not None
+                else FAST_FOOD_VARIATIONS
+            ),
         )
         photo = None
         if args.photo is not None or args.background is not None:

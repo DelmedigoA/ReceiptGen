@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
+from .config import FastFoodVariation
 from .resources import language_dir
 
 _RED = (184, 31, 39)
@@ -107,7 +108,13 @@ def pickup_number_mask(number: str, height: int) -> Image.Image:
     return grid.resize((width, height), Image.Resampling.BILINEAR)
 
 
-def _reverse_print(paper: Image.Image, font_path: Path, rng: random.Random) -> None:
+def _reverse_print(
+    paper: Image.Image,
+    font_path: Path,
+    rng: random.Random,
+    *,
+    variation_rng: random.Random | None = None,
+) -> None:
     """Let soft, laterally reversed back printing show through the paper."""
     width, height = paper.size
     mask = Image.new("L", paper.size)
@@ -124,11 +131,30 @@ def _reverse_print(paper: Image.Image, font_path: Path, rng: random.Random) -> N
         (0.79, "FRESH OFF THE GRILL"),
         (0.89, "ORDER AHEAD"),
     )
-    for top, headline in blocks:
+    lines = ("ORDER AHEAD FOR PICKUP", "CHECK THE MENU IN STORE")
+    qr_top = 0.29
+    if variation_rng is not None:
+        headlines = [headline for _, headline in blocks]
+        variation_rng.shuffle(headlines)
+        lines = variation_rng.choice(
+            (
+                ("ORDER AHEAD FOR PICKUP", "CHECK THE MENU IN STORE"),
+                ("THANKS FOR STOPPING BY", "SEE YOU NEXT TIME"),
+                ("YOUR NEXT ORDER AWAITS", "SCAN TO EXPLORE THE MENU"),
+            )
+        )
+        qr_top = variation_rng.uniform(0.28, 0.64) if variation_rng.random() < 0.8 else None
+
+    for index, (top, headline) in enumerate(blocks):
         x_range = (0.31, 0.34) if top == 0.30 else (0.09, 0.23)
         x = round(width * rng.uniform(*x_range))
         y = round(height * top + width * rng.uniform(-0.04, 0.04))
         density = rng.randint(24, 36) + (17 if top in (0.30, 0.42) else 0)
+        line_density = (rng.randint(15, 25), rng.randint(10, 20))
+        if variation_rng is not None:
+            headline = headlines[index]
+            x = round(width * variation_rng.uniform(0.07, 0.25))
+            y += round(height * variation_rng.uniform(-0.03, 0.03))
         draw.text(
             (x, y),
             headline,
@@ -139,21 +165,25 @@ def _reverse_print(paper: Image.Image, font_path: Path, rng: random.Random) -> N
         )
         draw.text(
             (x, y + round(width * 0.083)),
-            "ORDER AHEAD FOR PICKUP",
+            lines[0],
             font=body,
-            fill=rng.randint(15, 25),
+            fill=line_density[0],
         )
         draw.text(
             (x, y + round(width * 0.13)),
-            "CHECK THE MENU IN STORE",
+            lines[1],
             font=body,
-            fill=rng.randint(10, 20),
+            fill=line_density[1],
         )
-    qr_path = language_dir("english") / "fast_food" / "art" / "back-print-qr.png"
-    with Image.open(qr_path) as qr:
-        side = round(width * 0.24)
-        ink = ImageOps.invert(qr.convert("L")).resize((side, side), Image.Resampling.NEAREST)
-        mask.paste(33, (round(width * 0.055), round(height * 0.29)), ink)
+    if qr_top is not None:
+        qr_path = language_dir("english") / "fast_food" / "art" / "back-print-qr.png"
+        with Image.open(qr_path) as qr:
+            side = round(width * 0.24)
+            ink = ImageOps.invert(qr.convert("L")).resize((side, side), Image.Resampling.NEAREST)
+            mask.paste(33, (round(width * 0.055), round(height * qr_top)), ink)
+    if variation_rng is not None:
+        opacity = variation_rng.uniform(0.88, 1.0)
+        mask = mask.point(lambda value: round(value * opacity))
     mask = ImageOps.mirror(mask).filter(ImageFilter.GaussianBlur(max(0.6, width / 220)))
     paper.paste((47, 55, 59), (0, 0, width, height), mask)
 
@@ -190,12 +220,18 @@ def _burger_mark(draw: ImageDraw.ImageDraw, x: int, y: int, size: int) -> None:
         draw.ellipse((point(dx - 0.018, dy - 0.018), point(dx + 0.018, dy + 0.018)), fill=_RED)
 
 
-def _right_edge(paper: Image.Image, font_path: Path) -> None:
-    """Print repeating yellow turn-over notices along the right-hand edge."""
+def _edge_legend(
+    paper: Image.Image,
+    font_path: Path,
+    *,
+    side: str = "right",
+    message: str = "PLEASE TURN OVER",
+    ink: tuple[int, int, int] = _GOLD,
+) -> None:
+    """Print a repeating legend along one side of the receipt."""
     width, height = paper.size
     font_size = max(7, round(width * 0.034))
     font = ImageFont.truetype(str(font_path), font_size)
-    message = "PLEASE TURN OVER"
     advance = round(font.getlength(message)) + 2 * font_size
     label = Image.new("RGBA", (advance, round(font_size * 1.3)))
     draw = ImageDraw.Draw(label)
@@ -204,13 +240,17 @@ def _right_edge(paper: Image.Image, font_path: Path) -> None:
         message,
         font=font,
         anchor="lm",
-        fill=_GOLD,
+        fill=ink,
         stroke_width=1,
-        stroke_fill=_GOLD,
+        stroke_fill=ink,
     )
-    draw.polygon(((1, 2), (font_size - 1, label.height // 2), (1, label.height - 3)), fill=_GOLD)
-    label = label.transpose(Image.Transpose.ROTATE_270)
-    x = width - label.width - max(2, width // 55)
+    draw.polygon(((1, 2), (font_size - 1, label.height // 2), (1, label.height - 3)), fill=ink)
+    if side == "left":
+        label = label.transpose(Image.Transpose.ROTATE_90)
+        x = max(1, width // 80)
+    else:
+        label = label.transpose(Image.Transpose.ROTATE_270)
+        x = width - label.width - max(2, width // 55)
     for top in range(-label.height // 3, height, label.height):
         paper.paste(label, (x, top), label)
 
@@ -277,13 +317,33 @@ def decorate_fast_food(
     seed: int,
     stickers: bool,
     edge_print: bool,
+    variations: tuple[FastFoodVariation, ...] = (),
 ) -> Image.Image:
     """Add back printing, the edge legend, and overlapping order-seal stickers."""
     rng = random.Random(seed)
     paper = image.convert("RGB")
-    _reverse_print(paper, font_path, rng)
-    if edge_print:
-        _right_edge(paper, font_path)
+    reverse_rng = random.Random(f"{seed}:reverse-art")
+    _reverse_print(
+        paper,
+        font_path,
+        reverse_rng,
+        variation_rng=random.Random(f"{seed}:reverse") if "reverse" in variations else None,
+    )
+    if edge_print and "edge" in variations:
+        edge_rng = random.Random(f"{seed}:edge")
+        sides = edge_rng.choices(
+            ((), ("left",), ("right",), ("left", "right")), weights=(15, 20, 45, 20)
+        )[0]
+        for side in sides:
+            _edge_legend(
+                paper,
+                font_path,
+                side=side,
+                message=edge_rng.choice(("PLEASE TURN OVER", "SEE REVERSE", "ORDER PICKUP")),
+                ink=edge_rng.choice((_GOLD, (162, 75, 67), (78, 112, 140), (93, 124, 100))),
+            )
+    elif edge_print:
+        _edge_legend(paper, font_path)
     if photographed:
         paper = _folded_corner(paper, random.Random(seed + 1))
     if header:
