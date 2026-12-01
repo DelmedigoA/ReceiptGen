@@ -9,6 +9,8 @@ from pathlib import Path
 
 from . import __version__
 from .config import (
+    FAST_FOOD_FONTS,
+    FAST_FOOD_VARIATIONS,
     FastFoodConfig,
     NoiseConfig,
     PhotoConfig,
@@ -100,9 +102,20 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--layout",
-        choices=("random", "classic", "legacy", "thermal", "fast-food", "restaurant"),
+        choices=(
+            "random",
+            "classic",
+            "legacy",
+            "thermal",
+            "fast-food",
+            "fast-food-hebrew",
+            "restaurant",
+        ),
         default="random",
-        help=("receipt layout (thermal, fast-food, and restaurant use English/US content)"),
+        help=(
+            "receipt layout (thermal, fast-food, fast-food-hebrew, and restaurant "
+            "use their own locale defaults)"
+        ),
     )
     parser.add_argument(
         "--shuffle-sections",
@@ -138,7 +151,10 @@ def _build_parser() -> argparse.ArgumentParser:
         "--photo",
         action=argparse.BooleanOptionalAction,
         default=None,
-        help=("apply the photo-realistic camera pass; defaults to enabled for English layouts"),
+        help=(
+            "apply the photo-realistic camera pass; defaults to enabled for English "
+            "and fast-food layouts"
+        ),
     )
     parser.add_argument(
         "--background",
@@ -153,8 +169,21 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--fast-food-font",
-        choices=("share-tech-mono", "courier", "auto"),
-        help="fast-food typeface, or auto to sample one (default: Share Tech Mono)",
+        choices=FAST_FOOD_FONTS,
+        help="fast-food typeface, or auto to sample from the candidate pool (default: random)",
+    )
+    parser.add_argument(
+        "--vary-fast-food",
+        nargs="+",
+        choices=FAST_FOOD_VARIATIONS,
+        metavar="COMPONENT",
+        default=None,
+        help="vary fast-food components: " + ", ".join(FAST_FOOD_VARIATIONS),
+    )
+    parser.add_argument(
+        "--no-fast-food-variation",
+        action="store_true",
+        help="turn off fast-food component variations",
     )
     parser.add_argument(
         "--stickers",
@@ -266,8 +295,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run the command-line interface and return a process exit code."""
     parser = _build_parser()
     args = parser.parse_args(argv)
-    if args.layout != "fast-food" and any((args.fast_food_font, args.stickers, args.edge_print)):
-        parser.error("--fast-food-font, --stickers, and --edge-print require --layout fast-food")
+    if args.layout not in ("fast-food", "fast-food-hebrew") and any(
+        (
+            args.fast_food_font,
+            args.stickers,
+            args.edge_print,
+            args.vary_fast_food is not None,
+            args.no_fast_food_variation,
+        )
+    ):
+        parser.error(
+            "--fast-food-font, --stickers, --edge-print, --vary-fast-food, and "
+            "--no-fast-food-variation require a fast-food layout"
+        )
     if args.profile is not None and not args.semantic:
         parser.error("--profile requires --semantic")
     output_format, out_is_file = _resolve_format(args.out, args.format, args.count, parser)
@@ -287,6 +327,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "legacy": LayoutConfig.legacy(),
             "thermal": LayoutConfig.thermal(),
             "fast-food": LayoutConfig.fast_food(),
+            "fast-food-hebrew": LayoutConfig.fast_food_hebrew(),
             "restaurant": LayoutConfig.restaurant(),
         }[args.layout]
         if args.shuffle_sections:
@@ -311,6 +352,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             font=args.fast_food_font,
             stickers=toggles[args.stickers],
             edge_print=toggles[args.edge_print],
+            variations=(
+                ()
+                if args.no_fast_food_variation
+                else tuple(args.vary_fast_food)
+                if args.vary_fast_food is not None
+                else FAST_FOOD_VARIATIONS
+            ),
         )
         photo = None
         if args.photo is not None or args.background is not None:

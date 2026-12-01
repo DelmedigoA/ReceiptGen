@@ -43,7 +43,43 @@ _RESTAURANT_PHOTO = PhotoConfig(
     blur=0.36,
     jpeg_quality=88,
 )
-_SHARE_TECH_MONO = "fast_food/fonts/ShareTechMono-Regular.ttf"
+_FAST_FOOD_FONT_FILES = {
+    "share-tech-mono": "fast_food/fonts/ShareTechMono-Regular.ttf",
+    "till-check-mono": "restaurant/fonts/TillCheckMono-Regular.ttf",
+    "till-mono": "fast_food/fonts/TillMono-Regular.ttf",
+    "ibm-plex-mono": "fast_food/fonts/IBMPlexMono-Regular.ttf",
+    "courier": "fonts/cour.ttf",
+}
+_FAST_FOOD_FONT_CANDIDATES = (
+    "share-tech-mono",
+    "till-check-mono",
+    "till-mono",
+    "ibm-plex-mono",
+)
+_HEBREW_FAST_FOOD_FONT_FILES = {
+    "heebo": "fonts/Heebo-Regular.ttf",
+    "heebo-medium": "fonts/Heebo-Medium.ttf",
+    "heebo-bold": "fonts/Heebo-ExtraBold.ttf",
+    "david": "fonts/DavidLibre-Regular.ttf",
+    "arial": "fonts/arial.ttf",
+    "gisha": "fonts/gisha.ttf",
+    "calibri": "fonts/calibri.ttf",
+    "courier": "fonts/cour.ttf",
+    "alef": "fast_food/fonts/Alef-Regular.ttf",
+    "assistant": "fast_food/fonts/Assistant[wght].ttf",
+    "rubik": "fast_food/fonts/Rubik[wght].ttf",
+    "noto-sans-hebrew": "fast_food/fonts/NotoSansHebrew[wdth,wght].ttf",
+}
+_HEBREW_FAST_FOOD_FONT_CANDIDATES = (
+    "assistant",
+    "heebo",
+    "heebo-medium",
+    "david",
+    "arial",
+    "gisha",
+    "courier",
+)
+_HEBREW_DEFAULT_FONT = "fast_food/fonts/Assistant[wght].ttf"
 _TILL_CHECK_MONO = "restaurant/fonts/TillCheckMono-Regular.ttf"
 
 
@@ -83,13 +119,27 @@ class ReceiptGenerator:
         """Store configuration and load bundled catalogues when not provided."""
         self.config = config or ReceiptConfig()
         catalog_language = self.config.language
-        if self.config.layout.preset is LayoutPreset.FAST_FOOD and catalog_language == "english":
+        self._custom_fonts = fonts is not None
+        preset = self.config.layout.preset
+        if preset is LayoutPreset.FAST_FOOD and catalog_language == "english":
             catalog_language = "english/fast_food"
             if fonts is None:
                 fonts = FontBook(
-                    paths=(language_dir("english") / _SHARE_TECH_MONO,),
+                    paths=tuple(
+                        language_dir("english") / _FAST_FOOD_FONT_FILES[name]
+                        for name in _FAST_FOOD_FONT_CANDIDATES
+                    ),
                 )
-        if self.config.layout.preset is LayoutPreset.RESTAURANT and catalog_language == "english":
+        if preset is LayoutPreset.FAST_FOOD_HEBREW and catalog_language == "hebrew":
+            catalog_language = "hebrew/fast_food"
+            if fonts is None:
+                fonts = FontBook(
+                    paths=tuple(
+                        language_dir("hebrew") / _HEBREW_FAST_FOOD_FONT_FILES[name]
+                        for name in _HEBREW_FAST_FOOD_FONT_CANDIDATES
+                    ),
+                )
+        if preset is LayoutPreset.RESTAURANT and catalog_language == "english":
             catalog_language = "english/restaurant"
             if fonts is None:
                 fonts = FontBook(paths=(language_dir("english") / _TILL_CHECK_MONO,))
@@ -128,17 +178,39 @@ class ReceiptGenerator:
 
         rng = random.Random(seed)
         layout = layout or self.config.sample_layout(rng)
-        font_path = self._fonts.choose(rng)
-        fast_food = layout.preset is LayoutPreset.FAST_FOOD
+        fast_food = layout.preset in (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW)
+        hebrew_fast_food = layout.preset is LayoutPreset.FAST_FOOD_HEBREW
         restaurant = layout.preset is LayoutPreset.RESTAURANT
         style = self.config.fast_food
-        if fast_food and style.font is not None:
+        if fast_food:
             font = style.font
-            if font == "auto":
-                font = random.Random(f"{seed}:font").choice(("share-tech-mono", "courier"))
-            font_path = language_dir("english") / (
-                _SHARE_TECH_MONO if font == "share-tech-mono" else "fonts/cour.ttf"
+            font_files = _HEBREW_FAST_FOOD_FONT_FILES if hebrew_fast_food else _FAST_FOOD_FONT_FILES
+            candidates = (
+                _HEBREW_FAST_FOOD_FONT_CANDIDATES
+                if hebrew_fast_food
+                else _FAST_FOOD_FONT_CANDIDATES
             )
+            language = "hebrew" if hebrew_fast_food else "english"
+            if hebrew_fast_food and font is None:
+                font_path = language_dir(language) / _HEBREW_DEFAULT_FONT
+            elif font is None or font == "auto":
+                if self._custom_fonts:
+                    font_path = random.Random(f"{seed}:font").choice(self._fonts.paths)
+                else:
+                    font = random.Random(f"{seed}:font").choice(candidates)
+                    font_path = language_dir(language) / font_files[font]
+            elif font in font_files:
+                font_path = language_dir(language) / font_files[font]
+            else:
+                raise ValueError(
+                    f"font {font!r} is not available for {layout.preset.value}; "
+                    f"choose one of: {', '.join(candidates)}"
+                )
+        else:
+            if self.config.language == "hebrew" and not self._custom_fonts:
+                font_path = language_dir("hebrew") / _HEBREW_DEFAULT_FONT
+            else:
+                font_path = self._fonts.choose(rng)
         receipt = Receipt(
             self.config,
             self._catalog,
@@ -147,6 +219,7 @@ class ReceiptGenerator:
             font_path=font_path,
             barcode_font_path=self._fonts.barcode_font,
             seed=seed,
+            variation_seed=seed,
         )
         data = receipt.render()
 
@@ -157,11 +230,13 @@ class ReceiptGenerator:
             decorate = partial(
                 decorate_fast_food,
                 font_path=font_path,
+                language="hebrew" if hebrew_fast_food else "english",
                 header=Section.STORE in layout.sections,
                 photographed=photo_config.enabled,
                 seed=seed,
                 stickers=_fast_food_toggle(style.stickers, seed, "stickers"),
                 edge_print=_fast_food_toggle(style.edge_print, seed, "edge-print"),
+                variations=style.variations,
             )
         elif restaurant:
             decorate = None
@@ -202,6 +277,7 @@ class ReceiptGenerator:
                     seed=photo_seed,
                     decorate=decorate,
                     frame_aspect=0.75,
+                    variations=style.variations,
                     paper_noise=partial(apply_noise, config=noise, seed=noise_seed)
                     if noisy and noise.scope == "receipt"
                     else None,

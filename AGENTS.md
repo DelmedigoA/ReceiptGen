@@ -63,6 +63,24 @@ Use `uv` for every Python command. Never run bare `python`, `pip`, `pytest`, or
 - Do not add dependencies, change packaging, or rewrite the public API without
   asking first.
 
+## Receipt imitation and variation
+
+For every new or revised receipt imitation, start with
+`agents/skills/receipt-imitation-review` and ask how the user wants to iterate.
+Study the reference with the `agents/skills/receipt-layouts` skill. Identify its reusable components and
+decide how often and how far each can change. Preserve structural details,
+legibility, and transaction rules. Use small changes for features that define
+the reference's look and broader choices for interchangeable details. Keep
+unusual effects uncommon when the reference warrants it.
+
+Give independently configurable components their own seed-derived random
+streams. Verify a fixed seed with one component changed at a time, then review
+a mixed batch. In each receipt PR, record each component's default, choices
+or bounds, probability or weights, dependencies, and the reason for its
+variation level. Include the comparison and replay inputs used to check it.
+For typography, show matched glyph crops and choose equally among the fonts the
+user approves for that receipt family. Keep an explicit font override.
+
 ## Verification
 
 For any code change, run and report:

@@ -60,6 +60,7 @@ def build_receipt_data(
     fake.seed_instance(rng.getrandbits(32))
 
     english = preset in (LayoutPreset.THERMAL, LayoutPreset.FAST_FOOD)
+    hebrew_fast_food = preset is LayoutPreset.FAST_FOOD_HEBREW
     store = catalog.random_store(rng)
     phone = random_us_phone(rng) if english else random_telephone(rng)
     fax = random_us_phone(rng) if english else random_telephone(rng)
@@ -77,8 +78,8 @@ def build_receipt_data(
         payment_method: str | None = random_payment_method(rng)
     else:
         date = random_date(rng)
-        time = None
-        payment_method = None
+        time = random_time(rng) if hebrew_fast_food else None
+        payment_method = random_payment_method(rng) if hebrew_fast_food else None
 
     items = _build_items(config, catalog, rng, preset)
     modifier_total = sum(mod.total or 0 for item in items for mod in item.modifiers)
@@ -87,13 +88,17 @@ def build_receipt_data(
     total = round(subtotal + vat, 2)
     barcode = random_barcode(rng)
     order_number = None
-    if preset is LayoutPreset.FAST_FOOD:
+    if preset in (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW):
         order_number = str(rng.randint(100, 999))
         hours, minutes = (time or "12:00").split(":")
         hour = int(hours)
-        time = (
-            f"{hour % 12 or 12:02d}:{minutes}:{rng.randrange(60):02d} {'AM' if hour < 12 else 'PM'}"
-        )
+        if hebrew_fast_food:
+            time = f"{hours}:{minutes}:{rng.randrange(60):02d}"
+        else:
+            time = (
+                f"{hour % 12 or 12:02d}:{minutes}:{rng.randrange(60):02d} "
+                f"{'AM' if hour < 12 else 'PM'}"
+            )
 
     return ReceiptData(
         store=store,
@@ -194,6 +199,8 @@ def _build_items(
         return _thermal_items(codes, names, rng)
     if preset is LayoutPreset.FAST_FOOD:
         return _fast_food_items(codes, names, rng)
+    if preset is LayoutPreset.FAST_FOOD_HEBREW:
+        return _hebrew_fast_food_items(codes, names, rng)
     return _classic_items(codes, names, rng)
 
 
@@ -222,6 +229,46 @@ def _fast_food_items(
             )
             if rng.random() < 0.45:
                 sauce = rng.choice(("BBQ Sauce", "Ranch Dip", "Honey Mustard"))
+                modifiers += (ItemModifier(name=sauce),)
+        items.append(
+            LineItem(
+                code=code,
+                name=name,
+                quantity=quantity,
+                unit_price=price / 100,
+                total=quantity * price / 100,
+                weighed=False,
+                modifiers=modifiers,
+            ),
+        )
+    return tuple(items)
+
+
+def _hebrew_fast_food_items(
+    codes: list[str],
+    names: list[str],
+    rng: random.Random,
+) -> tuple[LineItem, ...]:
+    """Generate RTL menu items with Hebrew combo modifiers and shekel prices."""
+    items: list[LineItem] = []
+    for code, name in zip(codes, names, strict=True):
+        quantity = rng.choice((1, 1, 1, 1, 2, 3))
+        combo = name.endswith("קומבו")
+        price = rng.randint(3990, 6990) if combo else rng.randint(1490, 3490)
+        modifiers: tuple[ItemModifier, ...] = ()
+        if combo:
+            side = rng.choice(("צ׳יפס רגיל", "סלט צד", "טבעות בצל"))
+            drink = rng.choice(("קולה", "תה קר לימון", "לימונדה"))
+            upgrade = rng.choice((None, None, 500, 700, 900))
+            modifiers = (
+                ItemModifier(name=side),
+                ItemModifier(
+                    name=drink if upgrade is None else f"גדול {drink}",
+                    total=None if upgrade is None else quantity * upgrade / 100,
+                ),
+            )
+            if rng.random() < 0.45:
+                sauce = rng.choice(("רוטב ברביקיו", "רוטב שום", "חרדל דבש"))
                 modifiers += (ItemModifier(name=sauce),)
         items.append(
             LineItem(

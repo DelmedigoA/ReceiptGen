@@ -3,8 +3,8 @@
 A layout is sampled once and can then be reused for many invoices. The default
 configuration mixes the two Israeli templates and randomizes page geometry,
 text size, and section presence. :meth:`LayoutConfig.classic` preserves the
-fixed 448x888 single-receipt layout. The English/US grocery and fast-food
-templates are opt-in.
+fixed 448x888 single-receipt layout. The English/US grocery, English fast-food,
+and Hebrew fast-food templates are opt-in.
 """
 
 from __future__ import annotations
@@ -44,6 +44,7 @@ class LayoutPreset(StrEnum):
     CLASSIC = "classic"
     THERMAL = "thermal"
     FAST_FOOD = "fast-food"
+    FAST_FOOD_HEBREW = "fast-food-hebrew"
     RESTAURANT = "restaurant"
 
 
@@ -104,6 +105,9 @@ FAST_FOOD_SECTIONS: Final[tuple[Section, ...]] = (
     Section.SEPARATOR,
     Section.RECEIPT_ID,
 )
+
+#: The Hebrew fast-food layout keeps the same order and RTL paper geometry.
+FAST_FOOD_HEBREW_SECTIONS: Final[tuple[Section, ...]] = FAST_FOOD_SECTIONS
 
 #: Section order used by the unpaid table-service restaurant check.
 RESTAURANT_SECTIONS: Final[tuple[Section, ...]] = (
@@ -202,6 +206,12 @@ _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
         text_size_divisor=IntRange(minimum=21, maximum=23),
         sections=FAST_FOOD_SECTIONS,
     ),
+    LayoutPreset.FAST_FOOD_HEBREW: _PresetDefaults(
+        width=IntRange(minimum=340, maximum=390),
+        height=IntRange(minimum=750, maximum=1000),
+        text_size_divisor=IntRange(minimum=21, maximum=23),
+        sections=FAST_FOOD_HEBREW_SECTIONS,
+    ),
 }
 
 
@@ -275,6 +285,11 @@ class LayoutConfig(BaseModel):
     def fast_food(cls) -> Self:
         """Return the English/US fast-food order receipt template."""
         return cls(preset=LayoutPreset.FAST_FOOD)
+
+    @classmethod
+    def fast_food_hebrew(cls) -> Self:
+        """Return the Hebrew RTL fast-food order receipt template."""
+        return cls(preset=LayoutPreset.FAST_FOOD_HEBREW)
 
     @classmethod
     def restaurant(cls) -> Self:

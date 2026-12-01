@@ -19,14 +19,23 @@ import io
 import math
 import random
 from collections.abc import Callable
+from typing import NamedTuple
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 from .backgrounds import load_tabletop, smooth_noise
-from .config import PhotoConfig
+from .config import FastFoodVariation, PhotoConfig
 from .fast_food_art import FOLD_HEIGHT
 from .rotation import perspective_coefficients
+
+
+class _PaperFold(NamedTuple):
+    """Vertical position, signed strength, and slope of the middle bend."""
+
+    height: float = FOLD_HEIGHT
+    strength: float = 1.0
+    slope: float = 0.070
 
 
 def _as_gray(image: Image.Image) -> Image.Image:
@@ -177,14 +186,21 @@ def _bilinear(source: np.ndarray, x: np.ndarray, y: np.ndarray) -> np.ndarray:
 
 
 def _bend(
-    paper: Image.Image, rng: random.Random, config: PhotoConfig, *, middle_fold: bool = False
+    paper: Image.Image,
+    rng: random.Random,
+    config: PhotoConfig,
+    *,
+    middle_fold: _PaperFold | None = None,
+    bend_amount: float | None = None,
 ) -> Image.Image:
     """Wrap the receipt around a cylinder and shade the curved surface."""
-    if config.bend <= 0:
+    varied_bend = bend_amount is not None
+    bend = config.bend if bend_amount is None else bend_amount
+    if bend <= 0:
         return paper.convert("RGBA")
 
     width, height = paper.size
-    padding = int(max(width, height) * (0.04 + 0.06 * config.bend))
+    padding = int(max(width, height) * (0.04 + 0.06 * bend))
     canvas = Image.new("RGBA", (width + 2 * padding, height + 2 * padding), (0, 0, 0, 0))
     canvas.paste(paper.convert("RGBA"), (padding, padding))
     source = np.asarray(canvas, dtype=np.float32)
@@ -194,17 +210,25 @@ def _bend(
     center_x = canvas_width / 2.0
     center_y = canvas_height / 2.0
 
-    theta_max = 0.35 + 1.25 * config.bend * rng.uniform(0.8, 1.2)
+    theta_max = (
+        bend * (0.35 + 1.25 * rng.uniform(0.8, 1.2))
+        if varied_bend
+        else 0.35 + 1.25 * bend * rng.uniform(0.8, 1.2)
+    )
     radius_x = (canvas_width / 2.0) / theta_max
     theta = (xx - center_x) / radius_x
     sample_x = center_x + radius_x * np.sin(theta)
 
-    phi_max = 0.25 + 0.75 * config.bend * rng.uniform(0.8, 1.2)
+    phi_max = (
+        bend * (0.25 + 0.75 * rng.uniform(0.8, 1.2))
+        if varied_bend
+        else 0.25 + 0.75 * bend * rng.uniform(0.8, 1.2)
+    )
     radius_y = (canvas_height / 2.0) / phi_max
     phi = (yy - center_y) / radius_y
     sample_y = center_y + radius_y * np.sin(phi)
 
-    wave = rng.uniform(0.004, 0.018) * canvas_height * config.bend
+    wave = rng.uniform(0.004, 0.018) * canvas_height * bend
     phase = rng.uniform(0.0, math.tau)
     sample_y += (
         wave
@@ -212,14 +236,19 @@ def _bend(
         * (0.35 + 0.65 * yy / canvas_height)
     )
     sample_x += 0.25 * wave * np.sin(math.pi * yy / canvas_height + phase)
-    if middle_fold:
+    if middle_fold is not None:
         across = np.clip((xx - padding) / width, 0, 1)
-        ridge = padding + height * FOLD_HEIGHT + width * (0.070 * across - 0.026 * across**2)
+        ridge = (
+            padding
+            + height * middle_fold.height
+            + width * (middle_fold.slope * across - 0.026 * across**2)
+        )
         fold = (yy - ridge) / width
         roll = 0.5 + 0.5 * np.tanh(fold / 0.13)
         taper = np.exp(-((fold / 0.36) ** 2))
-        sample_x += width * config.bend * (0.13 - 0.15 * across) * roll * taper
-        sample_y -= width * config.bend * 0.09 * taper
+        fold_bend = bend * middle_fold.strength
+        sample_x += width * fold_bend * (0.13 - 0.15 * across) * roll * taper
+        sample_y -= width * fold_bend * 0.09 * taper
 
     corner_x = rng.choice((0.0, float(canvas_width)))
     corner_y = rng.choice((0.0, float(canvas_height)))
@@ -232,7 +261,9 @@ def _bend(
             + ((yy - corner_y) / (0.32 * canvas_height)) ** 2
         )
     )
-    corner_shift = (0.05 + 0.12 * config.bend) * min(canvas_width, canvas_height)
+    corner_shift = (bend * (0.05 + 0.12 * bend) if varied_bend else 0.05 + 0.12 * bend) * min(
+        canvas_width, canvas_height
+    )
     sample_x += lift * corner_shift * radial_x / radial_length
     sample_y += lift * corner_shift * radial_y / radial_length
 
@@ -242,12 +273,12 @@ def _bend(
     warped_alpha = warped[..., 3:4]
     warped_rgb = warped[..., :3] / np.maximum(warped_alpha / 255.0, 1e-4)
 
-    if middle_fold:
+    if middle_fold is not None:
         highlight = np.exp(-(((fold + 0.065) / 0.12) ** 2))
         shadow_width = np.where(fold < 0.10, 0.105, 0.36)
         shadow = np.exp(-(((fold - 0.10) / shadow_width) ** 2))
         shade = 1.0 - 0.047 * lift
-        shade += config.bend * (0.14 * highlight - (0.32 + 0.09 * across) * shadow)
+        shade += fold_bend * (0.14 * highlight - (0.32 + 0.09 * across) * shadow)
     else:
         normal_x = np.sin(theta)
         normal_y = np.sin(phi)
@@ -279,6 +310,7 @@ def _perspective_paper(
     config: PhotoConfig,
     *,
     tapered: bool = False,
+    pose_rng: random.Random | None = None,
 ) -> Image.Image:
     """Apply a small keystone tilt, as if the phone were held at an angle."""
     if config.bend <= 0:
@@ -304,6 +336,10 @@ def _perspective_paper(
         left, right = paper.getbbox()[::2]
         span = right - left
         offsets = (0.12, -0.025, 0.018, -0.065)
+        if pose_rng is not None:
+            taper = pose_rng.uniform(-0.12, 0.12)
+            shear = pose_rng.uniform(-0.055, 0.055)
+            offsets = (taper + shear, -taper + shear, taper - shear, -taper - shear)
         destination = [
             (x + span * offset * config.bend / 0.33, y)
             for (x, y), offset in zip(destination, offsets, strict=True)
@@ -318,9 +354,21 @@ def _perspective_paper(
     )
 
 
-def _rotate_paper(paper: Image.Image, rng: random.Random, *, upright: bool = False) -> Image.Image:
+def _rotate_paper(
+    paper: Image.Image,
+    rng: random.Random,
+    *,
+    upright: bool = False,
+    pose_rng: random.Random | None = None,
+) -> Image.Image:
     """Apply a small in-plane camera roll to the bent receipt."""
     angle = rng.uniform(-1.15, 0.45) if upright else rng.uniform(-2.2, 2.2)
+    if pose_rng is not None:
+        angle = (
+            pose_rng.triangular(-2.5, 2.5, 0.0)
+            if pose_rng.random() < 0.82
+            else pose_rng.uniform(-11.0, 11.0)
+        )
     if abs(angle) < 0.25:
         return paper
     return paper.rotate(
@@ -350,7 +398,11 @@ def _composite(
     rng: random.Random,
     config: PhotoConfig,
     *,
+    middle_fold: _PaperFold,
+    bend_amount: float | None = None,
     frame_aspect: float | None = None,
+    surface_rng: random.Random | None = None,
+    shadow_rng: random.Random | None = None,
 ) -> Image.Image:
     """Place the receipt on a tabletop with contact and ambient shadows."""
     width, height = paper.size
@@ -361,6 +413,16 @@ def _composite(
         background_height = height + max(2, round(height * margin * 0.36))
         background_width = max(background_width, round(background_height * frame_aspect))
     background = load_tabletop()
+    if surface_rng is not None:
+        zoom = surface_rng.uniform(1.10, 1.42)
+        crop_width, crop_height = background.width / zoom, background.height / zoom
+        left = surface_rng.uniform(0, background.width - crop_width)
+        top = surface_rng.uniform(0, background.height - crop_height)
+        background = background.resize(
+            background.size,
+            Image.Resampling.LANCZOS,
+            box=(left, top, left + crop_width, top + crop_height),
+        )
     fit = min(background.width / background_width, background.height / background_height)
     width, height = max(1, round(width * fit)), max(1, round(height * fit))
     paper = paper.resize((width, height), Image.Resampling.LANCZOS)
@@ -398,6 +460,28 @@ def _composite(
         ambient_offset = (round(width * 0.009), round(width * 0.016))
         ambient_blur = max(3.0, width * 0.054)
 
+    shadow_strength = config.shadow
+    if shadow_rng is not None:
+        direction = shadow_rng.triangular(-1.50, 1.50, 0.0)
+        cos_angle, sin_angle = math.cos(direction), math.sin(direction)
+        reach = shadow_rng.uniform(0.8, 1.45)
+
+        def rotate_offset(offset: tuple[int, int]) -> tuple[int, int]:
+            x, y = offset
+            return (
+                round(reach * (x * cos_angle - y * sin_angle)),
+                round(reach * (x * sin_angle + y * cos_angle)),
+            )
+
+        contact_offset = rotate_offset(contact_offset)
+        cast_offset = rotate_offset(cast_offset)
+        ambient_offset = rotate_offset(ambient_offset)
+        softness = shadow_rng.uniform(0.75, 1.45)
+        contact_blur *= softness
+        cast_blur *= softness
+        ambient_blur *= softness
+        shadow_strength = min(1.0, shadow_strength * shadow_rng.uniform(0.65, 1.55))
+
     background_size = (background_width, background_height)
     contact = _shadow_mask(alpha, background_size, position, contact_offset, contact_blur)
     cast = _shadow_mask(alpha, background_size, position, cast_offset, cast_blur)
@@ -405,12 +489,13 @@ def _composite(
     if frame_aspect is None:
         shadow = 0.78 * contact + 0.48 * cast + 0.32 * ambient
     else:
-        distance = np.arange(background_height) - (position[1] + height * FOLD_HEIGHT)
+        distance = np.arange(background_height) - (position[1] + height * middle_fold.height)
         lift = np.exp(-(((distance - width * 0.10) / (width * 0.33)) ** 2))[:, None]
-        lift *= min(1.0, config.bend / 0.33)
+        bend = config.bend if bend_amount is None else bend_amount
+        lift *= min(1.0, bend * abs(middle_fold.strength) / 0.33)
         shadow = (0.68 - 0.29 * lift) * contact + (0.23 + 0.58 * lift) * cast + 0.24 * ambient
     shadow = np.clip(shadow, 0.0, 1.0)
-    shadow *= config.shadow
+    shadow *= shadow_strength
     shadow_tint = np.asarray((1.0, 1.0, 1.06), dtype=np.float32)
 
     scene = np.asarray(background, dtype=np.float32)
@@ -514,6 +599,7 @@ def _apply_photo(
     paper_noise: Callable[[Image.Image], Image.Image] | None = None,
     frame_aspect: float | None = None,
     restaurant_frame: bool = False,
+    variations: tuple[FastFoodVariation, ...] = (),
 ) -> Image.Image:
     """Apply camera effects, optionally placing artwork on the paper before warping."""
     if not config.enabled or image.width < 2 or image.height < 2:
@@ -521,6 +607,10 @@ def _apply_photo(
 
     seed = config.seed if seed is None else seed
     rng = random.Random(seed)
+    if variations and seed is None:
+        seed = rng.getrandbits(64)
+    perspective_rng = random.Random(f"{seed}:angle:perspective") if "angle" in variations else None
+    rotation_rng = random.Random(f"{seed}:angle:rotation") if "angle" in variations else None
 
     gray = _as_gray(image)
     if config.scale != 1.0:
@@ -539,9 +629,29 @@ def _apply_photo(
         paper = decorate(paper)
     if paper_noise is not None:
         paper = paper_noise(paper)
-    bent = _bend(paper, rng, config, middle_fold=tight_portrait and not restaurant_frame)
-    bent = _perspective_paper(bent, rng, config, tapered=tight_portrait)
-    bent = _rotate_paper(bent, rng, upright=tight_portrait)
+    fold = _PaperFold()
+    bend_amount = None
+    if "bend" in variations:
+        fold_rng = random.Random(f"{seed}:bend")
+        fold = _PaperFold(
+            height=fold_rng.uniform(0.01, 0.99),
+            strength=fold_rng.uniform(0.05, 1.45) * fold_rng.choice((-1, 1)),
+            slope=fold_rng.uniform(-0.16, 0.16),
+        )
+        bend_amount = (
+            fold_rng.uniform(0.0, 0.07)
+            if fold_rng.random() < 0.20
+            else fold_rng.uniform(0.13, 0.72)
+        )
+    bent = _bend(
+        paper,
+        rng,
+        config,
+        middle_fold=fold if tight_portrait and not restaurant_frame else None,
+        bend_amount=bend_amount,
+    )
+    bent = _perspective_paper(bent, rng, config, tapered=tight_portrait, pose_rng=perspective_rng)
+    bent = _rotate_paper(bent, rng, upright=tight_portrait, pose_rng=rotation_rng)
     if tight_portrait:
         # Discard the transparent working border before framing the photograph.
         bent = bent.crop(bent.getbbox())
@@ -549,4 +659,13 @@ def _apply_photo(
     lit_paper = _light(bent.convert("RGB"), rng, config, neutral=tight_portrait)
     bent = _finish(lit_paper, rng, config)
     bent.putalpha(alpha)
-    return _composite(bent, rng, config, frame_aspect=frame_aspect)
+    return _composite(
+        bent,
+        rng,
+        config,
+        frame_aspect=frame_aspect,
+        middle_fold=fold,
+        bend_amount=bend_amount,
+        surface_rng=random.Random(f"{seed}:background") if "background" in variations else None,
+        shadow_rng=random.Random(f"{seed}:shadow") if "shadow" in variations else None,
+    )

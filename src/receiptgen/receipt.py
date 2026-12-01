@@ -39,12 +39,14 @@ class Receipt:
         font_path: Path,
         barcode_font_path: Path | None = None,
         seed: int | None = None,
+        variation_seed: int | None = None,
     ) -> None:
         """Create a canvas sized by ``layout`` and store generation inputs."""
         self._config = config
         self._catalog = catalog
         self._rng = rng
         self._seed = seed
+        self._variation_seed = variation_seed
         self._layout = layout
         self._barcode_font_path = barcode_font_path or font_path
         self._canvas = Canvas(
@@ -53,9 +55,11 @@ class Receipt:
             font_path=font_path,
             direction=config.direction,
             ink=55 if layout.preset is LayoutPreset.RESTAURANT else BLACK,
-            horizontal_scale={LayoutPreset.FAST_FOOD: 0.75, LayoutPreset.RESTAURANT: 0.64}.get(
-                layout.preset, 1.0
-            ),
+            horizontal_scale={
+                LayoutPreset.FAST_FOOD: 0.75,
+                LayoutPreset.FAST_FOOD_HEBREW: 0.82,
+                LayoutPreset.RESTAURANT: 0.64,
+            }.get(layout.preset, 1.0),
         )
         self._data: ReceiptData | None = None
 
@@ -86,6 +90,7 @@ class Receipt:
                 self._rng,
                 self._canvas,
                 barcode_font_path=self._barcode_font_path,
+                variation_seed=self._variation_seed,
             ).render()
         self._data = data
         return data

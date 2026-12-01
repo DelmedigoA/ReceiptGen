@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
+from .config import FastFoodVariation
 from .resources import language_dir
 
 _RED = (184, 31, 39)
@@ -107,28 +108,74 @@ def pickup_number_mask(number: str, height: int) -> Image.Image:
     return grid.resize((width, height), Image.Resampling.BILINEAR)
 
 
-def _reverse_print(paper: Image.Image, font_path: Path, rng: random.Random) -> None:
+def _reverse_print(
+    paper: Image.Image,
+    font_path: Path,
+    rng: random.Random,
+    *,
+    variation_rng: random.Random | None = None,
+    language: str = "english",
+) -> None:
     """Let soft, laterally reversed back printing show through the paper."""
     width, height = paper.size
     mask = Image.new("L", paper.size)
     draw = ImageDraw.Draw(mask)
     title = ImageFont.truetype(str(font_path), max(7, round(width * 0.061)))
     body = ImageFont.truetype(str(font_path), max(6, round(width * 0.028)))
-    blocks = (
-        (0.07, "ORDER AHEAD"),
-        (0.21, "FRESH OFF THE GRILL"),
-        (0.30, "MADE TO ORDER"),
-        (0.42, "QUICK PICKUP"),
-        (0.54, "CHECK THE MENU"),
-        (0.67, "MADE TO ORDER"),
-        (0.79, "FRESH OFF THE GRILL"),
-        (0.89, "ORDER AHEAD"),
-    )
-    for top, headline in blocks:
+    hebrew = language == "hebrew"
+    direction = "rtl" if hebrew else "ltr"
+    text_kwargs = {"direction": direction} if hebrew else {}
+    if hebrew:
+        blocks = (
+            (0.07, "הזמינו מראש"),
+            (0.21, "טרי מהגריל"),
+            (0.30, "מוכן לפי הזמנה"),
+            (0.42, "איסוף מהיר"),
+            (0.54, "עיינו בתפריט"),
+            (0.67, "מוכן לפי הזמנה"),
+            (0.79, "טרי מהגריל"),
+            (0.89, "הזמינו מראש"),
+        )
+        lines = ("הזמינו מראש לאיסוף", "עיינו בתפריט בחנות")
+        line_choices = (
+            ("הזמינו מראש לאיסוף", "עיינו בתפריט בחנות"),
+            ("תודה שעצרתם", "נתראה בפעם הבאה"),
+            ("ההזמנה הבאה שלכם מחכה", "סרקו לעיון בתפריט"),
+        )
+    else:
+        blocks = (
+            (0.07, "ORDER AHEAD"),
+            (0.21, "FRESH OFF THE GRILL"),
+            (0.30, "MADE TO ORDER"),
+            (0.42, "QUICK PICKUP"),
+            (0.54, "CHECK THE MENU"),
+            (0.67, "MADE TO ORDER"),
+            (0.79, "FRESH OFF THE GRILL"),
+            (0.89, "ORDER AHEAD"),
+        )
+        lines = ("ORDER AHEAD FOR PICKUP", "CHECK THE MENU IN STORE")
+        line_choices = (
+            ("ORDER AHEAD FOR PICKUP", "CHECK THE MENU IN STORE"),
+            ("THANKS FOR STOPPING BY", "SEE YOU NEXT TIME"),
+            ("YOUR NEXT ORDER AWAITS", "SCAN TO EXPLORE THE MENU"),
+        )
+    qr_top = 0.29
+    if variation_rng is not None:
+        headlines = [headline for _, headline in blocks]
+        variation_rng.shuffle(headlines)
+        lines = variation_rng.choice(line_choices)
+        qr_top = variation_rng.uniform(0.28, 0.64) if variation_rng.random() < 0.8 else None
+
+    for index, (top, headline) in enumerate(blocks):
         x_range = (0.31, 0.34) if top == 0.30 else (0.09, 0.23)
         x = round(width * rng.uniform(*x_range))
         y = round(height * top + width * rng.uniform(-0.04, 0.04))
         density = rng.randint(24, 36) + (17 if top in (0.30, 0.42) else 0)
+        line_density = (rng.randint(15, 25), rng.randint(10, 20))
+        if variation_rng is not None:
+            headline = headlines[index]
+            x = round(width * variation_rng.uniform(0.07, 0.25))
+            y += round(height * variation_rng.uniform(-0.03, 0.03))
         draw.text(
             (x, y),
             headline,
@@ -136,24 +183,31 @@ def _reverse_print(paper: Image.Image, font_path: Path, rng: random.Random) -> N
             fill=density,
             stroke_width=1,
             stroke_fill=density,
+            **text_kwargs,
         )
         draw.text(
             (x, y + round(width * 0.083)),
-            "ORDER AHEAD FOR PICKUP",
+            lines[0],
             font=body,
-            fill=rng.randint(15, 25),
+            fill=line_density[0],
+            **text_kwargs,
         )
         draw.text(
             (x, y + round(width * 0.13)),
-            "CHECK THE MENU IN STORE",
+            lines[1],
             font=body,
-            fill=rng.randint(10, 20),
+            fill=line_density[1],
+            **text_kwargs,
         )
-    qr_path = language_dir("english") / "fast_food" / "art" / "back-print-qr.png"
-    with Image.open(qr_path) as qr:
-        side = round(width * 0.24)
-        ink = ImageOps.invert(qr.convert("L")).resize((side, side), Image.Resampling.NEAREST)
-        mask.paste(33, (round(width * 0.055), round(height * 0.29)), ink)
+    if qr_top is not None:
+        qr_path = language_dir("english") / "fast_food" / "art" / "back-print-qr.png"
+        with Image.open(qr_path) as qr:
+            side = round(width * 0.24)
+            ink = ImageOps.invert(qr.convert("L")).resize((side, side), Image.Resampling.NEAREST)
+            mask.paste(33, (round(width * 0.055), round(height * qr_top)), ink)
+    if variation_rng is not None:
+        opacity = variation_rng.uniform(0.88, 1.0)
+        mask = mask.point(lambda value: round(value * opacity))
     mask = ImageOps.mirror(mask).filter(ImageFilter.GaussianBlur(max(0.6, width / 220)))
     paper.paste((47, 55, 59), (0, 0, width, height), mask)
 
@@ -190,27 +244,40 @@ def _burger_mark(draw: ImageDraw.ImageDraw, x: int, y: int, size: int) -> None:
         draw.ellipse((point(dx - 0.018, dy - 0.018), point(dx + 0.018, dy + 0.018)), fill=_RED)
 
 
-def _right_edge(paper: Image.Image, font_path: Path) -> None:
-    """Print repeating yellow turn-over notices along the right-hand edge."""
+def _edge_legend(
+    paper: Image.Image,
+    font_path: Path,
+    *,
+    side: str = "right",
+    message: str = "PLEASE TURN OVER",
+    ink: tuple[int, int, int] = _GOLD,
+    language: str = "english",
+) -> None:
+    """Print a repeating legend along one side of the receipt."""
     width, height = paper.size
     font_size = max(7, round(width * 0.034))
     font = ImageFont.truetype(str(font_path), font_size)
-    message = "PLEASE TURN OVER"
     advance = round(font.getlength(message)) + 2 * font_size
     label = Image.new("RGBA", (advance, round(font_size * 1.3)))
     draw = ImageDraw.Draw(label)
+    text_kwargs = {"direction": "rtl"} if language == "hebrew" else {}
     draw.text(
         (font_size * 1.4, label.height // 2),
         message,
         font=font,
         anchor="lm",
-        fill=_GOLD,
+        fill=ink,
         stroke_width=1,
-        stroke_fill=_GOLD,
+        stroke_fill=ink,
+        **text_kwargs,
     )
-    draw.polygon(((1, 2), (font_size - 1, label.height // 2), (1, label.height - 3)), fill=_GOLD)
-    label = label.transpose(Image.Transpose.ROTATE_270)
-    x = width - label.width - max(2, width // 55)
+    draw.polygon(((1, 2), (font_size - 1, label.height // 2), (1, label.height - 3)), fill=ink)
+    if side == "left":
+        label = label.transpose(Image.Transpose.ROTATE_90)
+        x = max(1, width // 80)
+    else:
+        label = label.transpose(Image.Transpose.ROTATE_270)
+        x = width - label.width - max(2, width // 55)
     for top in range(-label.height // 3, height, label.height):
         paper.paste(label, (x, top), label)
 
@@ -277,13 +344,48 @@ def decorate_fast_food(
     seed: int,
     stickers: bool,
     edge_print: bool,
+    variations: tuple[FastFoodVariation, ...] = (),
+    language: str = "english",
 ) -> Image.Image:
     """Add back printing, the edge legend, and overlapping order-seal stickers."""
     rng = random.Random(seed)
     paper = image.convert("RGB")
-    _reverse_print(paper, font_path, rng)
-    if edge_print:
-        _right_edge(paper, font_path)
+    hebrew = language == "hebrew"
+    text_kwargs = {"direction": "rtl"} if hebrew else {}
+    reverse_rng = random.Random(f"{seed}:reverse-art")
+    _reverse_print(
+        paper,
+        font_path,
+        reverse_rng,
+        variation_rng=random.Random(f"{seed}:reverse") if "reverse" in variations else None,
+        language=language,
+    )
+    if edge_print and "edge" in variations:
+        edge_rng = random.Random(f"{seed}:edge")
+        sides = edge_rng.choices(
+            ((), ("left",), ("right",), ("left", "right")), weights=(15, 20, 45, 20)
+        )[0]
+        messages = (
+            ("נא להפוך", "ראו גב", "איסוף הזמנות")
+            if hebrew
+            else ("PLEASE TURN OVER", "SEE REVERSE", "ORDER PICKUP")
+        )
+        for side in sides:
+            _edge_legend(
+                paper,
+                font_path,
+                side=side,
+                message=edge_rng.choice(messages),
+                ink=edge_rng.choice((_GOLD, (162, 75, 67), (78, 112, 140), (93, 124, 100))),
+                language=language,
+            )
+    elif edge_print:
+        _edge_legend(
+            paper,
+            font_path,
+            message="נא להפוך" if hebrew else "PLEASE TURN OVER",
+            language=language,
+        )
     if photographed:
         paper = _folded_corner(paper, random.Random(seed + 1))
     if header:
@@ -302,10 +404,10 @@ def decorate_fast_food(
                 fill=(64, 61, 57),
                 width=max(1, width // 360),
             )
-        note = "DUPLICATE"
+        note = "העתק" if hebrew else "DUPLICATE"
         note_x, note_y = round(width * 0.178), round(width * 0.136)
         note_ink = (51, 47, 43)
-        draw.text((note_x, note_y), note, font=note_font, anchor="lm", fill=note_ink)
+        draw.text((note_x, note_y), note, font=note_font, anchor="lm", fill=note_ink, **text_kwargs)
         note_end = note_x + note_font.getlength(note) + width * 0.023
         _asterisks(
             draw,
@@ -318,12 +420,14 @@ def decorate_fast_food(
         draw.rectangle((left, top, round(width * 0.90), round(width * 0.276)), fill=(36, 34, 32))
         banner_y = round(width * 0.241)
         banner_ink = (243, 241, 229)
+        banner = "העתק דלפק" if hebrew else "COUNTER COPY"
         draw.text(
             (round(width * 0.215), banner_y),
-            "COUNTER COPY",
+            banner,
             font=banner_font,
             anchor="lm",
             fill=banner_ink,
+            **text_kwargs,
         )
         _asterisks(
             draw,

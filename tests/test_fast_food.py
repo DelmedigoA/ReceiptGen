@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import random
 import re
 from pathlib import Path
 
@@ -22,6 +23,8 @@ from receiptgen import (
     RotationConfig,
 )
 from receiptgen.cli import main
+from receiptgen.config import DEFAULT_FAST_FOOD_VARIATIONS
+from receiptgen.generator import _FAST_FOOD_FONT_CANDIDATES
 
 
 def test_fast_food_defaults_and_photo_are_seeded() -> None:
@@ -56,6 +59,7 @@ def test_fast_food_combo_charges_reconcile_with_printed_totals() -> None:
         noise=NoiseConfig(enabled=False),
         rotation=RotationConfig(enabled=False),
         photo=PhotoConfig(enabled=False),
+        fast_food=FastFoodConfig(variations=()),
         vat_rate=0.05,
     )
     receipt = ReceiptGenerator(config).generate(seed=20)
@@ -125,7 +129,11 @@ def test_photo_noise_scope_preserves_or_changes_tabletop() -> None:
     with Image.open(language_dir("english") / "fast_food" / "art" / "tabletop.png") as source:
         wood = source.convert("RGB").crop((0, 0, 100, 100)).tobytes()
     for scope in ("receipt", "image"):
-        config = ReceiptConfig(layout=LayoutConfig.fast_food(), noise=NoiseConfig(scope=scope))
+        config = ReceiptConfig(
+            layout=LayoutConfig.fast_food(),
+            noise=NoiseConfig(scope=scope),
+            fast_food=FastFoodConfig(variations=()),
+        )
         photo = ReceiptGenerator(config).generate(seed=22)
         assert (photo.image.crop((0, 0, 100, 100)).tobytes() == wood) == (scope == "receipt")
 
@@ -155,12 +163,12 @@ def test_fast_food_appearance_choices_preserve_the_order() -> None:
         return generator.generate(seed=seed).image.tobytes()
 
     for feature, choices in (
-        ("font", ("share-tech-mono", "courier")),
+        ("font", _FAST_FOOD_FONT_CANDIDATES),
         ("stickers", (False, True)),
         ("edge_print", (False, True)),
     ):
         picked = set()
-        for seed in range(8):
+        for seed in range(32):
             sampled = generate(feature, "auto", seed)
             expected = {generate(feature, choice, seed): choice for choice in choices}
             assert sampled in expected
@@ -187,3 +195,82 @@ def test_fast_food_cli_tabletop_and_item_choices(tmp_path: Path) -> None:
         assert main([*base, "--out", str(image), "--no-photo", "--items", items]) == 0
         count = len(json.loads(sidecar.read_bytes())["items"])
         assert count in expected
+
+
+def test_fast_food_photo_and_print_variations_keep_the_order() -> None:
+    """Each appearance option changes pixels while preserving the structured order."""
+    config = ReceiptConfig(
+        layout=LayoutConfig.fast_food(),
+        noise=NoiseConfig(enabled=False),
+        fast_food=FastFoodConfig(variations=()),
+    )
+    baseline = ReceiptGenerator(config).generate(seed=22)
+    for component in (
+        "background",
+        "angle",
+        "shadow",
+        "bend",
+        "edge",
+        "reverse",
+        "columns",
+        "pickup-spacing",
+    ):
+        varied_config = config.model_copy(
+            update={"fast_food": FastFoodConfig(variations=(component,))}
+        )
+        varied = ReceiptGenerator(varied_config).generate(seed=22)
+        assert varied.data == baseline.data
+        assert varied.layout == baseline.layout
+        assert varied.image.tobytes() != baseline.image.tobytes()
+
+    repeated = ReceiptGenerator(varied_config).generate(seed=22)
+    assert varied.image.tobytes() == repeated.image.tobytes()
+
+
+def test_fast_food_length_variation_fits_the_order() -> None:
+    """Short paper trims reference padding and explicit item counts still apply."""
+    config = ReceiptConfig(
+        layout=LayoutConfig.fast_food(),
+        photo=PhotoConfig(enabled=False),
+        noise=NoiseConfig(enabled=False),
+        rotation=RotationConfig(enabled=False),
+        fast_food=FastFoodConfig(variations=()),
+        min_items=2,
+        max_items=2,
+    )
+    baseline = ReceiptGenerator(config).generate(seed=22)
+    varied_config = config.model_copy(update={"fast_food": FastFoodConfig(variations=("length",))})
+    varied = ReceiptGenerator(varied_config).generate(seed=22)
+    assert varied.data == baseline.data
+    assert len(varied.data.items) == 2
+    assert varied.image.height < baseline.image.height
+    varied_defaults = ReceiptConfig(
+        layout=LayoutConfig.fast_food(), fast_food=FastFoodConfig(variations=("length",))
+    )
+    assert (varied_defaults.min_items, varied_defaults.max_items) == (2, 14)
+
+
+def test_fast_food_variations_default_on_and_fonts_have_equal_seeded_odds() -> None:
+    """The family enables its variation profile and samples fonts uniformly by seed."""
+    config = ReceiptConfig(layout=LayoutConfig.fast_food())
+    assert config.fast_food.variations == DEFAULT_FAST_FOOD_VARIATIONS
+    assert {"columns", "pickup-spacing"}.issubset(config.fast_food.variations)
+
+    settings = {
+        "layout": LayoutConfig.fast_food(),
+        "noise": NoiseConfig(enabled=False),
+        "rotation": RotationConfig(enabled=False),
+        "photo": PhotoConfig(enabled=False),
+    }
+    for seed in range(24):
+        selected = random.Random(f"{seed}:font").choice(_FAST_FOOD_FONT_CANDIDATES)
+        auto = ReceiptGenerator(
+            ReceiptConfig(**settings, fast_food=FastFoodConfig(variations=()))
+        ).generate(seed=seed)
+        explicit = ReceiptGenerator(
+            ReceiptConfig(
+                **settings,
+                fast_food=FastFoodConfig(font=selected, variations=()),
+            )
+        ).generate(seed=seed)
+        assert auto.image.tobytes() == explicit.image.tobytes()
