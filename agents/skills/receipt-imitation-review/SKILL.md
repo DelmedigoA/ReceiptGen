@@ -29,6 +29,8 @@ Inspect the source and collect baseline evidence while waiting.
    while following the source's wording patterns. Never copy a merchant's name,
    logo, or unique product branding unless the user supplied or authorized it.
    Keep printed quantities and prices consistent with the generated transaction.
+   For a new mark built from simple shapes, use the
+   [code-drawn logos skill](../code-drawn-logos/SKILL.md).
 3. Make the first candidate flat and replayable. Hold one seed, item count,
    transaction, and typeface while aligning the section order, margins, row
    pitch, price columns, whitespace, and footer. Keep the matching JSON beside
