@@ -21,3 +21,7 @@ uv run receiptgen --layout fast-food --seed 22 --no-photo --no-noise --no-rotati
 uv run receiptgen --layout fast-food-hebrew --seed 22 --no-photo --no-noise --no-rotation \
   -o after-flat.png
 ```
+
+Hebrew typography defaults to Assistant. The Hebrew fast-food preset also
+supports seeded font selection and explicit overrides; see
+[`FONTS.md`](FONTS.md) for the font list, licenses, and comparison replay.
