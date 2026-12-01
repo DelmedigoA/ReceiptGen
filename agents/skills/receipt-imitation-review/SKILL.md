@@ -6,8 +6,8 @@ description: Guide user review of a new or revised ReceiptGen imitation. Ask how
 # Receipt imitation review
 
 Use this skill when creating or revising a receipt imitation. Read the
-[receipt-layouts skill](../receipt-layouts/SKILL.md) for measurement, rendering,
-and exact replay.
+[receipt-layouts skill](../receipt-layouts/SKILL.md) for reference selection,
+measurement, rendering, and exact replay.
 
 ## Ask first
 
@@ -18,7 +18,7 @@ Inspect the source and collect baseline evidence while waiting.
 
 ## Review and iterate
 
-1. Show the supplied reference with a full candidate. Ask the user which parts
+1. Show the selected reference with a full candidate. Ask the user which parts
    should stay fixed, vary subtly, or vary broadly. Record their decisions
    in the review notes. Mark undecided details as open.
 2. Study the printed wording as carefully as the shapes. Record capitalization,
@@ -66,7 +66,8 @@ Inspect the source and collect baseline evidence while waiting.
    and dependencies of each variation. Capture the approved candidate's
    replay inputs using the implementation skill. Include the full comparison,
    matched crops, batch sheet, exact commands, reference provenance, and
-   settings in the PR or linked review material. Keep draft and approved
+   settings in the PR or linked review material. Link a synthetic image and
+   matching JSON for each supported language in the PR. Keep draft and approved
    outputs distinct throughout the review.
 
 ### Worked comparison

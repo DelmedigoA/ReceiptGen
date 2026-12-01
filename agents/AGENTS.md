@@ -6,7 +6,7 @@ first; it covers environment, commands, and package conventions.
 
 The companion workflow is
 [`skills/receipt-layouts/SKILL.md`](skills/receipt-layouts/SKILL.md). Load it
-before changing a layout.
+before proposing or changing a layout.
 
 For bundled product and store lists, merchant profiles, or a new language,
 use [`skills/receipt-datasets/SKILL.md`](skills/receipt-datasets/SKILL.md).
@@ -15,7 +15,8 @@ use [`skills/receipt-datasets/SKILL.md`](skills/receipt-datasets/SKILL.md).
 
 Turn a receipt-photo dataset into a new, reproducible ReceiptGen template:
 
-1. Look at real receipts and identify a layout family worth copying.
+1. Use the supplied reference or select a receipt from the Hugging Face dataset
+   before proposing a layout family.
 2. Measure its anatomy, typography, and paper/photo artifacts.
 3. Implement the template without changing existing seeded output.
 4. Add a photo pass only when the reference images are photographs.
@@ -128,7 +129,12 @@ columns, rows = 4, 3
 sheet = Image.new("RGB", (columns * thumb_width, rows * (thumb_height + 22)), "white")
 draw = ImageDraw.Draw(sheet)
 
-for tile, index in enumerate(range(min(len(frame), columns * rows))):
+sample_count = min(len(frame), columns * rows)
+indices = [
+    round(tile * (len(frame) - 1) / max(sample_count - 1, 1))
+    for tile in range(sample_count)
+]
+for tile, index in enumerate(indices):
     raw = frame.loc[index, "image"]["bytes"]
     photo = Image.open(io.BytesIO(raw)).convert("RGB")
     photo.thumbnail((thumb_width, thumb_height))
@@ -267,9 +273,11 @@ Check that:
 
 ## Definition of done
 
-- New preset, sections, resources, renderer, CLI, and tests exist.
+- New preset, sections, resources, renderer, CLI, and tests cover every
+  supported language.
 - Existing tests pass without updating expected seeded output.
-- `README.md` documents the preset and links an example image/JSON.
+- `README.md` documents the preset and links an example image and matching
+  JSON for each supported language.
 - The original and candidate are shown together for review. After approval,
   `assets/imitations/<family>/` contains the original, render, and replay bundle.
 - The skill's worked example and checklist remain accurate.
