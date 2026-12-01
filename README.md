@@ -170,6 +170,8 @@ uv run --locked receiptgen --layout big-box --seed 22 --json \
   --no-photo --no-noise --no-rotation -o output/big-box.png
 uv run --locked receiptgen --layout big-box-hebrew --seed 22 --items 5 --json \
   --no-photo --no-noise --no-rotation -o output/big-box-hebrew.png
+uv run --locked receiptgen --layout big-box --seed 22 --json \
+  --photo --no-noise --no-rotation -o output/big-box-photo.jpg
 ```
 
 | Example | Image | Metadata |
