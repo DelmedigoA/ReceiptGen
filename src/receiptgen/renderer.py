@@ -53,6 +53,7 @@ _HEBREW_PAYMENT_LABELS: Final[dict[str, str]] = {
     "AMEX": "אמריקן אקספרס",
     "DEBIT": "חיוב",
 }
+_HEBREW_AMOUNT_INSET: Final[float] = 0.055
 
 
 class ReceiptRenderer:
@@ -503,6 +504,7 @@ class ReceiptRenderer:
         width = self._layout.width
         content_left = self._margin
         content_right = width - self._right_margin
+        amount_left = content_left + round(width * _HEBREW_AMOUNT_INSET)
         amount_width = round(width * 0.18)
         quantity_width = round(width * 0.12 if heading else width * 0.10)
         gap = round(width * 0.012)
@@ -512,7 +514,7 @@ class ReceiptRenderer:
             inset = round(width * 0.032)
             quantity_right -= inset
             name_right -= inset
-        name_left = content_left + amount_width + gap - self._column_shift
+        name_left = amount_left + amount_width + gap - self._column_shift
         name_width = max(1, name_right - name_left)
         for text, kind in ((quantity, "quantity"), (name, "name"), (amount, "amount")):
             if not text:
@@ -528,7 +530,7 @@ class ReceiptRenderer:
             elif kind == "name":
                 self._canvas.text_right(text, font_size=size, pad=width - name_right)
             else:
-                self._canvas.text_at(text, x=content_left, font_size=size)
+                self._canvas.text_at(text, x=amount_left, font_size=size)
         self._canvas.advance(5)
 
     def _draw_thermal_items(self) -> None:
@@ -685,7 +687,7 @@ class ReceiptRenderer:
             self._canvas.text_right(label, font_size=self._text_size, pad=self._right_margin)
             self._canvas.text_at(
                 f"₪{amount:.2f}",
-                x=self._margin,
+                x=self._margin + round(self._layout.width * _HEBREW_AMOUNT_INSET),
                 font_size=self._text_size,
             )
             self._canvas.advance(2)
