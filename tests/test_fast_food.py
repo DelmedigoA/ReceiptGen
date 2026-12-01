@@ -170,8 +170,8 @@ def test_fast_food_appearance_choices_preserve_the_order() -> None:
         assert picked == set(choices)
 
 
-def test_fast_food_cli_background_and_item_choices(tmp_path: Path) -> None:
-    """The CLI can change only the background or select the basket size."""
+def test_fast_food_cli_tabletop_and_item_choices(tmp_path: Path) -> None:
+    """The CLI uses the bundled tabletop by default and can select basket size."""
     base = ["--layout", "fast-food", "--seed", "22", "--json", "--quiet", "--no-noise"]
     image = tmp_path / "receipt.jpg"
     sidecar = image.with_suffix(".json")
@@ -179,8 +179,8 @@ def test_fast_food_cli_background_and_item_choices(tmp_path: Path) -> None:
     assert main([*base, "--out", str(image)]) == 0
     default_pixels = image.read_bytes()
     default_data = sidecar.read_bytes()
-    assert main([*base, "--out", str(image), "--background", "auto"]) == 0
-    assert image.read_bytes() != default_pixels
+    assert main([*base, "--out", str(image), "--background", "light-wood"]) == 0
+    assert image.read_bytes() == default_pixels
     assert sidecar.read_bytes() == default_data
 
     for items, expected in (("1", (1,)), ("16", (16,)), ("3-5", (3, 4, 5))):

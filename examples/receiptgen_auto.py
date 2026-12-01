@@ -34,7 +34,6 @@ ITEM_RANGES = {
     LayoutPreset.FAST_FOOD: (3, 12),
     LayoutPreset.RESTAURANT: (2, 8),
 }
-SURFACES = ("wood", "light-wood", "fabric", "desk", "tile", "paper")
 CAPTURE_MODES = ("photo", "scan", "flat")
 
 
@@ -55,7 +54,6 @@ def auto_config(
     photo = (
         PhotoConfig(
             enabled=True,
-            background=Random(f"{seed}:surface").choice(SURFACES),
             scale=camera.uniform(1.22, 1.55),
             margin=camera.uniform(0.055, 0.18),
             bend=camera.uniform(0.12, 0.55),

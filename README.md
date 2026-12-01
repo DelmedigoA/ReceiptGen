@@ -53,7 +53,9 @@ uv run python examples/receiptgen_auto.py --seed 22 --count 10 --out output/auto
 ```
 
 Use `--family restaurant --capture photo` to keep the restaurant layout and
-monospaced thermal-printer font while varying orders, surfaces, and camera
-settings. The [fast-food](assets/imitations/fast-food/) and
+monospaced thermal-printer font while varying orders and camera settings. Photo
+mode uses the bundled light-wood tabletop from the fast-food preset. The
+`codex/backgrounds` branch has the procedural tabletop options. The
+[fast-food](assets/imitations/fast-food/) and
 [restaurant](assets/imitations/restaurant/) imitation bundles include the
 original references, approved renders, and exact replay recipes.

@@ -2,7 +2,6 @@
 
 Examples:
     uv run python examples/generate_thermal.py --count 4 --seed 2
-    uv run python examples/generate_thermal.py --count 8 --background auto
     uv run python examples/generate_thermal.py --flat --jpeg --out output/flat
 
 For a vision-model extraction walkthrough, see docs/pydantic-ai-extraction.md.
@@ -22,10 +21,8 @@ from receiptgen import (
     RotationConfig,
 )
 
-BACKGROUNDS = ("auto", "wood", "fabric", "desk", "tile", "paper")
 
-
-def thermal_config(*, background: str = "wood", photo: bool = True) -> ReceiptConfig:
+def thermal_config(*, photo: bool = True) -> ReceiptConfig:
     """Return a reproducible English/US thermal receipt configuration."""
     return ReceiptConfig(
         layout=LayoutConfig.thermal(),
@@ -38,7 +35,7 @@ def thermal_config(*, background: str = "wood", photo: bool = True) -> ReceiptCo
         vat_rate=0.0825,
         noise=NoiseConfig(enabled=False),
         rotation=RotationConfig(enabled=False),
-        photo=PhotoConfig(enabled=photo, background=background),
+        photo=PhotoConfig(enabled=photo),
     )
 
 
@@ -64,12 +61,6 @@ def main() -> None:
         help="base seed; consecutive receipts use seed, seed+1, ... (default: 0)",
     )
     parser.add_argument(
-        "--background",
-        choices=BACKGROUNDS,
-        default="wood",
-        help="tabletop surface for the camera pass (default: wood)",
-    )
-    parser.add_argument(
         "--flat",
         action="store_true",
         help="disable the camera pass and keep a flat receipt",
@@ -84,7 +75,7 @@ def main() -> None:
     if args.count < 1:
         parser.error("--count must be at least 1")
 
-    config = thermal_config(background=args.background, photo=not args.flat)
+    config = thermal_config(photo=not args.flat)
     generator = ReceiptGenerator(config, seed=args.seed)
     args.out.mkdir(parents=True, exist_ok=True)
 

@@ -135,8 +135,8 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--background",
-        choices=("auto", "wood", "light-wood", "fabric", "desk", "tile", "paper"),
-        help="tabletop surface for the photo pass, or auto to sample one (default: preset)",
+        choices=("light-wood",),
+        help="enable the photo pass with the bundled light-wood tabletop",
     )
     parser.add_argument(
         "--items",
@@ -293,14 +293,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             edge_print=toggles[args.edge_print],
         )
         photo = None
-        background = args.background
-        if background == "auto" and args.layout not in ("fast-food", "restaurant"):
-            background = None
-        if args.photo is not None or background is not None:
-            photo_settings = {"enabled": True if args.photo is None else args.photo}
-            if background is not None:
-                photo_settings["background"] = background
-            photo = PhotoConfig(**photo_settings)
+        if args.photo is not None or args.background is not None:
+            photo = PhotoConfig(enabled=args.photo is not False)
         config = ReceiptConfig(
             layout=layout,
             width=args.width,

@@ -286,8 +286,8 @@ def test_thermal_photo_option_produces_a_camera_scene(tmp_path: Path) -> None:
 
 
 def test_background_option_enables_the_photo_pass(tmp_path: Path) -> None:
-    """Choosing a surface implies the camera pass even without ``--photo``."""
-    target = tmp_path / "wood.png"
+    """Requesting the tabletop enables the camera pass on a scan-first preset."""
+    target = tmp_path / "light-wood.png"
 
     assert (
         main(
@@ -295,9 +295,9 @@ def test_background_option_enables_the_photo_pass(tmp_path: Path) -> None:
                 "-o",
                 str(target),
                 "--layout",
-                "thermal",
+                "legacy",
                 "--background",
-                "wood",
+                "light-wood",
                 "--no-noise",
                 "--no-rotation",
                 "--seed",
@@ -309,5 +309,5 @@ def test_background_option_enables_the_photo_pass(tmp_path: Path) -> None:
         == 0
     )
 
-    payload = json.loads((tmp_path / "wood.json").read_text(encoding="utf-8"))
+    payload = json.loads(target.with_suffix(".json").read_text(encoding="utf-8"))
     assert payload["photo"] is True

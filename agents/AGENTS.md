@@ -203,7 +203,7 @@ section tuple, resources, and tests.
 | Primitives | `src/receiptgen/canvas.py` | Add only reusable text/rule/barcode helpers |
 | Resources | `src/receiptgen/resources/<language>/` | `fonts/*.ttf`, `products/names.txt`, `stores/names.txt` |
 | Photo pass | `src/receiptgen/photo.py` | Paper color, bend, shadows, lighting, JPEG finish |
-| Backgrounds | `src/receiptgen/backgrounds.py` | Procedural surfaces and props |
+| Backgrounds | `src/receiptgen/backgrounds.py` | Bundled light-wood tabletop |
 | Settings | `src/receiptgen/config.py` | `PhotoConfig`, layout overrides |
 | CLI | `src/receiptgen/cli.py` | Preset choice, language defaults, photo flags |
 | Tests | `tests/` | Layout, content, rendering, photo, CLI |

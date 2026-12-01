@@ -1,7 +1,7 @@
 """Photo-realistic camera pass for rendered receipts.
 
 A flat receipt is converted to thermal paper, faded, bent in 3D, laid on a
-procedural tabletop, shadowed, lit unevenly, and compressed like a phone photo.
+light-wood tabletop, shadowed, lit unevenly, and compressed like a phone photo.
 The pass is deterministic for a given seed and is deliberately independent of
 the scanner-noise stage.
 
@@ -23,7 +23,7 @@ from collections.abc import Callable
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from .backgrounds import BackgroundKind, load_tabletop, make_background, smooth_noise
+from .backgrounds import load_tabletop, smooth_noise
 from .config import PhotoConfig
 from .fast_food_art import FOLD_HEIGHT
 from .rotation import perspective_coefficients
@@ -351,7 +351,6 @@ def _composite(
     config: PhotoConfig,
     *,
     frame_aspect: float | None = None,
-    dark_wood_grain: bool = False,
 ) -> Image.Image:
     """Place the receipt on a tabletop with contact and ambient shadows."""
     width, height = paper.size
@@ -361,17 +360,11 @@ def _composite(
     if frame_aspect is not None:
         background_height = height + max(2, round(height * margin * 0.36))
         background_width = max(background_width, round(background_height * frame_aspect))
-    kind = BackgroundKind(config.background)
-    if kind is BackgroundKind.LIGHT_WOOD:
-        background = load_tabletop()
-        fit = min(background.width / background_width, background.height / background_height)
-        width, height = max(1, round(width * fit)), max(1, round(height * fit))
-        paper = paper.resize((width, height), Image.Resampling.LANCZOS)
-        background_width, background_height = background.size
-    else:
-        background = make_background(
-            kind, (background_width, background_height), rng, dark_wood_grain=dark_wood_grain
-        )
+    background = load_tabletop()
+    fit = min(background.width / background_width, background.height / background_height)
+    width, height = max(1, round(width * fit)), max(1, round(height * fit))
+    paper = paper.resize((width, height), Image.Resampling.LANCZOS)
+    background_width, background_height = background.size
 
     jitter_x = max(1, int(width * 0.012))
     jitter_y = max(1, int(height * 0.012))
@@ -384,11 +377,10 @@ def _composite(
     if frame_aspect is not None:
         position = (max(0, position[0] - round(background_width * 0.038)), position[1])
 
-    if kind is BackgroundKind.LIGHT_WOOD:
-        position = (
-            min(max(0, position[0]), background_width - width),
-            min(max(0, position[1]), background_height - height),
-        )
+    position = (
+        min(max(0, position[0]), background_width - width),
+        min(max(0, position[1]), background_height - height),
+    )
 
     alpha = paper.getchannel("A")
     contact_offset = (rng.randint(-5, 5), rng.randint(2, 8))
@@ -553,14 +545,8 @@ def _apply_photo(
     if tight_portrait:
         # Discard the transparent working border before framing the photograph.
         bent = bent.crop(bent.getbbox())
-    if config.background == "light-wood":
-        alpha = bent.getchannel("A")
-        lit_paper = _light(bent.convert("RGB"), rng, config, neutral=tight_portrait)
-        bent = _finish(lit_paper, rng, config)
-        bent.putalpha(alpha)
-        return _composite(bent, rng, config, frame_aspect=frame_aspect)
-    scene = _composite(
-        bent, rng, config, frame_aspect=frame_aspect, dark_wood_grain=restaurant_frame
-    )
-    lit = _light(scene, rng, config, neutral=tight_portrait)
-    return _finish(lit, rng, config)
+    alpha = bent.getchannel("A")
+    lit_paper = _light(bent.convert("RGB"), rng, config, neutral=tight_portrait)
+    bent = _finish(lit_paper, rng, config)
+    bent.putalpha(alpha)
+    return _composite(bent, rng, config, frame_aspect=frame_aspect)

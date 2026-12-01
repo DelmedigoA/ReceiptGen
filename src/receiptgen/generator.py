@@ -22,7 +22,6 @@ _NOISE_SEED_MASK = 0xD3634A3
 _ROTATION_SEED_MASK = 0x9E3779B1
 _PHOTO_SEED_MASK = 0x51ED270B
 _FAST_FOOD_PHOTO = PhotoConfig(
-    background="light-wood",
     scale=1.32,
     margin=0.052,
     bend=0.33,
@@ -34,7 +33,6 @@ _FAST_FOOD_PHOTO = PhotoConfig(
     jpeg_quality=90,
 )
 _RESTAURANT_PHOTO = PhotoConfig(
-    background="wood",
     scale=1.42,
     margin=0.105,
     bend=0.18,

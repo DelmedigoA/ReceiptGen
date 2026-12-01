@@ -173,7 +173,7 @@ uv run receiptgen --layout thermal --no-photo --no-noise --no-rotation \
   --seed 2 -o /tmp/receipt.png
 
 # Photo-realistic receipt for a harder vision test
-uv run receiptgen --layout thermal --background wood --seed 2 -o /tmp/photo.png
+uv run receiptgen --layout thermal --photo --seed 2 -o /tmp/photo.png
 
 uv run --with pydantic-ai --with python-dotenv \
   python examples/pydantic_ai_extract.py /tmp/photo.png

@@ -110,7 +110,7 @@ Recover the row using the [dataset instructions](../../AGENTS.md#access) if
 needed. The seed-22 candidate uses the bundled Share Tech Mono font and
 native tabletop photo, and is reproducible with the command above. The
 pickup number and indented combo modifiers are structural. Use
-`--fast-food-font`, `--background`, `--stickers`, `--edge-print`, and `--items` to
+`--fast-food-font`, `--stickers`, `--edge-print`, and `--items` to
 exercise independent options. For count, use an integer or an inclusive range.
 
 For a fresh-agent trial, provide an isolated repository copy, this skill, and

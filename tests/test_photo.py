@@ -1,4 +1,4 @@
-"""Photo-realistic camera pass, procedural backgrounds, and settings."""
+"""Photo-realistic camera pass, the bundled tabletop, and settings."""
 
 from __future__ import annotations
 
@@ -26,32 +26,29 @@ def _flat_receipt() -> Image.Image:
     return Image.fromarray(pixels, "L")
 
 
-@pytest.mark.parametrize(
-    "kind", [kind for kind in BackgroundKind if kind is not BackgroundKind.AUTO]
-)
-def test_backgrounds_are_seeded_and_exact_size(kind: BackgroundKind) -> None:
-    """Every surface is deterministic and fills the requested canvas."""
-    first = make_background(kind, (160, 120), random.Random(7))
-    second = make_background(kind, (160, 120), random.Random(7))
+def test_background_is_fixed_and_exact_size() -> None:
+    """The bundled tabletop fills the requested canvas and ignores the seed."""
+    first = make_background(BackgroundKind.LIGHT_WOOD, (160, 120), random.Random(7))
+    second = make_background("light-wood", (160, 120), random.Random(12))
 
     assert first.mode == "RGB"
     assert first.size == (160, 120)
     assert first.tobytes() == second.tobytes()
 
 
-def test_auto_background_varies_with_the_seed() -> None:
-    """The automatic surface choice is seeded and can produce several kinds."""
-    images = {
-        make_background("auto", (120, 90), random.Random(seed)).tobytes() for seed in range(12)
-    }
-
-    assert len(images) > 1
+@pytest.mark.parametrize("kind", ["auto", "wood", "fabric", "desk", "tile", "paper"])
+def test_procedural_backgrounds_are_rejected(kind: str) -> None:
+    """The photo settings and background helper accept only the bundled tabletop."""
+    with pytest.raises(ValidationError):
+        PhotoConfig(background=kind)
+    with pytest.raises(ValueError, match="BackgroundKind"):
+        make_background(kind, (120, 90), random.Random(0))
 
 
 def test_background_rejects_an_empty_canvas() -> None:
     """A non-positive background size fails with an actionable error."""
     with pytest.raises(ValueError, match="positive"):
-        make_background(BackgroundKind.WOOD, (0, 120), random.Random(0))
+        make_background(BackgroundKind.LIGHT_WOOD, (0, 120), random.Random(0))
 
 
 def test_photo_pass_is_deterministic() -> None:

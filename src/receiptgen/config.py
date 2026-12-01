@@ -56,13 +56,13 @@ class PhotoConfig(BaseModel):
     """Settings for the photo-realistic camera pass.
 
     The pass turns a flat rendered receipt into a phone-photo scene: colored
-    thermal paper, a bent page, a procedural tabletop, a contact shadow, uneven
+    thermal paper, a bent page, a light-wood tabletop, a contact shadow, uneven
     lighting, and JPEG grain. It is opt-in for the Israeli templates and
     enabled by default for the English templates.
 
     Attributes:
         enabled: Apply the photo pass. Disabled leaves a flat rendered image.
-        background: Tabletop surface, or ``"auto"`` to sample one per receipt.
+        background: The bundled light-wood tabletop.
         scale: Upscale factor applied before bending; larger values look more
             like a high-resolution phone photo but cost more time.
         margin: Background margin around the receipt as a fraction of its size.
@@ -79,7 +79,7 @@ class PhotoConfig(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     enabled: bool = True
-    background: Literal["auto", "wood", "light-wood", "fabric", "desk", "tile", "paper"] = "auto"
+    background: Literal["light-wood"] = "light-wood"
     scale: float = Field(default=1.45, ge=1.0, le=3.0)
     margin: float = Field(default=0.15, ge=0.05, le=0.6)
     bend: float = Field(default=0.65, ge=0.0, le=1.0)
