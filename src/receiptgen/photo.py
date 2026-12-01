@@ -18,12 +18,14 @@ from __future__ import annotations
 import io
 import math
 import random
+from collections.abc import Callable
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from .backgrounds import BackgroundKind, make_background, smooth_noise
+from .backgrounds import BackgroundKind, load_tabletop, make_background, smooth_noise
 from .config import PhotoConfig
+from .fast_food_art import FOLD_HEIGHT
 from .rotation import perspective_coefficients
 
 
@@ -69,37 +71,38 @@ def _thermal_fade(gray: Image.Image, rng: random.Random, config: PhotoConfig) ->
     return Image.fromarray(np.clip(faded, 0, 255).astype(np.uint8), "L")
 
 
-def _colorize(gray: Image.Image, rng: random.Random, config: PhotoConfig) -> Image.Image:
+def _colorize(
+    gray: Image.Image, rng: random.Random, config: PhotoConfig, *, cool_paper: bool = False
+) -> Image.Image:
     """Map grayscale ink onto warm, slightly fibrous thermal paper."""
     array = np.asarray(gray, dtype=np.float32) / 255.0
     height, width = array.shape
     noise = np.random.default_rng(rng.getrandbits(32))
 
-    paper = np.asarray(
-        rng.choice(
-            (
-                (232, 227, 214),
-                (228, 223, 211),
-                (236, 231, 219),
-                (225, 220, 209),
-            )
-        ),
-        dtype=np.float32,
+    palette = (
+        ((221, 223, 222), (216, 220, 220), (225, 228, 226), (218, 221, 220))
+        if cool_paper
+        else ((232, 227, 214), (228, 223, 211), (236, 231, 219), (225, 220, 209))
     )
+    paper = np.asarray(rng.choice(palette), dtype=np.float32)
     paper *= rng.uniform(0.97, 1.03)
     ink = np.asarray((44, 39, 34), dtype=np.float32) * rng.uniform(0.85, 1.15)
 
     density = np.clip((1.0 - array) * rng.uniform(1.0, 1.08), 0.0, 1.0)
     color = paper - density[..., None] * (paper - ink)
 
-    fiber = smooth_noise(height, width, max(3, min(height, width) // 28), noise)
-    mottle = smooth_noise(height, width, max(6, min(height, width) // 10), noise)
-    color *= 0.982 + 0.018 * fiber[..., None] + 0.012 * mottle[..., None]
-    color += noise.normal(0.0, 1.4, (height, width, 1))
+    if cool_paper:
+        color *= 0.982
+        color += noise.normal(0.0, 1.0, (height, width, 1))
+    else:
+        fiber = smooth_noise(height, width, max(3, min(height, width) // 28), noise)
+        mottle = smooth_noise(height, width, max(6, min(height, width) // 10), noise)
+        color *= 0.982 + 0.018 * fiber[..., None] + 0.012 * mottle[..., None]
+        color += noise.normal(0.0, 1.4, (height, width, 1))
     return Image.fromarray(np.clip(color, 0, 255).astype(np.uint8), "RGB")
 
 
-def _add_creases(paper: Image.Image, rng: random.Random) -> Image.Image:
+def _add_creases(paper: Image.Image, rng: random.Random, *, horizontal: bool = True) -> Image.Image:
     """Add subtle horizontal and vertical fold creases to the paper."""
     if rng.random() < 0.35:
         return paper
@@ -111,6 +114,8 @@ def _add_creases(paper: Image.Image, rng: random.Random) -> Image.Image:
     for _ in range(rng.randint(1, 3)):
         position = rng.uniform(0.12, 0.88) * height
         width_px = rng.uniform(0.8, 2.2)
+        if not horizontal:
+            continue
         dark = np.exp(-(((yy - position) / width_px) ** 2))
         light = np.exp(-(((yy - position - width_px * 2.4) / width_px) ** 2))
         array *= 1.0 - 0.055 * dark[..., None]
@@ -171,7 +176,9 @@ def _bilinear(source: np.ndarray, x: np.ndarray, y: np.ndarray) -> np.ndarray:
     return result
 
 
-def _bend(paper: Image.Image, rng: random.Random, config: PhotoConfig) -> Image.Image:
+def _bend(
+    paper: Image.Image, rng: random.Random, config: PhotoConfig, *, middle_fold: bool = False
+) -> Image.Image:
     """Wrap the receipt around a cylinder and shade the curved surface."""
     if config.bend <= 0:
         return paper.convert("RGBA")
@@ -205,6 +212,14 @@ def _bend(paper: Image.Image, rng: random.Random, config: PhotoConfig) -> Image.
         * (0.35 + 0.65 * yy / canvas_height)
     )
     sample_x += 0.25 * wave * np.sin(math.pi * yy / canvas_height + phase)
+    if middle_fold:
+        across = np.clip((xx - padding) / width, 0, 1)
+        ridge = padding + height * FOLD_HEIGHT + width * (0.070 * across - 0.026 * across**2)
+        fold = (yy - ridge) / width
+        roll = 0.5 + 0.5 * np.tanh(fold / 0.13)
+        taper = np.exp(-((fold / 0.36) ** 2))
+        sample_x += width * config.bend * (0.13 - 0.15 * across) * roll * taper
+        sample_y -= width * config.bend * 0.09 * taper
 
     corner_x = rng.choice((0.0, float(canvas_width)))
     corner_y = rng.choice((0.0, float(canvas_height)))
@@ -227,25 +242,32 @@ def _bend(paper: Image.Image, rng: random.Random, config: PhotoConfig) -> Image.
     warped_alpha = warped[..., 3:4]
     warped_rgb = warped[..., :3] / np.maximum(warped_alpha / 255.0, 1e-4)
 
-    normal_x = np.sin(theta)
-    normal_y = np.sin(phi)
-    normal_z = np.cos(theta) * np.cos(phi)
-    norm = np.sqrt(normal_x * normal_x + normal_y * normal_y + normal_z * normal_z)
-    light_x, light_y, light_z = -0.45, -0.6, 0.68
-    light_norm = math.sqrt(light_x * light_x + light_y * light_y + light_z * light_z)
-    shade = 0.80 + 0.34 * (
-        (normal_x * light_x + normal_y * light_y + normal_z * light_z) / (norm * light_norm)
-    )
-    shade = np.clip(shade, 0.52, 1.32)
-    half_x, half_y, half_z = light_x, light_y, light_z + 1.0
-    half_norm = math.sqrt(half_x * half_x + half_y * half_y + half_z * half_z)
-    specular = np.clip(
-        (normal_x * half_x + normal_y * half_y + normal_z * half_z) / (norm * half_norm),
-        0.0,
-        1.0,
-    )
-    shade += 0.10 * specular**6
-    shade *= 1.0 - 0.10 * lift
+    if middle_fold:
+        highlight = np.exp(-(((fold + 0.065) / 0.12) ** 2))
+        shadow_width = np.where(fold < 0.10, 0.105, 0.36)
+        shadow = np.exp(-(((fold - 0.10) / shadow_width) ** 2))
+        shade = 1.0 - 0.047 * lift
+        shade += config.bend * (0.14 * highlight - (0.32 + 0.09 * across) * shadow)
+    else:
+        normal_x = np.sin(theta)
+        normal_y = np.sin(phi)
+        normal_z = np.cos(theta) * np.cos(phi)
+        norm = np.sqrt(normal_x * normal_x + normal_y * normal_y + normal_z * normal_z)
+        light_x, light_y, light_z = -0.45, -0.6, 0.68
+        light_norm = math.sqrt(light_x * light_x + light_y * light_y + light_z * light_z)
+        shade = 0.80 + 0.34 * (
+            (normal_x * light_x + normal_y * light_y + normal_z * light_z) / (norm * light_norm)
+        )
+        shade = np.clip(shade, 0.52, 1.32)
+        half_x, half_y, half_z = light_x, light_y, light_z + 1.0
+        half_norm = math.sqrt(half_x * half_x + half_y * half_y + half_z * half_z)
+        specular = np.clip(
+            (normal_x * half_x + normal_y * half_y + normal_z * half_z) / (norm * half_norm),
+            0.0,
+            1.0,
+        )
+        shade += 0.10 * specular**6
+        shade *= 1.0 - 0.10 * lift
 
     result = np.concatenate((np.clip(warped_rgb * shade[..., None], 0, 255), warped_alpha), axis=-1)
     return Image.fromarray(np.clip(result, 0, 255).astype(np.uint8), "RGBA")
@@ -255,6 +277,8 @@ def _perspective_paper(
     paper: Image.Image,
     rng: random.Random,
     config: PhotoConfig,
+    *,
+    tapered: bool = False,
 ) -> Image.Image:
     """Apply a small keystone tilt, as if the phone were held at an angle."""
     if config.bend <= 0:
@@ -276,6 +300,14 @@ def _perspective_paper(
         (x + rng.uniform(-strength, strength), y + rng.uniform(-strength, strength))
         for x, y in source
     ]
+    if tapered:
+        left, right = paper.getbbox()[::2]
+        span = right - left
+        offsets = (0.12, -0.025, 0.018, -0.065)
+        destination = [
+            (x + span * offset * config.bend / 0.33, y)
+            for (x, y), offset in zip(destination, offsets, strict=True)
+        ]
     coefficients = perspective_coefficients(destination, source)
     return canvas.transform(
         canvas.size,
@@ -286,9 +318,9 @@ def _perspective_paper(
     )
 
 
-def _rotate_paper(paper: Image.Image, rng: random.Random) -> Image.Image:
+def _rotate_paper(paper: Image.Image, rng: random.Random, *, upright: bool = False) -> Image.Image:
     """Apply a small in-plane camera roll to the bent receipt."""
-    angle = rng.uniform(-2.2, 2.2)
+    angle = rng.uniform(-1.15, 0.45) if upright else rng.uniform(-2.2, 2.2)
     if abs(angle) < 0.25:
         return paper
     return paper.rotate(
@@ -317,45 +349,72 @@ def _composite(
     paper: Image.Image,
     rng: random.Random,
     config: PhotoConfig,
+    *,
+    frame_aspect: float | None = None,
 ) -> Image.Image:
     """Place the receipt on a tabletop with contact and ambient shadows."""
     width, height = paper.size
     margin = config.margin * rng.uniform(0.85, 1.2)
     background_width = int(width * (1.0 + 2.0 * margin))
     background_height = int(height * (1.0 + 2.0 * margin))
+    if frame_aspect is not None:
+        background_height = height + max(2, round(height * margin * 0.36))
+        background_width = max(background_width, round(background_height * frame_aspect))
     kind = BackgroundKind(config.background)
-    background = make_background(kind, (background_width, background_height), rng)
+    if kind is BackgroundKind.LIGHT_WOOD:
+        background = load_tabletop()
+        fit = min(background.width / background_width, background.height / background_height)
+        width, height = max(1, round(width * fit)), max(1, round(height * fit))
+        paper = paper.resize((width, height), Image.Resampling.LANCZOS)
+        background_width, background_height = background.size
+    else:
+        background = make_background(kind, (background_width, background_height), rng)
 
     jitter_x = max(1, int(width * 0.012))
     jitter_y = max(1, int(height * 0.012))
+    if frame_aspect is not None:
+        jitter_y = min(jitter_y, (background_height - height) // 2)
     position = (
         (background_width - width) // 2 + rng.randint(-jitter_x, jitter_x),
         (background_height - height) // 2 + rng.randint(-jitter_y, jitter_y),
     )
+    if frame_aspect is not None:
+        position = (max(0, position[0] - round(background_width * 0.038)), position[1])
+
+    if kind is BackgroundKind.LIGHT_WOOD:
+        position = (
+            min(max(0, position[0]), background_width - width),
+            min(max(0, position[1]), background_height - height),
+        )
 
     alpha = paper.getchannel("A")
-    contact = _shadow_mask(
-        alpha,
-        (background_width, background_height),
-        position,
-        (rng.randint(-5, 5), rng.randint(2, 8)),
-        rng.uniform(2.5, 6.0),
-    )
-    cast = _shadow_mask(
-        alpha,
-        (background_width, background_height),
-        position,
-        (rng.randint(-30, 30), rng.randint(14, 38)),
-        rng.uniform(9.0, 20.0),
-    )
-    ambient = _shadow_mask(
-        alpha,
-        (background_width, background_height),
-        position,
-        (rng.randint(-20, 20), rng.randint(15, 35)),
-        rng.uniform(28.0, 55.0),
-    )
-    shadow = np.clip(0.78 * contact + 0.48 * cast + 0.32 * ambient, 0.0, 1.0)
+    contact_offset = (rng.randint(-5, 5), rng.randint(2, 8))
+    contact_blur = rng.uniform(2.5, 6.0)
+    cast_offset = (rng.randint(-30, 30), rng.randint(14, 38))
+    cast_blur = rng.uniform(9.0, 20.0)
+    ambient_offset = (rng.randint(-20, 20), rng.randint(15, 35))
+    ambient_blur = rng.uniform(28.0, 55.0)
+    if frame_aspect is not None:
+        # Upper-left light casts a wider, softer shadow below the raised bend.
+        contact_offset = (round(width * 0.004), round(width * 0.006))
+        contact_blur = max(1.0, width * 0.005)
+        cast_offset = (round(width * 0.021), round(width * 0.032))
+        cast_blur = max(2.0, width * 0.025)
+        ambient_offset = (round(width * 0.009), round(width * 0.016))
+        ambient_blur = max(3.0, width * 0.054)
+
+    background_size = (background_width, background_height)
+    contact = _shadow_mask(alpha, background_size, position, contact_offset, contact_blur)
+    cast = _shadow_mask(alpha, background_size, position, cast_offset, cast_blur)
+    ambient = _shadow_mask(alpha, background_size, position, ambient_offset, ambient_blur)
+    if frame_aspect is None:
+        shadow = 0.78 * contact + 0.48 * cast + 0.32 * ambient
+    else:
+        distance = np.arange(background_height) - (position[1] + height * FOLD_HEIGHT)
+        lift = np.exp(-(((distance - width * 0.10) / (width * 0.33)) ** 2))[:, None]
+        lift *= min(1.0, config.bend / 0.33)
+        shadow = (0.68 - 0.29 * lift) * contact + (0.23 + 0.58 * lift) * cast + 0.24 * ambient
+    shadow = np.clip(shadow, 0.0, 1.0)
     shadow *= config.shadow
     shadow_tint = np.asarray((1.0, 1.0, 1.06), dtype=np.float32)
 
@@ -370,7 +429,9 @@ def _composite(
     return Image.fromarray(np.clip(scene, 0, 255).astype(np.uint8), "RGB")
 
 
-def _light(scene: Image.Image, rng: random.Random, config: PhotoConfig) -> Image.Image:
+def _light(
+    scene: Image.Image, rng: random.Random, config: PhotoConfig, *, neutral: bool = False
+) -> Image.Image:
     """Apply directional light, vignette, a flash highlight, and color cast."""
     array = np.asarray(scene, dtype=np.float32)
     height, width = array.shape[:2]
@@ -399,7 +460,7 @@ def _light(scene: Image.Image, rng: random.Random, config: PhotoConfig) -> Image
         band = np.sin(band * math.pi) ** 2
         array *= 1.0 - rng.uniform(0.06, 0.16) * config.lighting * band[..., None]
 
-    warm = rng.uniform(-0.07, 0.11)
+    warm = rng.uniform(-0.023, 0.023) if neutral else rng.uniform(-0.07, 0.11)
     array[..., 0] *= 1.0 + warm
     array[..., 2] *= 1.0 - warm
     array += np.random.default_rng(rng.getrandbits(32)).normal(
@@ -446,7 +507,19 @@ def apply_photo(
         An RGB photo. The input is returned unchanged when the pass is
         disabled or the image is empty.
     """
-    config = config or PhotoConfig()
+    return _apply_photo(image, config or PhotoConfig(), seed=seed)
+
+
+def _apply_photo(
+    image: Image.Image,
+    config: PhotoConfig,
+    *,
+    seed: int | None,
+    decorate: Callable[[Image.Image], Image.Image] | None = None,
+    paper_noise: Callable[[Image.Image], Image.Image] | None = None,
+    frame_aspect: float | None = None,
+) -> Image.Image:
+    """Apply camera effects, optionally placing artwork on the paper before warping."""
     if not config.enabled or image.width < 2 or image.height < 2:
         return image
 
@@ -462,12 +535,26 @@ def apply_photo(
         gray = gray.resize(target, Image.Resampling.LANCZOS)
 
     gray = _thermal_fade(gray, rng, config)
-    paper = _colorize(gray, rng, config)
-    paper = _add_creases(paper, rng)
+    tight_portrait = frame_aspect is not None
+    paper = _colorize(gray, rng, config, cool_paper=tight_portrait)
+    paper = _add_creases(paper, rng, horizontal=not tight_portrait)
     paper = _add_specks(paper, rng)
-    bent = _bend(paper, rng, config)
-    bent = _perspective_paper(bent, rng, config)
-    bent = _rotate_paper(bent, rng)
-    scene = _composite(bent, rng, config)
-    lit = _light(scene, rng, config)
+    if decorate is not None:
+        paper = decorate(paper)
+    if paper_noise is not None:
+        paper = paper_noise(paper)
+    bent = _bend(paper, rng, config, middle_fold=tight_portrait)
+    bent = _perspective_paper(bent, rng, config, tapered=tight_portrait)
+    bent = _rotate_paper(bent, rng, upright=tight_portrait)
+    if tight_portrait:
+        # Discard the transparent working border before framing the photograph.
+        bent = bent.crop(bent.getbbox())
+    if config.background == "light-wood":
+        alpha = bent.getchannel("A")
+        lit_paper = _light(bent.convert("RGB"), rng, config, neutral=tight_portrait)
+        bent = _finish(lit_paper, rng, config)
+        bent.putalpha(alpha)
+        return _composite(bent, rng, config, frame_aspect=frame_aspect)
+    scene = _composite(bent, rng, config, frame_aspect=frame_aspect)
+    lit = _light(scene, rng, config, neutral=tight_portrait)
     return _finish(lit, rng, config)

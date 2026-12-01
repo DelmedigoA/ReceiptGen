@@ -65,6 +65,7 @@ class Canvas:
         direction: str = "rtl",
         background: int = WHITE,
         ink: int = BLACK,
+        horizontal_scale: float = 1.0,
     ) -> None:
         """Create a white canvas and prepare its drawing context."""
         if direction == "rtl" and not features.check("raqm"):
@@ -75,6 +76,7 @@ class Canvas:
         self.direction = direction
         self.background = background
         self.ink = ink
+        self._horizontal_scale = horizontal_scale
         self.y = 0
 
         self._image = Image.new("L", (width, height), background)
@@ -114,7 +116,7 @@ class Canvas:
         """Reduce ``preferred`` until ``text`` fits the available width."""
         limit = self.width if max_width is None else max_width
         size = max(minimum, preferred)
-        while size > minimum and self._font(size).getlength(text) > limit:
+        while size > minimum and self._font(size).getlength(text) * self._horizontal_scale > limit:
             size -= 1
         return size
 
@@ -125,6 +127,7 @@ class Canvas:
         x_factor: float,
         font_size: int,
         fill: int | None = None,
+        x_offset: int = 0,
     ) -> None:
         """Draw one line at the cursor and record its measured height.
 
@@ -134,8 +137,8 @@ class Canvas:
         original layout's positioning scheme.
         """
         font = self._font(font_size)
-        gap = self.width - font.getlength(text)
-        x = int(gap / x_factor)
+        gap = self.width - font.getlength(text) * self._horizontal_scale
+        x = int(gap / x_factor) + x_offset
         self.text_at(text, x=x, font_size=font_size, fill=fill)
 
     def text_at(
@@ -156,6 +159,26 @@ class Canvas:
         line_height = text_height(font, text)
         self._ensure_height(self.y + line_height + 1)
 
+        if self._horizontal_scale != 1.0:
+            left, top, right, bottom = font.getbbox(text, direction=self.direction)
+            if right > left and bottom > top:
+                mask = Image.new("L", (right - left, bottom - top))
+                ImageDraw.Draw(mask).text(
+                    (-left, -top),
+                    text,
+                    fill=255,
+                    font=font,
+                    direction=self.direction,
+                )
+                mask = mask.resize(
+                    (max(1, round(mask.width * self._horizontal_scale)), mask.height),
+                    Image.Resampling.LANCZOS,
+                )
+                position = (x + round(left * self._horizontal_scale), self.y + top)
+                self._image.paste(self.ink if fill is None else fill, position, mask)
+            self._line_height = max(1, bottom - top)
+            return
+
         self._draw.text(
             xy=(x, self.y),
             text=text,
@@ -168,7 +191,7 @@ class Canvas:
     def rule(self, *, font_size: int, char: str = "-", pad: int = 0) -> None:
         """Draw a dashed rule across the content width, optionally inset."""
         font = self._font(font_size)
-        char_width = max(1.0, font.getlength(char))
+        char_width = max(1.0, font.getlength(char) * self._horizontal_scale)
         available = max(1, self.width - 2 * pad)
         count = max(1, int(available / char_width))
         self.text_at(char * count, x=pad, font_size=font_size)
@@ -183,8 +206,20 @@ class Canvas:
     ) -> None:
         """Draw one line flush right, leaving ``pad`` pixels of margin."""
         font = self._font(font_size)
-        x = max(0, int(self.width - font.getlength(text) - pad))
+        x = max(0, int(self.width - font.getlength(text) * self._horizontal_scale - pad))
         self.text_at(text, x=x, font_size=font_size, fill=fill)
+
+    def center_mask(self, mask: Image.Image) -> None:
+        """Stamp a centered grayscale ink mask at the current row."""
+        self._ensure_height(self.y + mask.height + 1)
+        self._image.paste(self.ink, ((self.width - mask.width) // 2, self.y), mask)
+        self._line_height = mask.height
+
+    def horizontal_rule(self, *, pad: int, right_pad: int) -> None:
+        """Draw a continuous one-pixel rule between the given insets."""
+        self._ensure_height(self.y + 1)
+        self._draw.line((pad, self.y, self.width - right_pad, self.y), fill=self.ink)
+        self._line_height = 1
 
     def advance(self, space: int = 0) -> None:
         """Move the cursor below the previous line, plus ``space`` pixels."""

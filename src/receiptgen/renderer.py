@@ -13,7 +13,8 @@ from typing import Final
 
 from .canvas import Canvas
 from .config import ReceiptConfig
-from .layout import Layout, LayoutPreset, Section
+from .fast_food_art import pickup_number_mask
+from .layout import FAST_FOOD_SECTIONS, Layout, LayoutPreset, Section
 from .models import LineItem, ReceiptData
 
 _RECEIPT_ID_LABELS: Final[tuple[str, ...]] = (
@@ -40,6 +41,11 @@ _CHECKOUT_LABELS: Final[tuple[str, ...]] = (
 _CLASSIC_COLUMNS: Final[tuple[str, ...]] = ("קוד", "תאור", "כמות")
 _LEGACY_COLUMNS: Final[tuple[str, ...]] = ("קוד", "כמות", "סכום")
 _COLUMN_FACTORS: Final[tuple[float, ...]] = (1.15, 2.0, 10.0)
+_FAST_FOOD_SECTION_POSITIONS: Final[dict[Section, float]] = {
+    Section.ORDER_NUMBER: 0.38,
+    Section.FOOTER: 2.14,
+    Section.SEPARATOR: 2.30,
+}
 
 
 class ReceiptRenderer:
@@ -67,11 +73,22 @@ class ReceiptRenderer:
 
     def render(self) -> None:
         """Draw every selected section top-to-bottom, then crop the page."""
+        reference_order = self._fast_food and self._layout.sections == FAST_FOOD_SECTIONS
         for section in self._layout.sections:
+            if reference_order and section in _FAST_FOOD_SECTION_POSITIONS:
+                position = round(self._layout.width * _FAST_FOOD_SECTION_POSITIONS[section])
+                self._canvas.y = max(self._canvas.y, position)
             self._draw_section(section)
             self._previous_section = section
         self._canvas.crop_white_borders()
-        if self._thermal:
+        if self._fast_food:
+            width = self._layout.width
+            if Section.STORE in self._layout.sections:
+                self._canvas.pad_top(round(width * 0.345))
+            self._canvas.pad_bottom(
+                max(width // 13, round(width * 2.82) - self._canvas.image.height)
+            )
+        elif self._english:
             margin = max(6, self._layout.width // 40)
             self._canvas.pad_top(margin)
             self._canvas.pad_bottom(margin)
@@ -105,6 +122,8 @@ class ReceiptRenderer:
                 self._draw_footer()
             case Section.BARCODE:
                 self._draw_barcode()
+            case Section.ORDER_NUMBER:
+                self._draw_order_number()
 
     @property
     def _legacy(self) -> bool:
@@ -112,29 +131,43 @@ class ReceiptRenderer:
         return self._layout.preset is LayoutPreset.LEGACY
 
     @property
-    def _thermal(self) -> bool:
-        """Whether the English/US thermal template is active."""
-        return self._layout.preset is LayoutPreset.THERMAL
+    def _english(self) -> bool:
+        """Whether the preset uses English-language rendering."""
+        return self._layout.preset in (LayoutPreset.THERMAL, LayoutPreset.FAST_FOOD)
+
+    @property
+    def _fast_food(self) -> bool:
+        """Whether the fast-food order receipt template is active."""
+        return self._layout.preset is LayoutPreset.FAST_FOOD
 
     @property
     def _margin(self) -> int:
-        """Horizontal paper margin used by the thermal template."""
+        """Horizontal paper margin used by the English templates."""
         return max(4, int(self._layout.width * 0.045))
 
     @property
     def _content_width(self) -> int:
-        """Printable width inside the thermal paper margins."""
-        return max(1, self._layout.width - 2 * self._margin)
+        """Printable width inside the paper margins."""
+        return max(1, self._layout.width - self._margin - self._right_margin)
+
+    @property
+    def _right_margin(self) -> int:
+        """Leave room beside fast-food text for the yellow edge legend."""
+        return round(self._layout.width * 0.115) if self._fast_food else self._margin
 
     def _draw_store(self) -> None:
         """Draw the store name; each template has its own heading style."""
         self._canvas.advance(10)
-        if self._thermal:
+        if self._fast_food:
+            self._canvas.horizontal_rule(pad=self._margin, right_pad=self._right_margin)
+            self._canvas.advance(4)
+            self._draw_fast_food_header_line(self._data.store.title())
+            return
+        if self._english:
             text = self._data.store.upper()
-            preferred = self._layout.height // 24
             font_size = self._canvas.fit_font_size(
                 text,
-                preferred,
+                self._layout.height // 24,
                 max_width=self._content_width,
             )
         else:
@@ -145,7 +178,20 @@ class ReceiptRenderer:
 
     def _draw_details(self) -> None:
         """Draw merchant contact details in the template's style."""
-        if self._thermal:
+        if self._fast_food:
+            for line in self._data.address.splitlines():
+                self._canvas.advance(2)
+                self._draw_fast_food_header_line(line)
+            self._canvas.advance(2)
+            self._draw_fast_food_header_line(
+                f"Store #{self._data.branch}   Tel: {self._data.phone}"
+            )
+            self._canvas.advance(self._layout.width // 35)
+            self._draw_fast_food_header_line("Welcome to our counter")
+            self._canvas.advance(2)
+            self._draw_fast_food_header_line(f"@ {self._data.store.title()}")
+            return
+        if self._english:
             self._canvas.advance(4)
             address_size = self._canvas.fit_font_size(
                 self._data.address,
@@ -178,6 +224,16 @@ class ReceiptRenderer:
         self._canvas.advance(5)
         self._canvas.text(self._data.email, x_factor=2, font_size=self._text_size)
 
+    def _draw_fast_food_header_line(self, line: str) -> None:
+        """Center one receipt header line inside the printable column."""
+        font_size = self._canvas.fit_font_size(line, self._text_size, max_width=self._content_width)
+        self._canvas.text(
+            line,
+            x_factor=2,
+            font_size=font_size,
+            x_offset=(self._margin - self._right_margin) // 2,
+        )
+
     def _draw_domain(self) -> None:
         """Draw the store domain."""
         self._canvas.advance(5)
@@ -185,7 +241,15 @@ class ReceiptRenderer:
 
     def _draw_receipt_id(self) -> None:
         """Draw the receipt-number label and value."""
-        if self._thermal:
+        if self._fast_food:
+            self._canvas.advance(4)
+            self._canvas.text(
+                f"SALE #{self._data.receipt_id}",
+                x_factor=2,
+                font_size=self._text_size,
+            )
+            return
+        if self._english:
             self._canvas.advance(4)
             self._canvas.text_at(
                 f"Trans # {self._data.receipt_id}",
@@ -205,7 +269,7 @@ class ReceiptRenderer:
 
     def _draw_branch(self) -> None:
         """Draw the branch label and value."""
-        if self._thermal:
+        if self._english:
             self._canvas.advance(2)
             self._canvas.text_at(
                 f"Store #{self._data.branch}",
@@ -225,7 +289,7 @@ class ReceiptRenderer:
 
     def _draw_checkout(self) -> None:
         """Draw the checkout label and value."""
-        if self._thermal:
+        if self._english:
             self._canvas.advance(2)
             self._canvas.text_at(
                 f"Register {self._data.checkout}",
@@ -247,7 +311,20 @@ class ReceiptRenderer:
 
     def _draw_date(self) -> None:
         """Draw the receipt date, and the time beside it on thermal receipts."""
-        if self._thermal:
+        if self._fast_food:
+            self._canvas.advance(self._layout.width // 8)
+            register = f"KIOSK {self._data.checkout}"
+            timestamp = f"{self._data.date} {self._data.time}"
+            register_size = self._canvas.fit_font_size(
+                register, self._text_size, max_width=self._content_width // 3
+            )
+            timestamp_size = self._canvas.fit_font_size(
+                timestamp, self._text_size, max_width=self._content_width * 2 // 3
+            )
+            self._canvas.text_right(timestamp, font_size=timestamp_size, pad=self._right_margin)
+            self._canvas.text_at(register, x=self._margin, font_size=register_size)
+            return
+        if self._english:
             self._canvas.advance(4)
             self._canvas.text_at(self._data.date, x=self._margin, font_size=self._text_size)
             self._canvas.text_right(
@@ -266,8 +343,13 @@ class ReceiptRenderer:
         )
 
     def _draw_separator(self) -> None:
-        """Draw the dashed-looking line above the item table."""
-        if self._thermal:
+        """Draw a rule between receipt sections."""
+        if self._fast_food:
+            self._canvas.advance(4)
+            self._canvas.horizontal_rule(pad=self._margin, right_pad=self._right_margin)
+            self._canvas.advance(self._layout.width // 26)
+            return
+        if self._english:
             self._canvas.advance(4)
             self._canvas.rule(font_size=self._text_size, pad=self._margin)
             self._canvas.advance(4)
@@ -279,12 +361,68 @@ class ReceiptRenderer:
 
     def _draw_items(self) -> None:
         """Draw the item table using the selected template's row style."""
-        if self._thermal:
+        if self._fast_food:
+            self._draw_fast_food_items()
+        elif self._english:
             self._draw_thermal_items()
         elif self._legacy:
             self._draw_legacy_items()
         else:
             self._draw_classic_items()
+
+    def _draw_order_number(self) -> None:
+        """Set the customer-facing pickup number apart from the sale ID."""
+        if self._data.order_number is None:
+            return
+        self._draw_separator()
+        self._canvas.center_mask(
+            pickup_number_mask(self._data.order_number, height=round(self._layout.width * 0.244))
+        )
+
+    def _draw_fast_food_items(self) -> None:
+        """Print quantity, item and price columns with indented menu modifiers."""
+        self._canvas.advance(self._layout.width // 17)
+        self._draw_fast_food_row("QTY", "ITEM", "TOTAL", heading=True)
+        for item in self._data.items:
+            self._draw_fast_food_row(f"{item.quantity:.0f}", item.name, f"{item.total:.2f}")
+            for modifier in item.modifiers:
+                amount = "" if modifier.total is None else f"{modifier.total:.2f}"
+                self._draw_fast_food_row(
+                    f"{item.quantity:.0f}", modifier.name, amount, modifier=True
+                )
+
+    def _draw_fast_food_row(
+        self,
+        quantity: str,
+        name: str,
+        amount: str,
+        *,
+        heading: bool = False,
+        modifier: bool = False,
+    ) -> None:
+        """Place a row inside three non-overlapping column widths."""
+        width = self._layout.width
+        quantity_x = round(width * (0.075 if heading else 0.110))
+        name_x = round(width * 0.156)
+        total_right = width - self._right_margin
+        total_width = round(width * 0.18)
+        gap = round(width * 0.012)
+        if modifier:
+            inset = round(width * 0.032)
+            quantity_x += inset
+            name_x += inset
+        for text, x, width in (
+            (quantity, quantity_x, name_x - quantity_x - gap),
+            (name, name_x, total_right - total_width - name_x - gap),
+            (amount, None, total_width),
+        ):
+            if text:
+                size = self._canvas.fit_font_size(text, self._text_size, max_width=width)
+                if x is None:
+                    self._canvas.text_right(text, font_size=size, pad=self._right_margin)
+                else:
+                    self._canvas.text_at(text, x=x, font_size=size)
+        self._canvas.advance(5)
 
     def _draw_thermal_items(self) -> None:
         """Draw name/price rows with quantity details underneath.
@@ -399,15 +537,16 @@ class ReceiptRenderer:
 
     def _draw_summary(self) -> None:
         """Draw the pre-tax subtotal and the final amount."""
-        if self._thermal:
-            self._canvas.advance(4)
+        if self._english:
+            self._canvas.advance(12 if self._fast_food else 4)
             self._draw_amount_row("SUBTOTAL", self._data.subtotal)
             self._draw_amount_row(
                 f"TAX {self._data.vat_rate * 100:.2f}%",
                 self._data.vat,
             )
             self._canvas.advance(2)
-            self._draw_amount_row("TOTAL", self._data.total)
+            total_label = "TAKE-OUT TOTAL" if self._fast_food else "TOTAL"
+            self._draw_amount_row(total_label, self._data.total)
             return
 
         self._canvas.advance(self._rng.randint(0, self._layout.height // 40))
@@ -426,21 +565,34 @@ class ReceiptRenderer:
     def _draw_amount_row(self, label: str, amount: float) -> None:
         """Draw a left-aligned label and a right-aligned dollar amount."""
         self._canvas.text_at(label, x=self._margin, font_size=self._text_size)
+        formatted = f"{amount:.2f}" if self._fast_food else f"${amount:.2f}"
         self._canvas.text_right(
-            f"${amount:.2f}",
+            formatted,
             font_size=self._text_size,
-            pad=self._margin,
+            pad=self._right_margin,
         )
         self._canvas.advance(2)
 
     def _draw_payment(self) -> None:
         """Draw the tender and the amount charged."""
         self._canvas.advance(4)
-        self._draw_amount_row(self._data.payment_method, self._data.total)
+        method = self._data.payment_method
+        if self._fast_food and method != "CASH":
+            method = f"CARD SALE - {method}"
+        self._draw_amount_row(method, self._data.total)
+        if self._fast_food:
+            self._draw_amount_row("CHANGE", 0.0)
 
     def _draw_footer(self) -> None:
         """Draw the closing thank-you lines."""
         self._canvas.advance(8)
+        if self._fast_food:
+            self._canvas.text(
+                f"STORE REF #{self._data.branch}-{self._data.checkout}",
+                x_factor=2,
+                font_size=self._text_size,
+            )
+            return
         self._canvas.text("THANK YOU!", x_factor=2, font_size=self._text_size)
         self._canvas.advance(2)
         self._canvas.text("PLEASE COME AGAIN", x_factor=2, font_size=self._text_size)

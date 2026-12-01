@@ -3,8 +3,8 @@
 A layout is sampled once and can then be reused for many invoices. The default
 configuration mixes the two Israeli templates and randomizes page geometry,
 text size, and section presence. :meth:`LayoutConfig.classic` preserves the
-fixed 448x888 single-receipt layout, and :meth:`LayoutConfig.thermal` selects
-the English/US thermal-receipt template.
+fixed 448x888 single-receipt layout. The English/US grocery and fast-food
+templates are opt-in.
 """
 
 from __future__ import annotations
@@ -33,6 +33,7 @@ class Section(StrEnum):
     PAYMENT = "payment"
     FOOTER = "footer"
     BARCODE = "barcode"
+    ORDER_NUMBER = "order_number"
 
 
 class LayoutPreset(StrEnum):
@@ -41,6 +42,7 @@ class LayoutPreset(StrEnum):
     LEGACY = "legacy"
     CLASSIC = "classic"
     THERMAL = "thermal"
+    FAST_FOOD = "fast-food"
 
 
 #: Section order used by the original notebook and published dataset.
@@ -87,10 +89,21 @@ THERMAL_SECTIONS: Final[tuple[Section, ...]] = (
     Section.BARCODE,
 )
 
-#: Presets that the default random sampler may choose.
-#:
-#: The thermal template is deliberately opt-in: existing seeds keep producing
-#: the same Israeli layouts, and callers must request the English template.
+#: Section order used by the fast-food order receipt template.
+FAST_FOOD_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.ORDER_NUMBER,
+    Section.DATE,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.FOOTER,
+    Section.SEPARATOR,
+    Section.RECEIPT_ID,
+)
+
+#: Presets that the default random sampler may choose. English presets are opt-in.
 RANDOM_PRESETS: Final[tuple[LayoutPreset, ...]] = (
     LayoutPreset.LEGACY,
     LayoutPreset.CLASSIC,
@@ -163,6 +176,12 @@ _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
         text_size_divisor=IntRange(minimum=28, maximum=32),
         sections=THERMAL_SECTIONS,
     ),
+    LayoutPreset.FAST_FOOD: _PresetDefaults(
+        width=IntRange(minimum=340, maximum=390),
+        height=IntRange(minimum=750, maximum=1000),
+        text_size_divisor=IntRange(minimum=21, maximum=23),
+        sections=FAST_FOOD_SECTIONS,
+    ),
 }
 
 
@@ -172,11 +191,11 @@ class LayoutConfig(BaseModel):
     With no overrides, a random Israeli preset is chosen and every receipt gets
     a realistic page size and text size. Pass :meth:`classic` for the exact
     448x888 layout, :meth:`legacy` for the randomized notebook template only,
-    or :meth:`thermal` for the English/US thermal template.
+    :meth:`thermal` for US grocery, or :meth:`fast_food` for fast food.
 
     Attributes:
         preset: Template to use. ``None`` chooses one of the Israeli presets at
-            random per layout; the thermal template is opt-in.
+            random per layout.
         width: Canvas width range; ``None`` uses the preset's range.
         height: Initial canvas height range; ``None`` uses the preset's range.
         text_size_divisor: Text size is ``width // divisor``; ``None`` uses the
@@ -231,6 +250,11 @@ class LayoutConfig(BaseModel):
     def thermal(cls) -> Self:
         """Return the English/US thermal receipt template only."""
         return cls(preset=LayoutPreset.THERMAL)
+
+    @classmethod
+    def fast_food(cls) -> Self:
+        """Return the English/US fast-food order receipt template."""
+        return cls(preset=LayoutPreset.FAST_FOOD)
 
     def sample(
         self,

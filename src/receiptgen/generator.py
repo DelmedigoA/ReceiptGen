@@ -4,20 +4,45 @@ from __future__ import annotations
 
 import random
 import secrets
+from functools import partial
 
 from .catalog import Catalog, FontBook
 from .config import PhotoConfig, ReceiptConfig
-from .layout import Layout, LayoutPreset
+from .fast_food_art import decorate_fast_food
+from .layout import Layout, LayoutPreset, Section
 from .models import GeneratedReceipt
 from .noise import apply_noise
-from .photo import apply_photo
+from .photo import _apply_photo, apply_photo
 from .receipt import Receipt
+from .resources import language_dir
 from .rotation import apply_rotation
 
 _MAX_SEED = 2**32 - 1
 _NOISE_SEED_MASK = 0xD3634A3
 _ROTATION_SEED_MASK = 0x9E3779B1
 _PHOTO_SEED_MASK = 0x51ED270B
+_FAST_FOOD_PHOTO = PhotoConfig(
+    background="light-wood",
+    scale=1.32,
+    margin=0.052,
+    bend=0.33,
+    shadow=0.38,
+    lighting=0.075,
+    fade=0.16,
+    grain=1.0,
+    blur=0.38,
+    jpeg_quality=90,
+)
+_FAST_FOOD_FONT = "fast_food/fonts/ShareTechMono-Regular.ttf"
+
+
+def _fast_food_toggle(value: bool | str, seed: int, feature: str) -> bool:
+    """Resolve a feature without shifting any other random draws."""
+    return (
+        value
+        if isinstance(value, bool)
+        else random.Random(f"{seed}:{feature}").choice((False, True))
+    )
 
 
 class ReceiptGenerator:
@@ -46,8 +71,15 @@ class ReceiptGenerator:
     ) -> None:
         """Store configuration and load bundled catalogues when not provided."""
         self.config = config or ReceiptConfig()
+        catalog_language = self.config.language
+        if self.config.layout.preset is LayoutPreset.FAST_FOOD and catalog_language == "english":
+            catalog_language = "english/fast_food"
+            if fonts is None:
+                fonts = FontBook(
+                    paths=(language_dir("english") / _FAST_FOOD_FONT,),
+                )
         self._catalog = catalog or Catalog.load(
-            self.config.language,
+            catalog_language,
             max_product_name_length=self.config.max_product_name_length,
         )
         self._fonts = fonts or FontBook.load(self.config.language)
@@ -82,6 +114,15 @@ class ReceiptGenerator:
         rng = random.Random(seed)
         layout = layout or self.config.sample_layout(rng)
         font_path = self._fonts.choose(rng)
+        fast_food = layout.preset is LayoutPreset.FAST_FOOD
+        style = self.config.fast_food
+        if fast_food and style.font is not None:
+            font = style.font
+            if font == "auto":
+                font = random.Random(f"{seed}:font").choice(("share-tech-mono", "courier"))
+            font_path = language_dir("english") / (
+                _FAST_FOOD_FONT if font == "share-tech-mono" else "fonts/cour.ttf"
+            )
         receipt = Receipt(
             self.config,
             self._catalog,
@@ -93,21 +134,32 @@ class ReceiptGenerator:
         data = receipt.render()
 
         photo_config = self.config.photo
-        if photo_config is None:
-            photo_config = PhotoConfig(enabled=layout.preset is LayoutPreset.THERMAL)
+        if fast_food:
+            overrides = photo_config.model_dump(exclude_unset=True) if photo_config else {}
+            photo_config = _FAST_FOOD_PHOTO.model_copy(update=overrides)
+            decorate = partial(
+                decorate_fast_food,
+                font_path=font_path,
+                header=Section.STORE in layout.sections,
+                photographed=photo_config.enabled,
+                seed=seed,
+                stickers=_fast_food_toggle(style.stickers, seed, "stickers"),
+                edge_print=_fast_food_toggle(style.edge_print, seed, "edge-print"),
+            )
+        else:
+            decorate = None
+            if photo_config is None:
+                photo_config = PhotoConfig(enabled=layout.preset is LayoutPreset.THERMAL)
         photo = photo_config.enabled
 
-        # Photo scenes include their own bend, roll, and grain, so scanner noise
-        # and the separate rotation pass are skipped to avoid stacked artifacts.
-        noisy = self.config.noise.enabled and not photo
+        noise = self.config.noise
+        noisy = noise.enabled and (fast_food or not photo or noise.scope == "image")
+        noise_seed = noise.seed if noise.seed is not None else seed ^ _NOISE_SEED_MASK
         image = receipt.image
-        if noisy:
-            noise_seed = (
-                self.config.noise.seed
-                if self.config.noise.seed is not None
-                else seed ^ _NOISE_SEED_MASK
-            )
-            image = apply_noise(image, self.config.noise, seed=noise_seed)
+        if decorate is not None and not photo:
+            image = decorate(image)
+        if noisy and not photo:
+            image = apply_noise(image, noise, seed=noise_seed)
 
         rotated = self.config.rotation.enabled and not photo
         if rotated:
@@ -122,7 +174,22 @@ class ReceiptGenerator:
             photo_seed = (
                 photo_config.seed if photo_config.seed is not None else seed ^ _PHOTO_SEED_MASK
             )
-            image = apply_photo(image, photo_config, seed=photo_seed)
+            if decorate is not None:
+                image = _apply_photo(
+                    image,
+                    photo_config,
+                    seed=photo_seed,
+                    decorate=decorate,
+                    frame_aspect=0.75,
+                    paper_noise=partial(apply_noise, config=noise, seed=noise_seed)
+                    if noisy and noise.scope == "receipt"
+                    else None,
+                )
+            else:
+                image = apply_photo(image, photo_config, seed=photo_seed)
+
+        if photo and noisy and noise.scope == "image":
+            image = apply_noise(image, noise, seed=noise_seed)
 
         return GeneratedReceipt(
             image=image,

@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from . import __version__
-from .config import NoiseConfig, PhotoConfig, ReceiptConfig, RotationConfig
+from .config import FastFoodConfig, NoiseConfig, PhotoConfig, ReceiptConfig, RotationConfig
 from .generator import GeneratedReceipt, ReceiptGenerator
 from .layout import LayoutConfig
 
@@ -36,6 +36,16 @@ def _probability(value: str) -> float:
     if not 0.0 <= probability <= 1.0:
         raise argparse.ArgumentTypeError("must be between 0 and 1")
     return probability
+
+
+def _item_range(value: str) -> tuple[int, int]:
+    """Parse a fixed count or an inclusive range of counts."""
+    lower, separator, upper = value.partition("-")
+    minimum = _positive_int(lower)
+    maximum = _positive_int(upper) if separator else minimum
+    if maximum < minimum:
+        raise argparse.ArgumentTypeError("item count range must be in ascending order")
+    return minimum, maximum
 
 
 def _angle(value: str) -> float:
@@ -83,12 +93,9 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--layout",
-        choices=("random", "classic", "legacy", "thermal"),
+        choices=("random", "classic", "legacy", "thermal", "fast-food"),
         default="random",
-        help=(
-            "layout template: random, classic, legacy, or thermal "
-            "(thermal uses English/US content; default: random)"
-        ),
+        help=("receipt layout (thermal and fast-food use English/US content; default: random)"),
     )
     parser.add_argument(
         "--shuffle-sections",
@@ -101,6 +108,12 @@ def _build_parser() -> argparse.ArgumentParser:
         action=argparse.BooleanOptionalAction,
         default=True,
         help="apply scanner noise (default: enabled)",
+    )
+    parser.add_argument(
+        "--noise-scope",
+        choices=("receipt", "image"),
+        default="receipt",
+        help="apply noise to the receipt or the complete image",
     )
     parser.add_argument(
         "--noise-probability",
@@ -119,15 +132,34 @@ def _build_parser() -> argparse.ArgumentParser:
         action=argparse.BooleanOptionalAction,
         default=None,
         help=(
-            "apply the photo-realistic camera pass; defaults to enabled for "
-            "thermal and disabled otherwise"
+            "apply the photo-realistic camera pass; defaults to enabled for thermal and fast-food"
         ),
     )
     parser.add_argument(
         "--background",
-        choices=("auto", "wood", "fabric", "desk", "tile", "paper"),
-        default="auto",
-        help="tabletop surface for the photo pass (default: auto)",
+        choices=("auto", "wood", "light-wood", "fabric", "desk", "tile", "paper"),
+        help="tabletop surface for the photo pass, or auto to sample one (default: preset)",
+    )
+    parser.add_argument(
+        "--items",
+        type=_item_range,
+        metavar="N|MIN-MAX",
+        help="fixed item count or inclusive seeded range (default: preset)",
+    )
+    parser.add_argument(
+        "--fast-food-font",
+        choices=("share-tech-mono", "courier", "auto"),
+        help="fast-food typeface, or auto to sample one (default: Share Tech Mono)",
+    )
+    parser.add_argument(
+        "--stickers",
+        choices=("on", "off", "auto"),
+        help="fast-food order-seal stickers (default: on)",
+    )
+    parser.add_argument(
+        "--edge-print",
+        choices=("on", "off", "auto"),
+        help="fast-food yellow edge legend (default: on)",
     )
     parser.add_argument(
         "--max-angle",
@@ -218,10 +250,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run the command-line interface and return a process exit code."""
     parser = _build_parser()
     args = parser.parse_args(argv)
+    if args.layout != "fast-food" and any((args.fast_food_font, args.stickers, args.edge_print)):
+        parser.error("--fast-food-font, --stickers, and --edge-print require --layout fast-food")
     output_format, out_is_file = _resolve_format(args.out, args.format, args.count, parser)
 
     try:
-        noise = NoiseConfig(enabled=args.noise, probability=args.noise_probability)
+        noise = NoiseConfig(
+            enabled=args.noise, probability=args.noise_probability, scope=args.noise_scope
+        )
         rotation = RotationConfig(
             enabled=args.rotation,
             max_angle=args.max_angle,
@@ -232,31 +268,48 @@ def main(argv: Sequence[str] | None = None) -> int:
             "classic": LayoutConfig.classic(),
             "legacy": LayoutConfig.legacy(),
             "thermal": LayoutConfig.thermal(),
+            "fast-food": LayoutConfig.fast_food(),
         }[args.layout]
         if args.shuffle_sections:
             layout = layout.model_copy(
                 update={"shuffle_probability": args.shuffle_sections},
             )
-        thermal = args.layout == "thermal"
+        content_settings = {}
+        if args.layout == "thermal":
+            content_settings = {
+                "language": "english",
+                "faker_locale": "en_US",
+                "direction": "ltr",
+                "max_product_name_length": 26,
+                "max_items": 12,
+                "min_items": 4,
+                "vat_rate": 0.0825,
+            }
+        if args.items is not None:
+            content_settings["min_items"], content_settings["max_items"] = args.items
+        toggles = {None: True, "on": True, "off": False, "auto": "auto"}
+        fast_food = FastFoodConfig(
+            font=args.fast_food_font,
+            stickers=toggles[args.stickers],
+            edge_print=toggles[args.edge_print],
+        )
         photo = None
-        if args.photo is not None or args.background != "auto":
-            photo = PhotoConfig(
-                enabled=True if args.photo is None else args.photo,
-                background=args.background,
-            )
+        background = args.background
+        if background == "auto" and args.layout != "fast-food":
+            background = None
+        if args.photo is not None or background is not None:
+            photo_settings = {"enabled": True if args.photo is None else args.photo}
+            if background is not None:
+                photo_settings["background"] = background
+            photo = PhotoConfig(**photo_settings)
         config = ReceiptConfig(
             layout=layout,
             width=args.width,
-            language="english" if thermal else "hebrew",
-            faker_locale="en_US" if thermal else "he_IL",
-            direction="ltr" if thermal else "rtl",
-            max_product_name_length=26 if thermal else 20,
-            max_items=12 if thermal else 8,
-            min_items=4 if thermal else 1,
-            vat_rate=0.0825 if thermal else 0.18,
             noise=noise,
             rotation=rotation,
             photo=photo,
+            fast_food=fast_food,
+            **content_settings,
         )
         generator = ReceiptGenerator(config=config, seed=args.seed)
     except (ValueError, FileNotFoundError) as exc:

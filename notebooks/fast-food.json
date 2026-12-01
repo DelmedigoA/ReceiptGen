@@ -1,0 +1,152 @@
+{
+  "seed": 22,
+  "noisy": false,
+  "rotated": false,
+  "photo": true,
+  "image": "fast-food.json",
+  "layout": {
+    "preset": "fast-food",
+    "width": 348,
+    "height": 812,
+    "text_size": 16,
+    "sections": [
+      "store",
+      "details",
+      "order_number",
+      "date",
+      "items",
+      "summary",
+      "payment",
+      "footer",
+      "separator",
+      "receipt_id"
+    ]
+  },
+  "store": "COPPER GRIDDLE",
+  "date": "09/22/2023",
+  "receipt_id": "16509",
+  "branch": "327",
+  "checkout": "19",
+  "phone": "(957) 867-6663",
+  "fax": "(281) 437-5411",
+  "address": "611 Barbara Hills\nJonesmouth, AS 93300",
+  "email": "amy16@guzman.net",
+  "domain": "johnston.net",
+  "items": [
+    {
+      "code": "7744336656901",
+      "name": "Lemon Iced Tea",
+      "quantity": 1.0,
+      "unit_price": 1.99,
+      "total": 1.99,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7440436169634",
+      "name": "Veggie Burger Combo",
+      "quantity": 1.0,
+      "unit_price": 12.93,
+      "total": 12.93,
+      "weighed": false,
+      "weighed_price": null,
+      "modifiers": [
+        {
+          "name": "Regular Fries",
+          "total": null
+        },
+        {
+          "name": "Lg Lemon Iced Tea",
+          "total": 0.5
+        }
+      ]
+    },
+    {
+      "code": "7307968838871",
+      "name": "BBQ Burger Combo",
+      "quantity": 2.0,
+      "unit_price": 11.68,
+      "total": 23.36,
+      "weighed": false,
+      "weighed_price": null,
+      "modifiers": [
+        {
+          "name": "Side Salad",
+          "total": null
+        },
+        {
+          "name": "Lemonade",
+          "total": null
+        },
+        {
+          "name": "Ranch Dip",
+          "total": null
+        }
+      ]
+    },
+    {
+      "code": "7740429306880",
+      "name": "Side Salad",
+      "quantity": 1.0,
+      "unit_price": 7.45,
+      "total": 7.45,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7953534060807",
+      "name": "Crispy Fish Combo",
+      "quantity": 1.0,
+      "unit_price": 10.53,
+      "total": 10.53,
+      "weighed": false,
+      "weighed_price": null,
+      "modifiers": [
+        {
+          "name": "Onion Rings",
+          "total": null
+        },
+        {
+          "name": "Lg Lemonade",
+          "total": 1.0
+        }
+      ]
+    },
+    {
+      "code": "7722556511604",
+      "name": "Chicken Tenders Combo",
+      "quantity": 1.0,
+      "unit_price": 12.89,
+      "total": 12.89,
+      "weighed": false,
+      "weighed_price": null,
+      "modifiers": [
+        {
+          "name": "Side Salad",
+          "total": null
+        },
+        {
+          "name": "Fountain Cola",
+          "total": null
+        }
+      ]
+    },
+    {
+      "code": "7864766910018",
+      "name": "Fountain Cola",
+      "quantity": 1.0,
+      "unit_price": 2.49,
+      "total": 2.49,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 73.14,
+  "vat_rate": 0.0825,
+  "vat": 6.03,
+  "total": 79.17,
+  "barcode": "1522948358052775",
+  "time": "06:59:12 PM",
+  "payment_method": "DEBIT",
+  "order_number": "961"
+}

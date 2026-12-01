@@ -7,11 +7,20 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer
 
 from .layout import Layout
 
 _RGB_FORMATS = frozenset({"JPEG", "PDF"})
+
+
+class ItemModifier(BaseModel):
+    """An indented item row with an optional charge for the parent quantity."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    name: str
+    total: float | None = Field(default=None, ge=0)
 
 
 class LineItem(BaseModel):
@@ -22,10 +31,11 @@ class LineItem(BaseModel):
         name: Product name as printed.
         quantity: Number of units, or kilograms for weighed goods.
         unit_price: Price per unit, or price per kilogram for weighed goods.
-        total: Row total, equal to ``quantity * unit_price`` rounded to agorot.
+        total: Base row total, equal to ``quantity * unit_price`` rounded to cents.
         weighed: Whether the row is priced by weight.
         weighed_price: Price per kilogram shown on weighed rows; ``None`` for
             unit-priced rows.
+        modifiers: Child rows printed separately with their own optional charges.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -37,6 +47,15 @@ class LineItem(BaseModel):
     total: float = Field(ge=0)
     weighed: bool = True
     weighed_price: float | None = Field(default=None, ge=0)
+    modifiers: tuple[ItemModifier, ...] = ()
+
+    @model_serializer(mode="wrap")
+    def _serialize(self, handler: SerializerFunctionWrapHandler):  # noqa: ANN202
+        """Keep the original item metadata shape for items without modifiers."""
+        data = handler(self)
+        if not self.modifiers:
+            data.pop("modifiers", None)
+        return data
 
 
 class ReceiptData(BaseModel):
@@ -54,13 +73,14 @@ class ReceiptData(BaseModel):
         email: Merchant email address.
         domain: Merchant web domain.
         items: Printed line items.
-        subtotal: Sum of line totals before tax.
+        subtotal: Sum of item and modifier totals before tax.
         vat_rate: Tax rate applied to the subtotal.
         vat: Tax amount.
         total: Final amount due.
         barcode: Machine-readable receipt value.
-        time: Printed time of day, ``HH:MM``.
+        time: Printed time of day, in the format used by the preset.
         payment_method: Tender printed on the receipt, such as ``VISA``.
+        order_number: Customer-facing pickup number on fast-food receipts.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -83,6 +103,15 @@ class ReceiptData(BaseModel):
     barcode: str
     time: str | None = None
     payment_method: str | None = None
+    order_number: str | None = None
+
+    @model_serializer(mode="wrap")
+    def _serialize(self, handler: SerializerFunctionWrapHandler):  # noqa: ANN202
+        """Omit pickup numbers from layouts that produce no pickup number."""
+        data = handler(self)
+        if self.order_number is None:
+            data.pop("order_number", None)
+        return data
 
     def as_dict(self) -> dict[str, object]:
         """Return a JSON-ready mapping, with tuples converted to lists."""

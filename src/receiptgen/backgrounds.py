@@ -15,6 +15,8 @@ from enum import StrEnum
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+from .resources import language_dir
+
 _SURFACES: tuple[BackgroundKind, ...]
 
 
@@ -23,6 +25,7 @@ class BackgroundKind(StrEnum):
 
     AUTO = "auto"
     WOOD = "wood"
+    LIGHT_WOOD = "light-wood"
     FABRIC = "fabric"
     DESK = "desk"
     TILE = "tile"
@@ -146,6 +149,12 @@ def _wood(size: tuple[int, int], rng: random.Random) -> Image.Image:
     color += noise.normal(0.0, 3.5, (height, width, 1))
     image = Image.fromarray(np.clip(color, 0, 255).astype(np.uint8), "RGB")
     return image.filter(ImageFilter.GaussianBlur(0.4))
+
+
+def load_tabletop() -> Image.Image:
+    """Load the supplied wood photograph at its original resolution."""
+    with Image.open(language_dir("english") / "fast_food" / "art" / "tabletop.png") as photo:
+        return photo.convert("RGB")
 
 
 def _fabric(size: tuple[int, int], rng: random.Random) -> Image.Image:
@@ -477,6 +486,8 @@ def make_background(
     match chosen:
         case BackgroundKind.WOOD:
             image = _wood(size, rng)
+        case BackgroundKind.LIGHT_WOOD:
+            return load_tabletop().resize(size, Image.Resampling.LANCZOS)
         case BackgroundKind.FABRIC:
             image = _fabric(size, rng)
         case BackgroundKind.TILE:

@@ -10,18 +10,20 @@ record.
     <td align="center"><img src="docs/examples/classic.png" width="210" alt="Classic receipt"></td>
     <td align="center"><img src="docs/examples/legacy-noisy.png" width="210" alt="Noisy legacy receipt"></td>
     <td align="center"><img src="docs/examples/thermal.jpg" width="210" alt="Thermal receipt photo"></td>
+    <td align="center"><img src="docs/examples/fast-food.jpg" width="210" alt="Fast-food order receipt photo"></td>
   </tr>
   <tr>
     <td align="center"><strong>legacy</strong><br>large store heading, weighed rows</td>
     <td align="center"><strong>classic</strong><br>metadata block, compact table</td>
     <td align="center"><strong>scanner noise</strong><br>same receipt, degraded</td>
     <td align="center"><strong>thermal photo</strong><br>US grocery layout, camera pass</td>
+    <td align="center"><strong>fast-food</strong><br>pickup number, combo modifiers, yellow edge print</td>
   </tr>
 </table>
 
 The Israeli examples use light noise and rotation so the text stays readable.
-The thermal example is an English/US grocery receipt rendered through the
-photo-realistic camera pass. Both are configurable from the CLI and Python API.
+The US grocery and fast-food examples use the photo-realistic camera pass.
+All four layouts are configurable from the CLI and Python API.
 
 ## Try it
 
@@ -36,6 +38,9 @@ uv run receiptgen --layout classic --no-noise --no-rotation
 # US grocery thermal receipt with a wooden tabletop
 uv run receiptgen --layout thermal --background wood --seed 2
 
+# Fast-food order receipt on a pale wood counter
+uv run receiptgen --layout fast-food --seed 22 --json -o fast-food.jpg
+
 # Reproducible batch with JSON sidecars
 uv run receiptgen -n 10 --seed 7 -o batch/ --json
 ```
@@ -43,21 +48,21 @@ uv run receiptgen -n 10 --seed 7 -o batch/ --json
 Without `-o`, images go to `output/`. A path with `.png`, `.jpg`, `.jpeg`, or
 `.pdf` is treated as one file; anything else is a directory of numbered files.
 
-## The three receipt styles
+## Receipt styles
 
-| | `legacy` | `classic` | `thermal` |
-| --- | --- | --- | --- |
-| Market | Israeli supermarket | Israeli supermarket | US grocery |
-| Header | Date first, then a large store name | Store name first | Centered store name |
-| Details | Phone, fax, address, email | Phone, fax, address, email, domain | Address, phone |
-| Items | Weighed produce and unit-priced goods | Compact weighed-goods table | Name left, price right, multiplier below |
-| Footer | Barcode, receipt number, checkout | Barcode | Payment, thank-you, barcode |
-| Paper | White scan | White scan | Warm thermal paper, bent, on a tabletop |
-| Default | Random choice | Random choice | Opt-in only |
+| | `legacy` | `classic` | `thermal` | `fast-food` |
+| --- | --- | --- | --- | --- |
+| Market | Israeli supermarket | Israeli supermarket | US grocery | US quick service |
+| Header | Date first, then a large store name | Store name first | Centered store name | Logo, order stickers, large pickup number |
+| Details | Phone, fax, address, email | Phone, fax, address, email, domain | Address, phone | Address, phone, store, kiosk, timestamp |
+| Items | Weighed produce and unit-priced goods | Compact weighed-goods table | Name left, price right, multiplier below | Quantity, item, price, indented combo modifiers |
+| Footer | Barcode, receipt number, checkout | Barcode | Payment, thank-you, barcode | Take-out total, payment, sale ID |
+| Paper | White scan | White scan | Warm thermal paper on a tabletop | Long roll, yellow edge printing, mirrored text and QR show-through |
+| Default | Random choice | Random choice | Opt-in only | Opt-in only |
 
 By default ReceiptGen randomly picks one of the two Israeli templates, then
 samples the page width, height, text size, font, item count, spacing, page tilt,
-and optional scanner noise. The thermal template is deliberately opt-in so
+and optional scanner noise. The English presets are opt-in so
 existing seeds and datasets keep producing the same output. A seed always
 reproduces the same image, layout, and data.
 
@@ -125,6 +130,13 @@ ran. Other examples:
 - [`classic.png`](docs/examples/classic.png) · [`classic.json`](docs/examples/classic.json)
 - [`legacy-noisy.png`](docs/examples/legacy-noisy.png) · [`legacy-noisy.json`](docs/examples/legacy-noisy.json)
 - [`thermal.jpg`](docs/examples/thermal.jpg) · [`thermal.json`](docs/examples/thermal.json)
+- [`fast-food.jpg`](docs/examples/fast-food.jpg) · [`fast-food.json`](docs/examples/fast-food.json)
+
+Fast-food metadata includes an `order_number` for pickup and a separate
+`receipt_id` for the sale. A combo item's `total` is the price printed on its
+main row. Modifier rows inherit the parent quantity. Each modifier has its own
+`total`, with `null` for an included option whose price cell is blank. The
+subtotal includes both base item totals and priced modifiers.
 
 An excerpt of the thermal sidecar shows the English/US fields, the 8.25% tax
 rate, the `photo` flag, and the payment method:
@@ -212,6 +224,43 @@ recorded result is
 test because the extracted rows, tax, and total can be checked against each
 other.
 
+The same schema can extract a photographed fast-food receipt. This example
+shows the input image and the JSON returned by the model:
+
+![Pine Street Burgers receipt photo](docs/examples/pine-street-burgers.png)
+
+See the complete extraction in
+[`pine-street-burgers.json`](docs/examples/pine-street-burgers.json).
+
+```json
+{
+  "title": "Pine Street Burgers",
+  "address": "65918 Wallace Center Apt. 533, South Jason, MN 64454",
+  "store_num": 98,
+  "items": [
+    {"name": "Side Salad", "amount": 1.0, "price_per_unit": 3.56, "unit_of_mesaurement": "each", "total_price": 3.56},
+    {"name": "Lemon Iced Tea", "amount": 2.0, "price_per_unit": 6.11, "unit_of_mesaurement": "each", "total_price": 12.22},
+    {"name": "Cheddar Bites", "amount": 1.0, "price_per_unit": 2.36, "unit_of_mesaurement": "each", "total_price": 2.36},
+    {"name": "Vanilla Shake", "amount": 1.0, "price_per_unit": 6.65, "unit_of_mesaurement": "each", "total_price": 6.65},
+    {"name": "Classic Burger", "amount": 1.0, "price_per_unit": 4.13, "unit_of_mesaurement": "each", "total_price": 4.13},
+    {"name": "Chicken Sandwich Combo", "amount": 1.0, "price_per_unit": 8.06, "unit_of_mesaurement": "each", "total_price": 8.06},
+    {"name": "Regular Fries", "amount": 1.0, "price_per_unit": 0.0, "unit_of_mesaurement": "each", "total_price": 0.0},
+    {"name": "Lg Lemonade", "amount": 1.0, "price_per_unit": 0.5, "unit_of_mesaurement": "each", "total_price": 0.5},
+    {"name": "Honey Mustard", "amount": 1.0, "price_per_unit": 0.0, "unit_of_mesaurement": "each", "total_price": 0.0},
+    {"name": "Soft Serve Cup", "amount": 1.0, "price_per_unit": 2.74, "unit_of_mesaurement": "each", "total_price": 2.74},
+    {"name": "Double Burger Combo", "amount": 3.0, "price_per_unit": 12.97, "unit_of_mesaurement": "each", "total_price": 38.91},
+    {"name": "Onion Rings", "amount": 3.0, "price_per_unit": 0.0, "unit_of_mesaurement": "each", "total_price": 0.0},
+    {"name": "Lemonade", "amount": 3.0, "price_per_unit": 6.48, "unit_of_mesaurement": "each", "total_price": 19.44},
+    {"name": "Cheddar Bites", "amount": 3.0, "price_per_unit": 1.66, "unit_of_mesaurement": "each", "total_price": 4.99},
+    {"name": "Soft Serve Cup", "amount": 1.0, "price_per_unit": 0.0, "unit_of_mesaurement": "each", "total_price": 0.0}
+  ],
+  "total_before_tax": 103.56,
+  "tax_info": {"rate": 8.25, "of_type": "%"},
+  "total_final": 112.1,
+  "has_greeting": true
+}
+```
+
 ## Layouts
 
 ```python
@@ -232,6 +281,8 @@ config = ReceiptConfig(layout=layout)
 - `LayoutConfig.classic()` — fixed 448x888 classic receipt.
 - `LayoutConfig.legacy()` — dataset-style template only.
 - `LayoutConfig.thermal()` — English/US grocery thermal template.
+- `LayoutConfig.fast_food()` — US quick-service receipt. Pass it to
+  `ReceiptConfig(layout=LayoutConfig.fast_food())` for the bundled menu and camera defaults.
 - `ReceiptConfig(width=..., height=..., text_size=...)` — exact overrides.
 
 Reuse one layout for a batch:
@@ -292,7 +343,7 @@ config = ReceiptConfig(
     faker_locale="en_US",
     direction="ltr",
     photo=PhotoConfig(
-        background="wood",  # auto, wood, fabric, desk, tile, or paper
+        background="wood",  # auto, wood, light-wood, fabric, desk, tile, or paper
         scale=1.45,
         bend=0.65,
         shadow=0.62,
@@ -305,15 +356,34 @@ config = ReceiptConfig(
 )
 ```
 
-The camera pass is deterministic for a seed. It is enabled by default for the
-thermal preset and disabled for the Israeli presets unless `photo` is set
-explicitly. When it runs, scanner noise and the separate rotation pass are
-skipped so the artifacts do not stack.
+The camera pass is deterministic for a seed and runs by default for
+`thermal` and `fast-food`. Fast-food photos use the supplied 1060 × 1484 wood photograph at native resolution.
+Scanner noise applies to the receipt by default. Use `NoiseConfig(scope="image")`
+or `--noise-scope image` to include the tabletop, or `--no-noise` to disable it.
+Photo mode supplies its own rotation.
 
-The surfaces and props are generated from seeded fractal noise, so the package
+The other surfaces and props are generated from seeded fractal noise, so the package
 stays small and every background is reproducible. Scanner noise still uses
 Augraphy; the bend, lighting, and shadow model is implemented directly with
 Pillow and NumPy, inspired by SynthDoG and open receipt-photo pipelines.
+
+### Fast-food variation
+
+Omit `--seed` for a fresh fictional order in the fast-food layout. The default
+uses Share Tech Mono, the bundled light-wood tabletop, red order-seal stickers,
+yellow edge print, and 7–10 line items. The pickup number and indented combo
+modifier rows are part of the layout.
+
+```sh
+uv run receiptgen --layout fast-food --seed 22 --background auto --json -o variant.jpg
+uv run receiptgen --layout fast-food --seed 22 --items 3 --no-photo -o short.png
+```
+
+In Python, set `ReceiptConfig.fast_food` to a `FastFoodConfig` with optional
+`font`, `stickers`, and `edge_print` settings. Use `PhotoConfig(background=...)`
+for the tabletop and set `min_items` and `max_items` to the same value for an
+exact item count. Use `"auto"` to sample a feature deterministically by receipt
+seed. Appearance controls preserve structured order data.
 
 ## CLI reference
 
@@ -322,7 +392,7 @@ Pillow and NumPy, inspired by SynthDoG and open receipt-photo pipelines.
 | `-o, --out` | `output/` | File or batch directory |
 | `-n, --count` | `1` | Number of receipts |
 | `--seed` | random | Reproduce a batch exactly |
-| `--layout` | `random` | `random`, `classic`, `legacy`, or `thermal` |
+| `--layout` | `random` | `random`, `classic`, `legacy`, `thermal`, or `fast-food` |
 | `--width` | sampled | Exact image width |
 | `--shuffle-sections` | `0.0` | Chance of reordering sections |
 | `--noise / --no-noise` | enabled | Scanner noise |
@@ -330,18 +400,24 @@ Pillow and NumPy, inspired by SynthDoG and open receipt-photo pipelines.
 | `--rotation / --no-rotation` | enabled | 2D and 3D rotation |
 | `--max-angle` | `1.5` | Maximum in-plane degrees |
 | `--perspective-probability` | `0.35` | Chance of a 3D tilt |
-| `--photo / --no-photo` | auto | Camera pass; on for thermal |
-| `--background` | `auto` | `auto`, `wood`, `fabric`, `desk`, `tile`, or `paper` |
+| `--photo / --no-photo` | auto | Camera pass, enabled for `thermal` and `fast-food` |
+| `--background` | preset | `auto` for seeded selection, or `wood`, `light-wood`, `fabric`, `desk`, `tile`, or `paper` |
+| `--items` | preset | Fixed count `N` or inclusive seeded range `MIN-MAX` |
+| `--fast-food-font` | `share-tech-mono` | `share-tech-mono`, `courier`, or `auto` |
+| `--stickers` | `on` | Fast-food stickers, `on`, `off`, or `auto` |
+| `--edge-print` | `on` | Fast-food edge legend, `on`, `off`, or `auto` |
 | `--json` | off | Write metadata sidecars |
 | `--format` | inferred | `png`, `jpeg`, or `pdf` |
 | `-q, --quiet` | off | Hide per-file summaries |
 
 ## Dataset and layout workflow
 
-The thermal layout was designed from
+The thermal and fast-food layouts were designed from
 [`docjay131/receipts-ocr-dataset`](https://huggingface.co/datasets/docjay131/receipts-ocr-dataset),
 230 English/US receipt photos with Gemini-extracted JSON labels (MIT). The
 dataset is not bundled; it is downloaded on demand and cached outside the repo.
+The fast-food preset uses row 20 of the training split as its reference for
+the pickup number, combo rows, stickers, and reverse-side print.
 
 The workflow for adding another family is documented for agents:
 

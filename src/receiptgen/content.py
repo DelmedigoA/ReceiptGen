@@ -27,7 +27,7 @@ from .identifiers import (
     random_us_phone,
 )
 from .layout import LayoutPreset
-from .models import LineItem, ReceiptData
+from .models import ItemModifier, LineItem, ReceiptData
 
 
 def build_receipt_data(
@@ -40,19 +40,19 @@ def build_receipt_data(
     fake = Faker(config.faker_locale)
     fake.seed_instance(rng.getrandbits(32))
 
-    thermal = preset is LayoutPreset.THERMAL
+    english = preset in (LayoutPreset.THERMAL, LayoutPreset.FAST_FOOD)
     store = catalog.random_store(rng)
-    phone = random_us_phone(rng) if thermal else random_telephone(rng)
-    fax = random_us_phone(rng) if thermal else random_telephone(rng)
+    phone = random_us_phone(rng) if english else random_telephone(rng)
+    fax = random_us_phone(rng) if english else random_telephone(rng)
     address = fake.address().replace("(", "").replace(")", "")
-    if thermal:
+    if preset is LayoutPreset.THERMAL:
         address = address.replace("\n", ", ")
     email = fake.ascii_company_email()
     domain = fake.domain_name()
     receipt_id = random_receipt_id(rng)
     branch = random_branch(rng)
     checkout = random_checkout(rng)
-    if thermal:
+    if english:
         date = random_us_date(rng)
         time: str | None = random_time(rng)
         payment_method: str | None = random_payment_method(rng)
@@ -62,9 +62,19 @@ def build_receipt_data(
         payment_method = None
 
     items = _build_items(config, catalog, rng, preset)
-    subtotal = round(sum(item.total for item in items), 2)
+    modifier_total = sum(mod.total or 0 for item in items for mod in item.modifiers)
+    subtotal = round(sum(item.total for item in items) + modifier_total, 2)
     vat = round(subtotal * config.vat_rate, 2)
     total = round(subtotal + vat, 2)
+    barcode = random_barcode(rng)
+    order_number = None
+    if preset is LayoutPreset.FAST_FOOD:
+        order_number = str(rng.randint(100, 999))
+        hours, minutes = (time or "12:00").split(":")
+        hour = int(hours)
+        time = (
+            f"{hour % 12 or 12:02d}:{minutes}:{rng.randrange(60):02d} {'AM' if hour < 12 else 'PM'}"
+        )
 
     return ReceiptData(
         store=store,
@@ -82,9 +92,10 @@ def build_receipt_data(
         vat_rate=config.vat_rate,
         vat=vat,
         total=total,
-        barcode=random_barcode(rng),
+        barcode=barcode,
         time=time,
         payment_method=payment_method,
+        order_number=order_number,
     )
 
 
@@ -102,7 +113,49 @@ def _build_items(
         return _legacy_items(codes, names, rng)
     if preset is LayoutPreset.THERMAL:
         return _thermal_items(codes, names, rng)
+    if preset is LayoutPreset.FAST_FOOD:
+        return _fast_food_items(codes, names, rng)
     return _classic_items(codes, names, rng)
+
+
+def _fast_food_items(
+    codes: list[str],
+    names: list[str],
+    rng: random.Random,
+) -> tuple[LineItem, ...]:
+    """Generate whole-unit menu items and separate modifier rows for combos."""
+    items: list[LineItem] = []
+    for code, name in zip(codes, names, strict=True):
+        quantity = rng.choice((1, 1, 1, 1, 2, 3))
+        combo = name.upper().endswith(" COMBO")
+        price = rng.randint(749, 1349) if combo else rng.randint(149, 799)
+        modifiers: tuple[ItemModifier, ...] = ()
+        if combo:
+            side = rng.choice(("Regular Fries", "Side Salad", "Onion Rings"))
+            drink = rng.choice(("Fountain Cola", "Lemon Iced Tea", "Lemonade"))
+            upgrade = rng.choice((None, None, 50, 75, 100))
+            modifiers = (
+                ItemModifier(name=side),
+                ItemModifier(
+                    name=drink if upgrade is None else f"Lg {drink}",
+                    total=None if upgrade is None else quantity * upgrade / 100,
+                ),
+            )
+            if rng.random() < 0.45:
+                sauce = rng.choice(("BBQ Sauce", "Ranch Dip", "Honey Mustard"))
+                modifiers += (ItemModifier(name=sauce),)
+        items.append(
+            LineItem(
+                code=code,
+                name=name,
+                quantity=quantity,
+                unit_price=price / 100,
+                total=quantity * price / 100,
+                weighed=False,
+                modifiers=modifiers,
+            ),
+        )
+    return tuple(items)
 
 
 def _classic_items(

@@ -11,7 +11,7 @@ from .canvas import Canvas
 from .catalog import Catalog
 from .config import ReceiptConfig
 from .content import build_receipt_data
-from .layout import Layout
+from .layout import Layout, LayoutPreset
 from .models import ReceiptData
 from .renderer import ReceiptRenderer
 
@@ -48,6 +48,7 @@ class Receipt:
             height=layout.height,
             font_path=font_path,
             direction=config.direction,
+            horizontal_scale=0.75 if layout.preset is LayoutPreset.FAST_FOOD else 1.0,
         )
         self._data: ReceiptData | None = None
 

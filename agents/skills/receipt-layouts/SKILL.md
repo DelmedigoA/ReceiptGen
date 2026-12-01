@@ -1,379 +1,109 @@
 ---
 name: receipt-layouts
-description: Inspect receipt-photo datasets and implement new ReceiptGen layouts with matching typography, paper, and photo-realistic rendering. Use when adding a receipt family, copying a reference layout, tuning the camera pass, or documenting a new preset.
+description: Implement and review synthetic ReceiptGen families from receipt references. Use for paper and camera matching, independent seeded variation, visual approval, and exact replay of an approved example.
 ---
 
 # Receipt Layouts
 
-Use this skill when ReceiptGen needs a new receipt family, a closer copy of a
-reference photo, or a more realistic photo pass. The worked example is the
-English/US thermal preset in this repository.
+Read the repository's [agent instructions](../../../AGENTS.md) and the
+[layout implementation map](../../AGENTS.md). If given a specific reference,
+begin with that image. When discovering a family in a dataset, inspect a
+contact sheet for recurring patterns. Keep the exact supplied image bytes and
+record its origin, dataset row or path, and permission to retain it.
 
-## Workflow
+## Measure and render
 
-```
-look -> choose -> measure -> specify -> implement -> render -> compare -> test -> document
-```
+1. Inspect the picture at thumbnail size and 100%. Record the paper corners
+   and local paper widths where perspective changes scale. Measure margins,
+   section starts and gaps, line pitch, glyph size and weight, column
+   alignment and indents in units of paper width. Note which details are
+   printed and which come from the paper, camera, or lighting. Use the image
+   to resolve conflicts with OCR labels.
+2. Describe the section order and content rules before editing the generator.
+   Give a new family an opt-in preset. Use fictional names, logos, and
+   transaction details. Check subtotal and tax against the synthetic items.
+3. Generate the flat layout first with `--no-photo --no-noise --no-rotation`.
+   Check that real content can fit each column and that the footer stays on
+   the page for both short and long orders. Toggle decorations independently
+   if the family supports it. Add back print, folds, shadows, lighting, and
+   compression after the layout aligns. Keep camera and separate rotation
+   from compounding. For fast-food, the default scanner noise applies to the
+   receipt inside the camera pass.
+4. Keep a single comparison seed and fixed settings while adjusting one
+   detail at a time. Show the original beside every candidate. Resize both
+   using one uniform scale per image so the measured paper widths match.
+   For a local review, measure width at that height, crop matching landmarks,
+   and give both crops the same paper width and magnification. Use padding to
+   align panels and label each. Preserve the source images separately from
+   the composite. If perspectives differ, report what height you measured.
+5. Generate fresh unseeded orders and a contact sheet across at least eight
+   seeds. Check required sections, realistic variation, totals, and margins.
+   At one fixed seed, change just one feature at a time. Compare the full
+   structured order for appearance-only changes. Exercise both ends of any
+   count range. Verify that `RANDOM_PRESETS` stays limited to legacy and classic
+   and run the repository's format, lint, and test checks.
 
-Do not start with code. Start with images.
+## Capture and verify a replay
 
-## 1. Look at real receipts
+Keep the unapproved comparison in a review directory outside the repository's
+`assets/imitations/`. Put draft replay inputs in a separate temporary directory.
+Record the exact CLI flags, including the seed and extension. Sidecar metadata
+omits generator inputs. Defaults can change between revisions, so a recipe
+includes the actual renderer source and resource bytes as well as the flags.
 
-Load the dataset and build a contact sheet. See
-[`../../AGENTS.md`](../../AGENTS.md) for download commands and the parquet
-schema. At minimum:
+For a JPEG or PNG from the CLI, use the replay helper from the repo root. Supply
+all generation options after `--`, apart from the seed, output path, and batch
+count. Below, `$review` and `$inputs` are separate paths and `$inputs` does not
+yet exist.
 
-- Sample 12-20 images across different merchants.
-- View them at thumbnail size to spot repeated structure.
-- View the chosen image at 100% to inspect type, spacing, and paper.
-- Read the `text` JSON, but trust the pixels when they disagree.
-
-Look for the layout family, not the brand:
-
-- Grocery thermal, restaurant, fast food, pharmacy, convenience, or Israeli
-  supermarket.
-- Paper width-to-height ratio.
-- Header alignment and capitalization.
-- Whether item rows use one price column or quantity/unit/price columns.
-- Where tax, payment, footer, and barcode sit.
-
-## 2. Choose one family
-
-Pick the family with the clearest repeated structure and enough examples. Do not
-blend two families into one preset. A grocery receipt with a restaurant tip line
-will look synthetic.
-
-Write a one-paragraph "layout spec" before coding:
-
-```text
-Family: US grocery thermal
-Paper: narrow roll, roughly 1:2.4, warm off-white, monospaced
-Header: centered store name, address, phone
-Transaction: date left / time right, store/register/trans lines
-Items: name left, row total right, multiplier line below indented
-Totals: SUBTOTAL, TAX 8.25%, TOTAL
-Payment: CASH or card brand, amount
-Footer: THANK YOU! / PLEASE COME AGAIN, barcode
-Photo: wood table, slight curl, uneven light, contact shadow
-```
-
-## 3. Measure the reference
-
-Record proportions relative to paper width, not raw pixels:
-
-| Measurement | Example | ReceiptGen equivalent |
-| --- | --- | --- |
-| Paper width | 1.0 | `LayoutConfig.thermal()` width 360-420 |
-| Side margin | 0.045 | `_margin = width * 0.045` |
-| Header height | 0.12 | `height // 24` font size |
-| Body text | 0.034 | `width // 28..32` |
-| Item row pitch | 0.05 | `text_height + 2` |
-| Barcode width | 0.72 | `barcode_width=300` |
-
-Also note:
-
-- Ink color and density.
-- Whether the paper is glossy, matte, faded, or creased.
-- Perspective: flat scan, slight tilt, or phone photo.
-- Background: wood, fabric, desk, tile, paper, or plain white.
-
-## 4. Implement the preset
-
-### 4.1 Add the enum and section order
-
-`src/receiptgen/layout.py`:
-
-```python
-class LayoutPreset(StrEnum):
-    LEGACY = "legacy"
-    CLASSIC = "classic"
-    THERMAL = "thermal"
-    PHARMACY = "pharmacy"  # new
-
-
-PHARMACY_SECTIONS: Final[tuple[Section, ...]] = (
-    Section.STORE,
-    Section.DETAILS,
-    Section.DATE,
-    Section.RECEIPT_ID,
-    Section.SEPARATOR,
-    Section.ITEMS,
-    Section.SUMMARY,
-    Section.PAYMENT,
-    Section.FOOTER,
-    Section.BARCODE,
-)
+```sh
+uv run --locked receiptgen --layout fast-food --seed 22 --json -o "$review/fast-food.jpg"
+uv run --locked python agents/skills/receipt-layouts/scripts/replay.py capture \
+  --inputs "$inputs" --candidate "$review/fast-food.jpg" \
+  --reference "$review/original.jpg" --seed 22 -- --layout fast-food
+uv run --locked python agents/skills/receipt-layouts/scripts/replay.py verify \
+  --inputs "$inputs" --candidate "$review/fast-food.jpg" --reference "$review/original.jpg"
 ```
 
-Add ranges to `_PRESET_DEFAULTS` and a factory:
+The helper snapshots `src/` (including fonts, catalogues, and art),
+`pyproject.toml`, and `uv.lock`. It records exact file hashes, the Python and
+imaging library versions, the OS and architecture, and the uv version. The
+Git ID is context for the snapshot, which also captures uncommitted code.
+Verification uses the archived source and a fresh locked virtual environment
+in a separate process. It checks decoded pixels and complete receipt JSON.
+If generation uses a public Python entry point or external font, catalog, or
+tabletop, capture a runnable command and the external inputs with their hashes
+in the snapshot and apply the same clean-process comparison. Record any
+additional environment inputs that the command depends on.
 
-```python
-@classmethod
-def pharmacy(cls) -> Self:
-    """Return the pharmacy template only."""
-    return cls(preset=LayoutPreset.PHARMACY)
-```
+## Save only after visual approval
 
-Keep `RANDOM_PRESETS = (LayoutPreset.LEGACY, LayoutPreset.CLASSIC)`. New
-templates must be opt-in so existing seeds do not change.
+Ask the user to approve a *specific* original-and-candidate comparison. Include
+matched detail crops when seeking feedback on a local change. Treat instructions
+to implement the workflow and approval of a particular render as separate steps.
 
-### 4.2 Add a resource pack
+After approval, verify the exact candidate again and save its untouched original,
+render, matching JSON sidecar, `recipe.json`, and `source.tar.gz` together under
+`assets/imitations/<family>/`. Keep the generated filename so the sidecar still
+points to it. Include reference provenance and the approved comparison ID or
+filename. Retain the previous approved set until its replacement has passed
+verification. Include a recipe and source archive whenever sharing the approved
+set so a later renderer revision can evolve independently.
 
-```bash
-mkdir -p src/receiptgen/resources/english/{fonts,products,stores}
-```
+## Fast-food example and transfer trial
 
-- `products/names.txt`: one synthetic product per line.
-- `stores/names.txt`: one synthetic store per line.
-- `fonts/*.ttf`: a redistributable font. Check the license before committing.
-  The English pack uses `cour.ttf`; the barcode helper looks for that filename.
+The fast-food reference is train row 20 (zero-based) of
+`docjay131/receipts-ocr-dataset`, cached at `/tmp/receipts-ocr/all/020.jpg`.
+Recover the row using the [dataset instructions](../../AGENTS.md#access) if
+needed. The seed-22 candidate uses the bundled Share Tech Mono font and
+native tabletop photo, and is reproducible with the command above. The
+pickup number and indented combo modifiers are structural. Use
+`--fast-food-font`, `--background`, `--stickers`, `--edge-print`, and `--items` to
+exercise independent options. For count, use an integer or an inclusive range.
 
-Resource loading is automatic through `Catalog.load(language)` and
-`FontBook.load(language)`. Use `language="english"`, `faker_locale="en_US"`,
-and `direction="ltr"` for US layouts.
-
-### 4.3 Add content rules
-
-`src/receiptgen/content.py` already branches on `preset`:
-
-```python
-thermal = preset is LayoutPreset.THERMAL
-phone = random_us_phone(rng) if thermal else random_telephone(rng)
-date = random_us_date(rng) if thermal else random_date(rng)
-```
-
-For a new family, add only the fields that differ:
-
-- Date/time format.
-- Phone format.
-- Item pricing style (weighed, multi-unit, restaurant modifiers).
-- Payment labels.
-- Tax rate default.
-
-Do not change the RNG call order for existing presets. Add a new branch after
-the existing draws so old seeds keep the same content.
-
-### 4.4 Add renderer branches
-
-`src/receiptgen/renderer.py` dispatches sections. Use one property and small
-branches rather than a second renderer:
-
-```python
-@property
-def _pharmacy(self) -> bool:
-    """Whether the pharmacy template is active."""
-    return self._layout.preset is LayoutPreset.PHARMACY
-```
-
-Then branch in `_draw_store`, `_draw_details`, `_draw_date`, `_draw_items`,
-`_draw_summary`, and any new section. Reuse existing helpers:
-
-- `Canvas.text_at(text, x=..., font_size=...)` for left-aligned rows.
-- `Canvas.text_right(text, font_size=..., pad=...)` for prices.
-- `Canvas.rule(font_size=..., pad=...)` for dashed rules.
-- `Canvas.fit_font_size(text, preferred, max_width=...)` for long headers.
-
-The thermal implementation is the reference:
-
-- `_margin` and `_content_width` keep the print inside the paper.
-- `_draw_thermal_items` puts the multiplier line under the item.
-- `_draw_amount_row` aligns labels and dollar amounts.
-- `_draw_payment` and `_draw_footer` use the new sections.
-
-### 4.5 Wire the CLI
-
-`src/receiptgen/cli.py` maps layout names to configs and chooses language
-defaults:
-
-```python
-layout = {
-    "random": LayoutConfig(),
-    "classic": LayoutConfig.classic(),
-    "legacy": LayoutConfig.legacy(),
-    "thermal": LayoutConfig.thermal(),
-    "pharmacy": LayoutConfig.pharmacy(),
-}[args.layout]
-
-thermal = args.layout == "thermal"
-config = ReceiptConfig(
-    layout=layout,
-    language="english" if thermal else "hebrew",
-    faker_locale="en_US" if thermal else "he_IL",
-    direction="ltr" if thermal else "rtl",
-    ...
-)
-```
-
-If the new family needs different item counts or tax, set them here or in the
-preset factory, not in the renderer.
-
-## 5. Make it look photographed
-
-The photo pass lives in `src/receiptgen/photo.py` and
-`src/receiptgen/backgrounds.py`. It is enabled automatically for the thermal
-preset and disabled for the Israeli presets unless explicitly configured.
-
-Pipeline order:
-
-```
-render -> thermal fade -> colorize -> creases -> specks -> bend
-       -> perspective -> rotate -> background + shadow -> lighting
-       -> grain/blur -> JPEG
-```
-
-Tune `PhotoConfig`:
-
-| Field | Effect | Starting point |
-| --- | --- | --- |
-| `scale` | Render resolution before bending | `1.45` |
-| `margin` | Background around the paper | `0.15` |
-| `bend` | Cylindrical curl and corner lift | `0.65` |
-| `shadow` | Contact + ambient shadow strength | `0.62` |
-| `lighting` | Directional light and vignette | `0.26` |
-| `fade` | Thermal banding and blotches | `0.24` |
-| `grain` | Sensor grain | `1.8` |
-| `blur` | Camera blur | `0.55` |
-| `jpeg_quality` | Final compression | `86` |
-
-Use `background="wood"`, `"fabric"`, `"desk"`, `"tile"`, `"paper"`, or
-`"auto"`.
-
-### Adding a surface
-
-In `backgrounds.py`:
-
-1. Add a member to `BackgroundKind`.
-2. Add it to `_SURFACES` with a sensible frequency.
-3. Implement `_<surface>(size, rng) -> Image.Image`.
-4. Add a `case` in `make_background`.
-
-Keep textures procedural and seeded. Avoid bundling photographs; they bloat the
-package and raise licensing questions.
-
-### Photo-realism rules
-
-- Warm the paper; pure white looks like a scan.
-- Bend the page before compositing; do not rotate a flat rectangle.
-- Use a contact shadow plus a softer cast shadow.
-- Keep a highlight and a vignette; flat light looks synthetic.
-- Add folds and specks, but keep text readable.
-- Skip scanner noise and separate rotation when `photo=True`; the photo pass
-  already includes those artifacts.
-
-## 6. Render and compare
-
-Generate a comparison set:
-
-```bash
-cd receiptgen
-uv run python - <<'PY'
-from pathlib import Path
-
-from receiptgen import LayoutConfig, NoiseConfig, PhotoConfig, ReceiptConfig
-from receiptgen import ReceiptGenerator, RotationConfig
-
-out = Path("/tmp/layout-check")
-out.mkdir(exist_ok=True)
-common = dict(
-    layout=LayoutConfig.thermal(),
-    language="english",
-    faker_locale="en_US",
-    direction="ltr",
-    max_product_name_length=26,
-    min_items=4,
-    max_items=12,
-    vat_rate=0.0825,
-    noise=NoiseConfig(enabled=False),
-    rotation=RotationConfig(enabled=False),
-)
-config = ReceiptConfig(**common, photo=PhotoConfig(background="auto"))
-for seed in range(8):
-    receipt = ReceiptGenerator(config, seed=seed).generate()
-    receipt.image.save(out / f"photo-{seed}.png")
-    print(seed, receipt.image.size, receipt.data.store)
-PY
-```
-
-Inspect at 100% and at thumbnail size. Check:
-
-- Is the header readable and not clipped?
-- Do prices align on the right margin?
-- Does the tax rate match the totals?
-- Is the paper edge believable?
-- Does the background read as a surface, not a texture swatch?
-- Are the shadows and highlights consistent?
-- Does the barcode stay inside the paper?
-
-If a render looks wrong, compare the flat version (`photo=PhotoConfig(enabled=False)`)
-with the photo version. Fix layout bugs in the renderer, not with photo blur.
-
-## 7. Add tests
-
-At minimum:
-
-- Preset geometry and section order.
-- Content fields (date, phone, tax, payment labels).
-- Item count and pricing styles.
-- Totals equal the sum of rows plus tax.
-- Existing random presets still exclude the new one.
-- Photo defaults (on for the new family, off for old ones).
-- Determinism for a fixed seed.
-- Flat margins and barcode placement.
-- CLI flags and JSON sidecar values.
-
-Use the existing modules as templates:
-
-- `tests/test_thermal.py`
-- `tests/test_photo.py`
-- `tests/test_layout.py`
-- `tests/test_cli.py`
-
-## 8. Document
-
-- Add the preset to the README comparison table and CLI reference.
-- Add a representative image and JSON sidecar under `docs/examples/`.
-- Mention the dataset and license in `agents/AGENTS.md` if you used one.
-- Update this skill if the workflow changed.
-
-## Worked example: the thermal preset
-
-What was added:
-
-1. `LayoutPreset.THERMAL`, `THERMAL_SECTIONS`, and `LayoutConfig.thermal()`.
-2. `resources/english/` with `cour.ttf`, US products, and US stores.
-3. US date/phone helpers and thermal item pricing in `content.py`.
-4. Thermal branches in `renderer.py` for centered header, contact block,
-   date/time row, item rows, tax rate, payment, footer, and barcode.
-5. `Canvas.text_at`, `text_right`, `rule`, `fit_font_size(max_width=...)`,
-   `pad_top`, and `pad_bottom`.
-6. `PhotoConfig` and the camera pass in `photo.py`, with procedural surfaces in
-   `backgrounds.py`.
-7. CLI `--layout thermal`, `--photo/--no-photo`, and `--background`.
-8. Tests and `docs/examples/thermal.jpg` + `thermal.json`.
-
-The key constraint: `RANDOM_PRESETS` stayed `(LEGACY, CLASSIC)`, so existing
-seeds and datasets did not change.
-
-## Pitfalls
-
-- **Changing shared RNG draws.** Adding a random call before an existing branch
-  changes every old seed. Add new draws after the old path or guard them.
-- **Using RTL fonts for LTR text.** Use the English pack and `direction="ltr"`.
-- **Copying real merchant data.** Use synthetic catalogues. Do not reproduce
-  logos, loyalty numbers, or real addresses.
-- **Trusting dataset totals.** Gemini labels are noisy. Recompute totals from
-  items in tests.
-- **Stacking noise and photo effects.** The generator already skips scanner
-  noise and rotation for photo scenes.
-- **Over-blurring.** If the text is unreadable at 100%, reduce `blur`, `bend`,
-  or `fade` before adding more effects.
-- **Bundling photos.** Keep backgrounds procedural and seeded.
-
-## Definition of done
-
-- The new preset is opt-in and documented.
-- Existing seeded output is unchanged.
-- Tests cover layout, content, rendering, photo behavior, and CLI.
-- Ruff and pytest pass.
-- A contact sheet of at least 8 seeds has been inspected.
-- `docs/examples/` has a representative image and sidecar.
+For a fresh-agent trial, provide an isolated repository copy, this skill, and
+one new reference. Provide no earlier imitation chats. Ask for a draft
+comparison, its verified replay inputs, and several seeded orders. Record
+where the agent had to guess or find information outside the handoff. Revise
+this skill and rerun affected steps if needed. The visual approval gate
+applies to the trial.

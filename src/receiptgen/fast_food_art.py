@@ -1,0 +1,352 @@
+"""Original graphics for the fast-food paper and its adhesive labels."""
+
+from __future__ import annotations
+
+import random
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+
+from .resources import language_dir
+
+_RED = (184, 31, 39)
+_GOLD = (236, 176, 35)
+FOLD_HEIGHT = 0.433
+_DIGIT_STROKES = (
+    (((3, 1), (7, 1), (9, 4), (9, 23), (7, 26), (3, 26), (1, 23), (1, 4), (3, 1)),),
+    (((2, 4), (4, 4), (6, 1), (6, 26)),),
+    (((1, 7), (1, 4), (3, 1), (7, 1), (9, 4), (9, 9), (8, 12), (1, 23), (1, 26), (9, 26)),),
+    (
+        (
+            (1, 3),
+            (3, 1),
+            (7, 1),
+            (9, 4),
+            (9, 10),
+            (6, 13),
+            (9, 16),
+            (9, 23),
+            (7, 26),
+            (3, 26),
+            (1, 24),
+        ),
+        ((4, 13), (6, 13)),
+    ),
+    (((7, 1), (1, 17), (10, 17)), ((7, 1), (7, 26))),
+    (((9, 1), (2, 1), (1, 12), (6, 12), (9, 15), (9, 23), (7, 26), (3, 26), (1, 24)),),
+    (
+        (
+            (8, 1),
+            (5, 1),
+            (2, 5),
+            (1, 10),
+            (1, 23),
+            (3, 26),
+            (7, 26),
+            (9, 23),
+            (9, 16),
+            (7, 13),
+            (3, 13),
+            (1, 16),
+        ),
+    ),
+    (((1, 1), (9, 1), (9, 4), (5, 14), (4, 19), (4, 26)),),
+    (
+        (
+            (5, 13),
+            (2, 12),
+            (1, 9),
+            (1, 4),
+            (3, 1),
+            (7, 1),
+            (9, 4),
+            (9, 9),
+            (8, 12),
+            (5, 13),
+            (2, 15),
+            (1, 18),
+            (1, 23),
+            (3, 26),
+            (7, 26),
+            (9, 23),
+            (9, 18),
+            (8, 15),
+            (5, 13),
+        ),
+    ),
+    (
+        (
+            (9, 11),
+            (7, 14),
+            (3, 14),
+            (1, 11),
+            (1, 4),
+            (3, 1),
+            (7, 1),
+            (9, 4),
+            (9, 20),
+            (8, 24),
+            (6, 26),
+            (3, 26),
+            (1, 24),
+            (1, 22),
+        ),
+    ),
+)
+
+
+def pickup_number_mask(number: str, height: int) -> Image.Image:
+    """Build a tall, condensed pickup number from a thermal printer dot grid."""
+    grid = Image.new("L", (12 * len(number) - 1, 28))
+    draw = ImageDraw.Draw(grid)
+    for index, digit in enumerate(number):
+        for stroke in _DIGIT_STROKES[int(digit)]:
+            draw.line([(12 * index + x, y) for x, y in stroke], fill=255, width=2)
+    width = round(height * grid.width / grid.height * 0.88)
+    return grid.resize((width, height), Image.Resampling.BILINEAR)
+
+
+def _reverse_print(paper: Image.Image, font_path: Path, rng: random.Random) -> None:
+    """Let soft, laterally reversed back printing show through the paper."""
+    width, height = paper.size
+    mask = Image.new("L", paper.size)
+    draw = ImageDraw.Draw(mask)
+    title = ImageFont.truetype(str(font_path), max(7, round(width * 0.061)))
+    body = ImageFont.truetype(str(font_path), max(6, round(width * 0.028)))
+    blocks = (
+        (0.07, "ORDER AHEAD"),
+        (0.21, "FRESH OFF THE GRILL"),
+        (0.30, "MADE TO ORDER"),
+        (0.42, "QUICK PICKUP"),
+        (0.54, "CHECK THE MENU"),
+        (0.67, "MADE TO ORDER"),
+        (0.79, "FRESH OFF THE GRILL"),
+        (0.89, "ORDER AHEAD"),
+    )
+    for top, headline in blocks:
+        x_range = (0.31, 0.34) if top == 0.30 else (0.09, 0.23)
+        x = round(width * rng.uniform(*x_range))
+        y = round(height * top + width * rng.uniform(-0.04, 0.04))
+        density = rng.randint(24, 36) + (17 if top in (0.30, 0.42) else 0)
+        draw.text(
+            (x, y),
+            headline,
+            font=title,
+            fill=density,
+            stroke_width=1,
+            stroke_fill=density,
+        )
+        draw.text(
+            (x, y + round(width * 0.083)),
+            "ORDER AHEAD FOR PICKUP",
+            font=body,
+            fill=rng.randint(15, 25),
+        )
+        draw.text(
+            (x, y + round(width * 0.13)),
+            "CHECK THE MENU IN STORE",
+            font=body,
+            fill=rng.randint(10, 20),
+        )
+    qr_path = language_dir("english") / "fast_food" / "art" / "back-print-qr.png"
+    with Image.open(qr_path) as qr:
+        side = round(width * 0.24)
+        ink = ImageOps.invert(qr.convert("L")).resize((side, side), Image.Resampling.NEAREST)
+        mask.paste(33, (round(width * 0.055), round(height * 0.29)), ink)
+    mask = ImageOps.mirror(mask).filter(ImageFilter.GaussianBlur(max(0.6, width / 220)))
+    paper.paste((47, 55, 59), (0, 0, width, height), mask)
+
+
+def _folded_corner(paper: Image.Image, rng: random.Random) -> Image.Image:
+    """Shade the lower-right folded corner."""
+    width, height = paper.size
+    x = np.linspace(0, 1, width, dtype=np.float32)
+    thickness = max(1.1, width * 0.0038)
+    pixels = np.asarray(paper, dtype=np.float32)
+    corner = np.arange(height - 1, -1, -1, dtype=np.float32)[:, None] + (1 - x) * width
+    diagonal = corner - width * rng.uniform(0.15, 0.22)
+    edge_shadow = np.exp(-((diagonal / (thickness * 1.8)) ** 2))
+    flap = np.clip(-diagonal / (width * 0.18), 0, 1)
+    pixels *= 1 - (0.074 * edge_shadow + 0.045 * flap)[..., None]
+    return Image.fromarray(np.clip(pixels, 0, 255).astype(np.uint8), "RGB")
+
+
+def _burger_mark(draw: ImageDraw.ImageDraw, x: int, y: int, size: int) -> None:
+    """Draw a fictional burger emblem inside a circular mark."""
+
+    def point(dx: float, dy: float) -> tuple[int, int]:
+        return x + round(dx * size), y + round(dy * size)
+
+    draw.ellipse((point(0, 0), point(1, 1)), fill=_RED)
+    draw.pieslice((point(0.24, 0.23), point(0.76, 0.69)), 180, 360, fill=_GOLD)
+    draw.rounded_rectangle(
+        (point(0.24, 0.49), point(0.76, 0.55)), radius=max(1, size // 36), fill=_GOLD
+    )
+    draw.rounded_rectangle(
+        (point(0.28, 0.59), point(0.72, 0.69)), radius=max(1, size // 25), fill=_GOLD
+    )
+    for dx, dy in ((0.40, 0.38), (0.5, 0.32), (0.60, 0.38)):
+        draw.ellipse((point(dx - 0.018, dy - 0.018), point(dx + 0.018, dy + 0.018)), fill=_RED)
+
+
+def _right_edge(paper: Image.Image, font_path: Path) -> None:
+    """Print repeating yellow turn-over notices along the right-hand edge."""
+    width, height = paper.size
+    font_size = max(7, round(width * 0.034))
+    font = ImageFont.truetype(str(font_path), font_size)
+    message = "PLEASE TURN OVER"
+    advance = round(font.getlength(message)) + 2 * font_size
+    label = Image.new("RGBA", (advance, round(font_size * 1.3)))
+    draw = ImageDraw.Draw(label)
+    draw.text(
+        (font_size * 1.4, label.height // 2),
+        message,
+        font=font,
+        anchor="lm",
+        fill=_GOLD,
+        stroke_width=1,
+        stroke_fill=_GOLD,
+    )
+    draw.polygon(((1, 2), (font_size - 1, label.height // 2), (1, label.height - 3)), fill=_GOLD)
+    label = label.transpose(Image.Transpose.ROTATE_270)
+    x = width - label.width - max(2, width // 55)
+    for top in range(-label.height // 3, height, label.height):
+        paper.paste(label, (x, top), label)
+
+
+def _sticker(
+    paper: Image.Image, *, x: int, y: int, angle: float, noise: np.random.Generator
+) -> None:
+    """Paste a slightly tilted die-cut paper label and its contact shadow."""
+    size = max(20, round(paper.width * 0.18))
+    tag = Image.new("RGBA", (size, round(size * 1.18)))
+    draw = ImageDraw.Draw(tag)
+    draw.rounded_rectangle(
+        (0, 0, tag.width - 1, tag.height - 1),
+        radius=max(2, size // 16),
+        fill=(248, 247, 237),
+        outline=(228, 225, 215),
+    )
+    badge = round(size * 0.77)
+    _burger_mark(draw, (size - badge) // 2, (tag.height - badge) // 2, badge)
+    pixels = np.array(tag, dtype=np.float32)
+    yy, xx = np.ogrid[0 : tag.height, 0:size]
+    corner = np.exp(-(((xx / size - 0.91) / 0.22) ** 2 + ((yy / tag.height - 0.93) / 0.24) ** 2))
+    glare = np.exp(-(((xx / size - 0.34) / 0.36) ** 2 + ((yy / tag.height - 0.35) / 0.22) ** 2))
+    grain = noise.normal(0, 1.8, (tag.height, size))
+    ink = pixels[..., 0] - pixels[..., 1] > 37
+    pixels[..., :3] += (grain + 9 * glare - 13 * corner)[..., None]
+    pixels[..., :3] += (ink * (8 * glare + noise.normal(0, 2.2, ink.shape)))[..., None]
+    tag = Image.fromarray(np.clip(pixels, 0, 255).astype(np.uint8))
+    tag = tag.rotate(angle, resample=Image.Resampling.BICUBIC, expand=True)
+    shadow = Image.new("L", paper.size)
+    alpha = tag.getchannel("A")
+    shadow.paste(alpha, (x + max(1, size // 25), y + max(1, size // 19)))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(max(1, size / 24)))
+    paper.paste((76, 65, 57), (0, 0, *paper.size), shadow.point(lambda value: value * 0.19))
+    contact = Image.new("L", paper.size)
+    contact.paste(alpha, (x + 1, y + 1))
+    contact = contact.filter(ImageFilter.GaussianBlur(0.8))
+    paper.paste((76, 65, 57), (0, 0, *paper.size), contact.point(lambda value: value * 0.16))
+    paper.paste(tag, (x, y), tag)
+
+
+def _asterisks(
+    draw: ImageDraw.ImageDraw,
+    centers: tuple[float, ...],
+    *,
+    y: int,
+    size: float,
+    fill: tuple[int, int, int],
+) -> None:
+    """Draw six-spoke thermal asterisks with a full-height vertical stroke."""
+    for center in centers:
+        x = round(center)
+        for dx, dy in ((0, 0.5), (0.39, 0.24), (0.39, -0.24)):
+            rx, ry = round(size * dx), round(size * dy)
+            draw.line((x - rx, y - ry, x + rx, y + ry), fill=fill, width=max(1, round(size * 0.12)))
+
+
+def decorate_fast_food(
+    image: Image.Image,
+    *,
+    font_path: Path,
+    header: bool,
+    photographed: bool,
+    seed: int,
+    stickers: bool,
+    edge_print: bool,
+) -> Image.Image:
+    """Add back printing, the edge legend, and overlapping order-seal stickers."""
+    rng = random.Random(seed)
+    paper = image.convert("RGB")
+    _reverse_print(paper, font_path, rng)
+    if edge_print:
+        _right_edge(paper, font_path)
+    if photographed:
+        paper = _folded_corner(paper, random.Random(seed + 1))
+    if header:
+        width = paper.width
+        draw = ImageDraw.Draw(paper)
+        note_font = ImageFont.truetype(str(font_path), max(7, round(width * 0.033)))
+        banner_font = ImageFont.truetype(str(font_path), max(8, round(width * 0.056)))
+        left, top = round(width * 0.055), round(width * 0.205)
+        for stroke in (
+            ((0.11, 0.07), (0.13, 0.045), (0.152, 0.023), (0.144, 0.079), (0.127, 0.102)),
+            ((0.153, 0.054), (0.196, 0.045), (0.174, 0.082), (0.193, 0.089), (0.207, 0.107)),
+            ((0.204, 0.027), (0.241, 0.017), (0.228, 0.043), (0.218, 0.083)),
+        ):
+            draw.line(
+                [(round(x * width), round(y * width)) for x, y in stroke],
+                fill=(64, 61, 57),
+                width=max(1, width // 360),
+            )
+        note = "DUPLICATE"
+        note_x, note_y = round(width * 0.178), round(width * 0.136)
+        note_ink = (51, 47, 43)
+        draw.text((note_x, note_y), note, font=note_font, anchor="lm", fill=note_ink)
+        note_end = note_x + note_font.getlength(note) + width * 0.023
+        _asterisks(
+            draw,
+            tuple(width * (0.066 + index * 0.021) for index in range(5))
+            + tuple(note_end + width * 0.021 * index for index in range(5)),
+            y=note_y,
+            size=width * 0.024,
+            fill=note_ink,
+        )
+        draw.rectangle((left, top, round(width * 0.90), round(width * 0.276)), fill=(36, 34, 32))
+        banner_y = round(width * 0.241)
+        banner_ink = (243, 241, 229)
+        draw.text(
+            (round(width * 0.215), banner_y),
+            "COUNTER COPY",
+            font=banner_font,
+            anchor="lm",
+            fill=banner_ink,
+        )
+        _asterisks(
+            draw,
+            tuple(width * center for center in (0.115, 0.158, 0.794, 0.837)),
+            y=banner_y,
+            size=width * 0.046,
+            fill=banner_ink,
+        )
+    if header and stickers:
+        width = paper.width
+        sticker_noise = np.random.default_rng(seed)
+        _sticker(
+            paper,
+            x=round(width * 0.47),
+            y=-round(width * 0.12),
+            angle=rng.uniform(-13, -8),
+            noise=sticker_noise,
+        )
+        _sticker(
+            paper,
+            x=round(width * 0.52),
+            y=round(width * 0.04),
+            angle=rng.uniform(-17, -10),
+            noise=sticker_noise,
+        )
+    return paper

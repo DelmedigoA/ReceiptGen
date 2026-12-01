@@ -12,10 +12,11 @@ from __future__ import annotations
 
 from .backgrounds import BackgroundKind, make_background
 from .catalog import Catalog, FontBook
-from .config import NoiseConfig, PhotoConfig, ReceiptConfig, RotationConfig
+from .config import FastFoodConfig, NoiseConfig, PhotoConfig, ReceiptConfig, RotationConfig
 from .generator import ReceiptGenerator, generate_receipt
 from .layout import (
     CLASSIC_SECTIONS,
+    FAST_FOOD_SECTIONS,
     LEGACY_SECTIONS,
     RANDOM_PRESETS,
     THERMAL_SECTIONS,
@@ -25,7 +26,7 @@ from .layout import (
     LayoutPreset,
     Section,
 )
-from .models import GeneratedReceipt, LineItem, ReceiptData
+from .models import GeneratedReceipt, ItemModifier, LineItem, ReceiptData
 from .noise import apply_noise
 from .photo import apply_photo
 from .rotation import apply_rotation
@@ -34,14 +35,17 @@ __version__ = "2.4.0"
 
 __all__ = [
     "CLASSIC_SECTIONS",
+    "FAST_FOOD_SECTIONS",
     "LEGACY_SECTIONS",
     "RANDOM_PRESETS",
     "THERMAL_SECTIONS",
     "BackgroundKind",
     "Catalog",
+    "FastFoodConfig",
     "FontBook",
     "GeneratedReceipt",
     "IntRange",
+    "ItemModifier",
     "Layout",
     "LayoutConfig",
     "LayoutPreset",

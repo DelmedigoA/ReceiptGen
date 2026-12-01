@@ -1,0 +1,59 @@
+{
+  "seed": 7,
+  "noisy": false,
+  "image": "receipt.png",
+  "layout": {
+    "preset": "classic",
+    "width": 409,
+    "height": 1002,
+    "text_size": 11,
+    "sections": [
+      "store",
+      "details",
+      "domain",
+      "receipt_id",
+      "branch",
+      "checkout",
+      "date",
+      "separator",
+      "items",
+      "summary",
+      "barcode"
+    ]
+  },
+  "store": "ג'אמפ-פוד",
+  "date": "14-9-2023",
+  "receipt_id": "64810",
+  "branch": "71",
+  "checkout": "7",
+  "phone": "03-7135241",
+  "fax": "05-1629072",
+  "address": "נחל סרפד 15, ורד יריחו, 8181812",
+  "email": "ttsrpty@shm.com",
+  "domain": "zvly.biz",
+  "items": [
+    {
+      "code": "7348882401373",
+      "name": "בצל ירוק קטיף",
+      "quantity": 1.43,
+      "unit_price": 1.45,
+      "total": 2.07,
+      "weighed": true,
+      "weighed_price": 0.38
+    },
+    {
+      "code": "7789903285048",
+      "name": "תפוז תבורי.",
+      "quantity": 0.35,
+      "unit_price": 2.99,
+      "total": 1.05,
+      "weighed": true,
+      "weighed_price": 0.54
+    }
+  ],
+  "subtotal": 3.12,
+  "vat_rate": 0.18,
+  "vat": 0.56,
+  "total": 3.68,
+  "barcode": "6142330489676224"
+}

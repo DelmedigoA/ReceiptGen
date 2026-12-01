@@ -11,6 +11,7 @@ requires-python = ">=3.11"
 dependencies = [
     "augraphy @ git+https://github.com/sparkfish/augraphy@ed4dcbdaf7b1da6ef59ac60816f96ea253da4c9b",
     "faker>=25",
+    "jupyter>=1.1.1",
     "numpy>=1.26",
     "pillow>=11",
     "pydantic>=2.7",

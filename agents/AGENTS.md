@@ -22,6 +22,8 @@ Turn a receipt-photo dataset into a new, reproducible ReceiptGen template:
 
 [`docjay131/receipts-ocr-dataset`](https://huggingface.co/datasets/docjay131/receipts-ocr-dataset)
 
+- The fast-food preset references train row 20 (zero-based) for the pickup
+  number, combo rows, yellow edge print, stickers, and reverse-side show-through.
 - 230 English/US receipt photographs, 39.1 MB, MIT license.
 - One `train` split with two columns:
   - `image`: JPEG bytes (the Hugging Face viewer also exposes width/height).
@@ -61,8 +63,10 @@ Turn a receipt-photo dataset into a new, reproducible ReceiptGen template:
 
 ## Access
 
-Do not commit dataset images or the parquet file. Cache them under the session
-temporary directory, for example `/tmp/receipts-ocr/`.
+Cache dataset images and the parquet file under the session temporary directory,
+for example `/tmp/receipts-ocr/`. For a user-approved imitation, retain only
+the exact reference used, with its provenance and the verified replay bundle in
+`assets/imitations/<family>/`. Follow the receipt-layouts skill for approval.
 
 ```bash
 mkdir -p /tmp/receipts-ocr
@@ -213,7 +217,7 @@ section tuple, resources, and tests.
   direction or vice versa.
 - Do not copy merchant logos, trademarks, or real loyalty numbers. Use the
   synthetic catalogues.
-- Keep the dataset out of git. Reference it by URL and cache path.
+- Keep the dataset out of git. Record the URL and row for retained references.
 - The dataset is MIT, but check the license of any external code or assets
   before copying them. Augraphy is pinned to a git commit for a NumPy fix.
 - SynthDoG and `albertobarnabo/synthetic-receipts-ocr` are design references,
@@ -262,5 +266,6 @@ Check that:
 - New preset, sections, resources, renderer, CLI, and tests exist.
 - Existing tests pass without updating expected seeded output.
 - `README.md` documents the preset and links an example image/JSON.
-- `docs/examples/` contains a representative image and sidecar.
+- The original and candidate are shown together for review. After approval,
+  `assets/imitations/<family>/` contains the original, render, and replay bundle.
 - The skill's worked example and checklist remain accurate.

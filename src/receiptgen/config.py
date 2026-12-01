@@ -7,7 +7,7 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .layout import Layout, LayoutConfig
+from .layout import Layout, LayoutConfig, LayoutPreset
 
 
 class NoiseConfig(BaseModel):
@@ -25,6 +25,7 @@ class NoiseConfig(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     enabled: bool = True
+    scope: Literal["receipt", "image"] = "receipt"
     probability: float = Field(default=0.4, ge=0.0, le=1.0)
     letterpress_probability: float = Field(default=0.9, ge=0.0, le=1.0)
     seed: int | None = None
@@ -57,7 +58,7 @@ class PhotoConfig(BaseModel):
     The pass turns a flat rendered receipt into a phone-photo scene: colored
     thermal paper, a bent page, a procedural tabletop, a contact shadow, uneven
     lighting, and JPEG grain. It is opt-in for the Israeli templates and
-    enabled by default for the thermal template.
+    enabled by default for the English templates.
 
     Attributes:
         enabled: Apply the photo pass. Disabled leaves a flat rendered image.
@@ -78,7 +79,7 @@ class PhotoConfig(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     enabled: bool = True
-    background: Literal["auto", "wood", "fabric", "desk", "tile", "paper"] = "auto"
+    background: Literal["auto", "wood", "light-wood", "fabric", "desk", "tile", "paper"] = "auto"
     scale: float = Field(default=1.45, ge=1.0, le=3.0)
     margin: float = Field(default=0.15, ge=0.05, le=0.6)
     bend: float = Field(default=0.65, ge=0.0, le=1.0)
@@ -89,6 +90,16 @@ class PhotoConfig(BaseModel):
     blur: float = Field(default=0.55, ge=0.0, le=3.0)
     jpeg_quality: int = Field(default=86, ge=30, le=100)
     seed: int | None = None
+
+
+class FastFoodConfig(BaseModel):
+    """Independent fast-food appearance controls. Auto choices use the receipt seed."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    font: Literal["share-tech-mono", "courier", "auto"] | None = None
+    stickers: bool | Literal["auto"] = True
+    edge_print: bool | Literal["auto"] = True
 
 
 class ReceiptConfig(BaseModel):
@@ -114,8 +125,8 @@ class ReceiptConfig(BaseModel):
         barcode_width: Rendered barcode width, clamped to the canvas width.
         noise: Scanner-noise settings.
         rotation: 2D and perspective rotation settings.
-        photo: Camera-pass settings. ``None`` enables the photo pass for the
-            thermal template and disables it for the Israeli templates.
+        photo: Camera-pass settings. ``None`` enables it for the English templates.
+        fast_food: Appearance overrides for the fast-food layout.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -135,6 +146,30 @@ class ReceiptConfig(BaseModel):
     noise: NoiseConfig = Field(default_factory=NoiseConfig)
     rotation: RotationConfig = Field(default_factory=RotationConfig)
     photo: PhotoConfig | None = None
+    fast_food: FastFoodConfig = Field(default_factory=FastFoodConfig)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _default_fast_food_content(cls, values: object) -> object:
+        """Default the fast-food preset to US content while honoring overrides."""
+        if not isinstance(values, dict):
+            return values
+        layout = values.get("layout")
+        preset = (
+            layout.get("preset") if isinstance(layout, dict) else getattr(layout, "preset", None)
+        )
+        if preset == LayoutPreset.FAST_FOOD:
+            return {
+                "language": "english",
+                "faker_locale": "en_US",
+                "direction": "ltr",
+                "max_product_name_length": 26,
+                "min_items": 7,
+                "max_items": 10,
+                "vat_rate": 0.0825,
+                **values,
+            }
+        return values
 
     @model_validator(mode="after")
     def _validate_item_range(self) -> Self:
