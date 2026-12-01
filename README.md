@@ -4,6 +4,7 @@ A vision model extracts structured data from a photographed fast-food receipt.
 
 <p align="center">
   <img src="docs/examples/pine-street-burgers.png" width="240" alt="Pine Street Burgers receipt photo">
+  <img src="docs/examples/copper-griddle.png" width="240" alt="Copper Griddle receipt photo">
 </p>
 
 ## Extracted JSON
