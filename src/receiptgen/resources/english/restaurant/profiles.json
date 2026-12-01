@@ -1,0 +1,202 @@
+{
+  "profiles": [
+    {
+      "profile_id": "copper-quince",
+      "store": "Copper Quince",
+      "phone": "213 555 0123",
+      "fax": "213 555 0123",
+      "address": "44 Lantern Way\nAlder Crossing, CA 00000",
+      "email": "hello@copperquince.example",
+      "domain": "copperquince.example",
+      "branch": "1",
+      "checkout": "1",
+      "vat_rate_bp": 775,
+      "default_price_bounds_cents": [
+        650,
+        2650
+      ],
+      "products": [
+        {
+          "name": "Achiote Chicken",
+          "price_cents": 1850,
+          "weighed": false
+        },
+        {
+          "name": "Charred Poblano",
+          "price_cents": 1350,
+          "weighed": false
+        },
+        {
+          "name": "Citrus Snapper",
+          "price_cents": 2450,
+          "weighed": false
+        },
+        {
+          "name": "Corn Soup",
+          "price_cents": 950,
+          "weighed": false
+        },
+        {
+          "name": "Crisp Potato Taco",
+          "price_cents": 1450,
+          "weighed": false
+        },
+        {
+          "name": "Grilled Hanger Steak",
+          "price_cents": 2600,
+          "weighed": false
+        },
+        {
+          "name": "Horchata Flan",
+          "price_cents": 1150,
+          "weighed": false
+        },
+        {
+          "name": "Masa Dumplings",
+          "price_cents": 1550,
+          "weighed": false
+        },
+        {
+          "name": "Mushroom Tostada",
+          "price_cents": 1650,
+          "weighed": false
+        },
+        {
+          "name": "Nopales Salad",
+          "price_cents": 1250,
+          "weighed": false
+        },
+        {
+          "name": "Pickled Carrots",
+          "price_cents": 750,
+          "weighed": false
+        },
+        {
+          "name": "Roasted Squash",
+          "price_cents": 1550,
+          "weighed": false
+        },
+        {
+          "name": "Salsa Trio",
+          "price_cents": 650,
+          "weighed": false
+        },
+        {
+          "name": "Smoked Beans",
+          "price_cents": 1250,
+          "weighed": false
+        },
+        {
+          "name": "Squash Blossom Taco",
+          "price_cents": 1750,
+          "weighed": false
+        },
+        {
+          "name": "Tomatillo Rice",
+          "price_cents": 1050,
+          "weighed": false
+        }
+      ],
+      "combos": []
+    },
+    {
+      "profile_id": "juniper-mesa",
+      "store": "Juniper Mesa",
+      "phone": "213 555 0177",
+      "fax": "213 555 0177",
+      "address": "8 Clover Walk\nWest Finch, CA 00000",
+      "email": "hello@junipermesa.example",
+      "domain": "junipermesa.example",
+      "branch": "1",
+      "checkout": "1",
+      "vat_rate_bp": 775,
+      "default_price_bounds_cents": [
+        650,
+        2650
+      ],
+      "products": [
+        {
+          "name": "Achiote Chicken",
+          "price_cents": 1900,
+          "weighed": false
+        },
+        {
+          "name": "Charred Poblano",
+          "price_cents": 1400,
+          "weighed": false
+        },
+        {
+          "name": "Citrus Snapper",
+          "price_cents": 2500,
+          "weighed": false
+        },
+        {
+          "name": "Corn Soup",
+          "price_cents": 1000,
+          "weighed": false
+        },
+        {
+          "name": "Crisp Potato Taco",
+          "price_cents": 1500,
+          "weighed": false
+        },
+        {
+          "name": "Grilled Hanger Steak",
+          "price_cents": 2650,
+          "weighed": false
+        },
+        {
+          "name": "Horchata Flan",
+          "price_cents": 1200,
+          "weighed": false
+        },
+        {
+          "name": "Masa Dumplings",
+          "price_cents": 1600,
+          "weighed": false
+        },
+        {
+          "name": "Mushroom Tostada",
+          "price_cents": 1700,
+          "weighed": false
+        },
+        {
+          "name": "Nopales Salad",
+          "price_cents": 1300,
+          "weighed": false
+        },
+        {
+          "name": "Pickled Carrots",
+          "price_cents": 800,
+          "weighed": false
+        },
+        {
+          "name": "Roasted Squash",
+          "price_cents": 1600,
+          "weighed": false
+        },
+        {
+          "name": "Salsa Trio",
+          "price_cents": 700,
+          "weighed": false
+        },
+        {
+          "name": "Smoked Beans",
+          "price_cents": 1300,
+          "weighed": false
+        },
+        {
+          "name": "Squash Blossom Taco",
+          "price_cents": 1800,
+          "weighed": false
+        },
+        {
+          "name": "Tomatillo Rice",
+          "price_cents": 1100,
+          "weighed": false
+        }
+      ],
+      "combos": []
+    }
+  ]
+}

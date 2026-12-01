@@ -1,0 +1,402 @@
+{
+  "profiles": [
+    {
+      "profile_id": "harvest-market",
+      "store": "Harvest Market",
+      "phone": "(512) 555-0118",
+      "fax": "(512) 555-0118",
+      "address": "22 Orchard Rd, Cedar Vale, TX 78702",
+      "email": "hello@harvestmarket.example",
+      "domain": "harvestmarket.example",
+      "branch": "1",
+      "checkout": "4",
+      "vat_rate_bp": 825,
+      "default_price_bounds_cents": [
+        79,
+        1299
+      ],
+      "products": [
+        {
+          "name": "Whole Milk",
+          "price_cents": 389,
+          "weighed": false
+        },
+        {
+          "name": "2% Reduced Fat Milk",
+          "price_cents": 419,
+          "weighed": false
+        },
+        {
+          "name": "Large Eggs",
+          "price_cents": 529,
+          "weighed": false
+        },
+        {
+          "name": "Sourdough Bread",
+          "price_cents": 449,
+          "weighed": false
+        },
+        {
+          "name": "Wheat Bread",
+          "price_cents": 429,
+          "weighed": false
+        },
+        {
+          "name": "Bananas",
+          "price_cents": 159,
+          "weighed": true
+        },
+        {
+          "name": "Gala Apples",
+          "price_cents": 249,
+          "weighed": true
+        },
+        {
+          "name": "Fuji Apples",
+          "price_cents": 279,
+          "weighed": true
+        },
+        {
+          "name": "Navel Oranges",
+          "price_cents": 219,
+          "weighed": true
+        },
+        {
+          "name": "Strawberries",
+          "price_cents": 499,
+          "weighed": true
+        },
+        {
+          "name": "Blueberries",
+          "price_cents": 599,
+          "weighed": true
+        },
+        {
+          "name": "Raspberries",
+          "price_cents": 649,
+          "weighed": true
+        },
+        {
+          "name": "Avocados",
+          "price_cents": 229,
+          "weighed": true
+        },
+        {
+          "name": "Roma Tomatoes",
+          "price_cents": 189,
+          "weighed": true
+        },
+        {
+          "name": "Iceberg Lettuce",
+          "price_cents": 199,
+          "weighed": true
+        },
+        {
+          "name": "Baby Spinach",
+          "price_cents": 349,
+          "weighed": true
+        },
+        {
+          "name": "Broccoli Crowns",
+          "price_cents": 289,
+          "weighed": true
+        },
+        {
+          "name": "Carrots",
+          "price_cents": 139,
+          "weighed": true
+        },
+        {
+          "name": "Russet Potatoes",
+          "price_cents": 169,
+          "weighed": true
+        },
+        {
+          "name": "Yellow Onions",
+          "price_cents": 129,
+          "weighed": true
+        },
+        {
+          "name": "Garlic",
+          "price_cents": 99,
+          "weighed": false
+        },
+        {
+          "name": "Cucumbers",
+          "price_cents": 149,
+          "weighed": true
+        },
+        {
+          "name": "Bell Peppers",
+          "price_cents": 229,
+          "weighed": true
+        },
+        {
+          "name": "Chicken Breast",
+          "price_cents": 899,
+          "weighed": false
+        },
+        {
+          "name": "Ground Beef 80/20",
+          "price_cents": 1099,
+          "weighed": false
+        },
+        {
+          "name": "Cheddar Cheese",
+          "price_cents": 679,
+          "weighed": false
+        },
+        {
+          "name": "Greek Yogurt",
+          "price_cents": 549,
+          "weighed": false
+        },
+        {
+          "name": "Orange Juice",
+          "price_cents": 469,
+          "weighed": false
+        },
+        {
+          "name": "Coffee",
+          "price_cents": 799,
+          "weighed": false
+        },
+        {
+          "name": "Pasta",
+          "price_cents": 239,
+          "weighed": false
+        },
+        {
+          "name": "Olive Oil",
+          "price_cents": 1299,
+          "weighed": false
+        },
+        {
+          "name": "Rice",
+          "price_cents": 459,
+          "weighed": false
+        },
+        {
+          "name": "Ice Cream",
+          "price_cents": 699,
+          "weighed": false
+        },
+        {
+          "name": "Sparkling Water",
+          "price_cents": 329,
+          "weighed": false
+        },
+        {
+          "name": "Paper Towels",
+          "price_cents": 899,
+          "weighed": false
+        },
+        {
+          "name": "Toilet Paper",
+          "price_cents": 1099,
+          "weighed": false
+        }
+      ],
+      "combos": []
+    },
+    {
+      "profile_id": "green-basket",
+      "store": "Green Basket",
+      "phone": "(512) 555-0137",
+      "fax": "(512) 555-0137",
+      "address": "9 Willow Ln, Prairie Foods, TX 78704",
+      "email": "hello@greenbasket.example",
+      "domain": "greenbasket.example",
+      "branch": "2",
+      "checkout": "7",
+      "vat_rate_bp": 825,
+      "default_price_bounds_cents": [
+        89,
+        1399
+      ],
+      "products": [
+        {
+          "name": "Whole Milk",
+          "price_cents": 404,
+          "weighed": false
+        },
+        {
+          "name": "2% Reduced Fat Milk",
+          "price_cents": 434,
+          "weighed": false
+        },
+        {
+          "name": "Large Eggs",
+          "price_cents": 544,
+          "weighed": false
+        },
+        {
+          "name": "Sourdough Bread",
+          "price_cents": 464,
+          "weighed": false
+        },
+        {
+          "name": "Wheat Bread",
+          "price_cents": 444,
+          "weighed": false
+        },
+        {
+          "name": "Bananas",
+          "price_cents": 174,
+          "weighed": true
+        },
+        {
+          "name": "Gala Apples",
+          "price_cents": 264,
+          "weighed": true
+        },
+        {
+          "name": "Fuji Apples",
+          "price_cents": 294,
+          "weighed": true
+        },
+        {
+          "name": "Navel Oranges",
+          "price_cents": 234,
+          "weighed": true
+        },
+        {
+          "name": "Strawberries",
+          "price_cents": 514,
+          "weighed": true
+        },
+        {
+          "name": "Blueberries",
+          "price_cents": 614,
+          "weighed": true
+        },
+        {
+          "name": "Raspberries",
+          "price_cents": 664,
+          "weighed": true
+        },
+        {
+          "name": "Avocados",
+          "price_cents": 244,
+          "weighed": true
+        },
+        {
+          "name": "Roma Tomatoes",
+          "price_cents": 204,
+          "weighed": true
+        },
+        {
+          "name": "Iceberg Lettuce",
+          "price_cents": 214,
+          "weighed": true
+        },
+        {
+          "name": "Baby Spinach",
+          "price_cents": 364,
+          "weighed": true
+        },
+        {
+          "name": "Broccoli Crowns",
+          "price_cents": 304,
+          "weighed": true
+        },
+        {
+          "name": "Carrots",
+          "price_cents": 154,
+          "weighed": true
+        },
+        {
+          "name": "Russet Potatoes",
+          "price_cents": 184,
+          "weighed": true
+        },
+        {
+          "name": "Yellow Onions",
+          "price_cents": 144,
+          "weighed": true
+        },
+        {
+          "name": "Garlic",
+          "price_cents": 114,
+          "weighed": false
+        },
+        {
+          "name": "Cucumbers",
+          "price_cents": 164,
+          "weighed": true
+        },
+        {
+          "name": "Bell Peppers",
+          "price_cents": 244,
+          "weighed": true
+        },
+        {
+          "name": "Chicken Breast",
+          "price_cents": 914,
+          "weighed": false
+        },
+        {
+          "name": "Ground Beef 80/20",
+          "price_cents": 1114,
+          "weighed": false
+        },
+        {
+          "name": "Cheddar Cheese",
+          "price_cents": 694,
+          "weighed": false
+        },
+        {
+          "name": "Greek Yogurt",
+          "price_cents": 564,
+          "weighed": false
+        },
+        {
+          "name": "Orange Juice",
+          "price_cents": 484,
+          "weighed": false
+        },
+        {
+          "name": "Coffee",
+          "price_cents": 814,
+          "weighed": false
+        },
+        {
+          "name": "Pasta",
+          "price_cents": 254,
+          "weighed": false
+        },
+        {
+          "name": "Olive Oil",
+          "price_cents": 1314,
+          "weighed": false
+        },
+        {
+          "name": "Rice",
+          "price_cents": 474,
+          "weighed": false
+        },
+        {
+          "name": "Ice Cream",
+          "price_cents": 714,
+          "weighed": false
+        },
+        {
+          "name": "Sparkling Water",
+          "price_cents": 344,
+          "weighed": false
+        },
+        {
+          "name": "Paper Towels",
+          "price_cents": 914,
+          "weighed": false
+        },
+        {
+          "name": "Toilet Paper",
+          "price_cents": 1114,
+          "weighed": false
+        }
+      ],
+      "combos": []
+    }
+  ]
+}

@@ -36,8 +36,23 @@ def build_receipt_data(
     catalog: Catalog,
     rng: random.Random,
     preset: LayoutPreset,
+    *,
+    seed: int | None = None,
 ) -> ReceiptData:
-    """Generate every value needed to draw one receipt."""
+    """Generate every value needed to draw one receipt.
+
+    The ``seed`` keyword is only used by the opt-in semantic path; the legacy
+    path never reads it, so default seeds keep their exact random draw order.
+    """
+    if config.semantic is not None and config.semantic.enabled:
+        from .semantics import build_semantic_data
+
+        return build_semantic_data(
+            config,
+            catalog,
+            seed if seed is not None else rng.getrandbits(32),
+            preset,
+        )
     if preset is LayoutPreset.RESTAURANT:
         return _restaurant_data(config, catalog, rng)
 

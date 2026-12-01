@@ -146,6 +146,7 @@ class ReceiptGenerator:
             layout=layout,
             font_path=font_path,
             barcode_font_path=self._fonts.barcode_font,
+            seed=seed,
         )
         data = receipt.render()
 

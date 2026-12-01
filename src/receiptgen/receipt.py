@@ -27,6 +27,7 @@ class Receipt:
     _canvas: Canvas
     _barcode_font_path: Path
     _data: ReceiptData | None
+    _seed: int | None
 
     def __init__(
         self,
@@ -37,11 +38,13 @@ class Receipt:
         layout: Layout,
         font_path: Path,
         barcode_font_path: Path | None = None,
+        seed: int | None = None,
     ) -> None:
         """Create a canvas sized by ``layout`` and store generation inputs."""
         self._config = config
         self._catalog = catalog
         self._rng = rng
+        self._seed = seed
         self._layout = layout
         self._barcode_font_path = barcode_font_path or font_path
         self._canvas = Canvas(
@@ -71,6 +74,7 @@ class Receipt:
             self._catalog,
             self._rng,
             self._layout.preset,
+            seed=self._seed,
         )
         if self._layout.preset is LayoutPreset.RESTAURANT:
             RestaurantRenderer(data, self._layout, self._canvas).render()
