@@ -192,6 +192,26 @@ print(receipt.photo, receipt.image.mode, receipt.data.total)
 The camera pass is enabled automatically for `LayoutConfig.thermal()` when
 `photo` is omitted. Pass `PhotoConfig(enabled=False)` for a flat receipt.
 
+## Extract data with Pydantic AI
+
+Generated receipts are designed to be used as OCR and vision-model inputs. A
+complete walkthrough is in
+[`docs/pydantic-ai-extraction.md`](docs/pydantic-ai-extraction.md): it sends
+[`daily-basket.png`](docs/examples/daily-basket.png) to a Pydantic AI agent and
+returns typed JSON with the merchant, line items, tax, and totals.
+
+```bash
+uv run --with pydantic-ai --with python-dotenv \
+  python examples/pydantic_ai_extract.py docs/examples/daily-basket.png
+```
+
+The runnable script is
+[`examples/pydantic_ai_extract.py`](examples/pydantic_ai_extract.py); the
+recorded result is
+[`daily-basket.json`](docs/examples/daily-basket.json). It is a useful smoke
+test because the extracted rows, tax, and total can be checked against each
+other.
+
 ## Layouts
 
 ```python
