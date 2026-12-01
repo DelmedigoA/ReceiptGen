@@ -33,7 +33,20 @@ _FAST_FOOD_PHOTO = PhotoConfig(
     blur=0.38,
     jpeg_quality=90,
 )
-_FAST_FOOD_FONT = "fast_food/fonts/ShareTechMono-Regular.ttf"
+_RESTAURANT_PHOTO = PhotoConfig(
+    background="wood",
+    scale=1.42,
+    margin=0.105,
+    bend=0.18,
+    shadow=0.45,
+    lighting=0.10,
+    fade=0.24,
+    grain=1.1,
+    blur=0.36,
+    jpeg_quality=88,
+)
+_SHARE_TECH_MONO = "fast_food/fonts/ShareTechMono-Regular.ttf"
+_TILL_CHECK_MONO = "restaurant/fonts/TillCheckMono-Regular.ttf"
 
 
 def _fast_food_toggle(value: bool | str, seed: int, feature: str) -> bool:
@@ -76,8 +89,12 @@ class ReceiptGenerator:
             catalog_language = "english/fast_food"
             if fonts is None:
                 fonts = FontBook(
-                    paths=(language_dir("english") / _FAST_FOOD_FONT,),
+                    paths=(language_dir("english") / _SHARE_TECH_MONO,),
                 )
+        if self.config.layout.preset is LayoutPreset.RESTAURANT and catalog_language == "english":
+            catalog_language = "english/restaurant"
+            if fonts is None:
+                fonts = FontBook(paths=(language_dir("english") / _TILL_CHECK_MONO,))
         self._catalog = catalog or Catalog.load(
             catalog_language,
             max_product_name_length=self.config.max_product_name_length,
@@ -115,13 +132,14 @@ class ReceiptGenerator:
         layout = layout or self.config.sample_layout(rng)
         font_path = self._fonts.choose(rng)
         fast_food = layout.preset is LayoutPreset.FAST_FOOD
+        restaurant = layout.preset is LayoutPreset.RESTAURANT
         style = self.config.fast_food
         if fast_food and style.font is not None:
             font = style.font
             if font == "auto":
                 font = random.Random(f"{seed}:font").choice(("share-tech-mono", "courier"))
             font_path = language_dir("english") / (
-                _FAST_FOOD_FONT if font == "share-tech-mono" else "fonts/cour.ttf"
+                _SHARE_TECH_MONO if font == "share-tech-mono" else "fonts/cour.ttf"
             )
         receipt = Receipt(
             self.config,
@@ -146,6 +164,10 @@ class ReceiptGenerator:
                 stickers=_fast_food_toggle(style.stickers, seed, "stickers"),
                 edge_print=_fast_food_toggle(style.edge_print, seed, "edge-print"),
             )
+        elif restaurant:
+            decorate = None
+            overrides = photo_config.model_dump(exclude_unset=True) if photo_config else {}
+            photo_config = _RESTAURANT_PHOTO.model_copy(update=overrides)
         else:
             decorate = None
             if photo_config is None:
@@ -184,6 +206,10 @@ class ReceiptGenerator:
                     paper_noise=partial(apply_noise, config=noise, seed=noise_seed)
                     if noisy and noise.scope == "receipt"
                     else None,
+                )
+            elif restaurant:
+                image = _apply_photo(
+                    image, photo_config, seed=photo_seed, frame_aspect=0.75, restaurant_frame=True
                 )
             else:
                 image = apply_photo(image, photo_config, seed=photo_seed)

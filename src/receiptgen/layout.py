@@ -34,6 +34,7 @@ class Section(StrEnum):
     FOOTER = "footer"
     BARCODE = "barcode"
     ORDER_NUMBER = "order_number"
+    GRATUITY = "gratuity"
 
 
 class LayoutPreset(StrEnum):
@@ -43,6 +44,7 @@ class LayoutPreset(StrEnum):
     CLASSIC = "classic"
     THERMAL = "thermal"
     FAST_FOOD = "fast-food"
+    RESTAURANT = "restaurant"
 
 
 #: Section order used by the original notebook and published dataset.
@@ -101,6 +103,18 @@ FAST_FOOD_SECTIONS: Final[tuple[Section, ...]] = (
     Section.FOOTER,
     Section.SEPARATOR,
     Section.RECEIPT_ID,
+)
+
+#: Section order used by the unpaid table-service restaurant check.
+RESTAURANT_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.RECEIPT_ID,
+    Section.SEPARATOR,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.GRATUITY,
 )
 
 #: Presets that the default random sampler may choose. English presets are opt-in.
@@ -175,6 +189,12 @@ _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
         height=IntRange(minimum=750, maximum=1100),
         text_size_divisor=IntRange(minimum=28, maximum=32),
         sections=THERMAL_SECTIONS,
+    ),
+    LayoutPreset.RESTAURANT: _PresetDefaults(
+        width=IntRange(minimum=370, maximum=400),
+        height=IntRange.exact(750),
+        text_size_divisor=IntRange.exact(20),
+        sections=RESTAURANT_SECTIONS,
     ),
     LayoutPreset.FAST_FOOD: _PresetDefaults(
         width=IntRange(minimum=340, maximum=390),
@@ -255,6 +275,11 @@ class LayoutConfig(BaseModel):
     def fast_food(cls) -> Self:
         """Return the English/US fast-food order receipt template."""
         return cls(preset=LayoutPreset.FAST_FOOD)
+
+    @classmethod
+    def restaurant(cls) -> Self:
+        """Return the English/US table-service restaurant check."""
+        return cls(preset=LayoutPreset.RESTAURANT)
 
     def sample(
         self,

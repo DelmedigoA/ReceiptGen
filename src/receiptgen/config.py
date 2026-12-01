@@ -150,8 +150,8 @@ class ReceiptConfig(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def _default_fast_food_content(cls, values: object) -> object:
-        """Default the fast-food preset to US content while honoring overrides."""
+    def _default_us_check_content(cls, values: object) -> object:
+        """Default opt-in restaurant presets to US content while honoring overrides."""
         if not isinstance(values, dict):
             return values
         layout = values.get("layout")
@@ -167,6 +167,18 @@ class ReceiptConfig(BaseModel):
                 "min_items": 7,
                 "max_items": 10,
                 "vat_rate": 0.0825,
+                **values,
+            }
+
+        if preset == LayoutPreset.RESTAURANT:
+            return {
+                "language": "english",
+                "faker_locale": "en_US",
+                "direction": "ltr",
+                "max_product_name_length": 28,
+                "min_items": 2,
+                "max_items": 6,
+                "vat_rate": 0.0775,
                 **values,
             }
         return values

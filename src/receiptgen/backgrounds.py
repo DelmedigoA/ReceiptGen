@@ -93,13 +93,15 @@ def _fractal(
     return total / maximum if maximum > 1e-6 else total
 
 
-def _wood(size: tuple[int, int], rng: random.Random) -> Image.Image:
+def _wood(size: tuple[int, int], rng: random.Random, *, dark_grain: bool = False) -> Image.Image:
     """Render a varnished wooden tabletop with grain, knots, and planks."""
     width, height = size
     noise = np.random.default_rng(rng.getrandbits(32))
     yy, xx = np.mgrid[0:height, 0:width].astype(np.float32)
 
     angle = rng.uniform(0.0, math.pi)
+    if dark_grain:
+        angle = 0.38 + angle * 0.09
     cos_a, sin_a = math.cos(angle), math.sin(angle)
     across = -xx * sin_a + yy * cos_a
     span = max(width, height)
@@ -145,6 +147,14 @@ def _wood(size: tuple[int, int], rng: random.Random) -> Image.Image:
             highlight = np.exp(-((across - position - 4.0) ** 2) / 8.0)
             color *= 1.0 - 0.40 * seam[..., None]
             color += 7.0 * highlight[..., None]
+
+    if dark_grain:
+        plank_position = across / span * 3 + 0.18 * warp
+        plank_edge = np.abs(plank_position - np.round(plank_position))
+        seam = np.exp(-((plank_edge / 0.039) ** 2))
+        variation = smooth_noise(height, width, max(7, span // 51), noise)
+        color *= (0.89 + 0.09 * variation - 0.41 * seam)[..., None]
+        color *= (0.86 + 0.15 * np.sin(math.tau * (phase * 2.5 + warp)))[..., None]
 
     color += noise.normal(0.0, 3.5, (height, width, 1))
     image = Image.fromarray(np.clip(color, 0, 255).astype(np.uint8), "RGB")
@@ -464,6 +474,8 @@ def make_background(
     kind: BackgroundKind | str,
     size: tuple[int, int],
     rng: random.Random,
+    *,
+    dark_wood_grain: bool = False,
 ) -> Image.Image:
     """Generate a seeded tabletop texture of ``size``.
 
@@ -471,6 +483,7 @@ def make_background(
         kind: Surface name, or ``"auto"`` to sample one.
         size: Output ``(width, height)`` in pixels.
         rng: Seeded generator controlling the texture.
+        dark_wood_grain: Use dark, diagonal plank seams on wooden tabletops.
 
     Returns:
         An RGB image of exactly ``size``.
@@ -485,7 +498,7 @@ def make_background(
 
     match chosen:
         case BackgroundKind.WOOD:
-            image = _wood(size, rng)
+            image = _wood(size, rng, dark_grain=dark_wood_grain)
         case BackgroundKind.LIGHT_WOOD:
             return load_tabletop().resize(size, Image.Resampling.LANCZOS)
         case BackgroundKind.FABRIC:

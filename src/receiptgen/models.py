@@ -58,6 +58,26 @@ class LineItem(BaseModel):
         return data
 
 
+class GratuitySuggestion(BaseModel):
+    """One optional restaurant tip in percent, with the resulting total."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    rate: int = Field(gt=0)
+    tip: float = Field(ge=0)
+    total: float = Field(ge=0)
+
+
+class RestaurantCheck(BaseModel):
+    """Dining-room fields printed on an unpaid table-service check."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    server: str
+    table: str
+    suggested_gratuity: tuple[GratuitySuggestion, ...]
+
+
 class ReceiptData(BaseModel):
     """All values used to compose one receipt and its metadata.
 
@@ -81,6 +101,7 @@ class ReceiptData(BaseModel):
         time: Printed time of day, in the format used by the preset.
         payment_method: Tender printed on the receipt, such as ``VISA``.
         order_number: Customer-facing pickup number on fast-food receipts.
+        restaurant: Table-service details for restaurant checks.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -104,13 +125,16 @@ class ReceiptData(BaseModel):
     time: str | None = None
     payment_method: str | None = None
     order_number: str | None = None
+    restaurant: RestaurantCheck | None = None
 
     @model_serializer(mode="wrap")
     def _serialize(self, handler: SerializerFunctionWrapHandler):  # noqa: ANN202
-        """Omit pickup numbers from layouts that produce no pickup number."""
+        """Omit preset-specific fields from layouts that never use them."""
         data = handler(self)
         if self.order_number is None:
             data.pop("order_number", None)
+        if self.restaurant is None:
+            data.pop("restaurant", None)
         return data
 
     def as_dict(self) -> dict[str, object]:

@@ -351,6 +351,7 @@ def _composite(
     config: PhotoConfig,
     *,
     frame_aspect: float | None = None,
+    dark_wood_grain: bool = False,
 ) -> Image.Image:
     """Place the receipt on a tabletop with contact and ambient shadows."""
     width, height = paper.size
@@ -368,7 +369,9 @@ def _composite(
         paper = paper.resize((width, height), Image.Resampling.LANCZOS)
         background_width, background_height = background.size
     else:
-        background = make_background(kind, (background_width, background_height), rng)
+        background = make_background(
+            kind, (background_width, background_height), rng, dark_wood_grain=dark_wood_grain
+        )
 
     jitter_x = max(1, int(width * 0.012))
     jitter_y = max(1, int(height * 0.012))
@@ -518,6 +521,7 @@ def _apply_photo(
     decorate: Callable[[Image.Image], Image.Image] | None = None,
     paper_noise: Callable[[Image.Image], Image.Image] | None = None,
     frame_aspect: float | None = None,
+    restaurant_frame: bool = False,
 ) -> Image.Image:
     """Apply camera effects, optionally placing artwork on the paper before warping."""
     if not config.enabled or image.width < 2 or image.height < 2:
@@ -543,7 +547,7 @@ def _apply_photo(
         paper = decorate(paper)
     if paper_noise is not None:
         paper = paper_noise(paper)
-    bent = _bend(paper, rng, config, middle_fold=tight_portrait)
+    bent = _bend(paper, rng, config, middle_fold=tight_portrait and not restaurant_frame)
     bent = _perspective_paper(bent, rng, config, tapered=tight_portrait)
     bent = _rotate_paper(bent, rng, upright=tight_portrait)
     if tight_portrait:
@@ -555,6 +559,8 @@ def _apply_photo(
         bent = _finish(lit_paper, rng, config)
         bent.putalpha(alpha)
         return _composite(bent, rng, config, frame_aspect=frame_aspect)
-    scene = _composite(bent, rng, config, frame_aspect=frame_aspect)
+    scene = _composite(
+        bent, rng, config, frame_aspect=frame_aspect, dark_wood_grain=restaurant_frame
+    )
     lit = _light(scene, rng, config, neutral=tight_portrait)
     return _finish(lit, rng, config)

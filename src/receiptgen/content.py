@@ -8,6 +8,7 @@ items that are printed.
 from __future__ import annotations
 
 import random
+from decimal import ROUND_HALF_UP, Decimal
 
 from faker import Faker
 
@@ -27,7 +28,7 @@ from .identifiers import (
     random_us_phone,
 )
 from .layout import LayoutPreset
-from .models import ItemModifier, LineItem, ReceiptData
+from .models import GratuitySuggestion, ItemModifier, LineItem, ReceiptData, RestaurantCheck
 
 
 def build_receipt_data(
@@ -37,6 +38,9 @@ def build_receipt_data(
     preset: LayoutPreset,
 ) -> ReceiptData:
     """Generate every value needed to draw one receipt."""
+    if preset is LayoutPreset.RESTAURANT:
+        return _restaurant_data(config, catalog, rng)
+
     fake = Faker(config.faker_locale)
     fake.seed_instance(rng.getrandbits(32))
 
@@ -96,6 +100,66 @@ def build_receipt_data(
         time=time,
         payment_method=payment_method,
         order_number=order_number,
+    )
+
+
+def _restaurant_data(config: ReceiptConfig, catalog: Catalog, rng: random.Random) -> ReceiptData:
+    """Build an unpaid restaurant check using a fictional business identity."""
+    store = catalog.random_store(rng)
+    city = rng.choice(("Alder Crossing", "Cedar Vale", "West Finch"))
+    street = rng.choice(("Lantern Way", "Clover Walk", "Fable Lane"))
+    address = f"{rng.randint(20, 980)} {street}\n{city}, CA 00000"
+    phone = f"213 555 {rng.randint(100, 199):04d}"
+    domain = "www." + "".join(char.lower() for char in store if char.isascii() and char.isalnum())
+    domain = domain + ".example" if domain != "www." else "www.dining.example"
+    month, day, year = map(int, random_us_date(rng).split("/"))
+    hour, minute = map(int, random_time(rng).split(":"))
+    table = rng.choice(("", "", "Bar ", "Patio "))
+    item_count = rng.randint(config.min_items, config.max_items)
+    items = tuple(
+        LineItem(
+            code=random_product_code(rng),
+            name=name,
+            quantity=1,
+            unit_price=cents / 100,
+            total=cents / 100,
+            weighed=False,
+        )
+        for name in catalog.sample_products(rng, item_count)
+        for cents in (rng.randrange(650, 2651, 50),)
+    )
+    subtotal = sum(Decimal(str(item.total)) for item in items)
+    tax = (subtotal * Decimal(str(config.vat_rate))).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+    total = subtotal + tax
+    suggestions = []
+    for rate in (18, 20, 22):
+        tip = (subtotal * rate / 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        suggestions.append(GratuitySuggestion(rate=rate, tip=float(tip), total=float(total + tip)))
+    return ReceiptData(
+        store=store,
+        date=f"{month}/{day}/{year % 100:02d}",
+        time=f"{hour % 12 or 12}:{minute:02d} {'AM' if hour < 12 else 'PM'}",
+        address=address,
+        phone=phone,
+        fax=phone,
+        domain=domain,
+        email=f"hello@{domain.removeprefix('www.')}",
+        receipt_id=str(rng.randint(100_000, 999_999)),
+        branch="1",
+        checkout="1",
+        items=items,
+        subtotal=float(subtotal),
+        vat_rate=config.vat_rate,
+        vat=float(tax),
+        total=float(total),
+        barcode=random_barcode(rng),
+        restaurant=RestaurantCheck(
+            server=rng.choice(("Ellis M", "Iris K", "Jules T", "Mara V", "Rowan P")),
+            table=f"{table}{rng.randint(1, 24)}",
+            suggested_gratuity=tuple(suggestions),
+        ),
     )
 
 

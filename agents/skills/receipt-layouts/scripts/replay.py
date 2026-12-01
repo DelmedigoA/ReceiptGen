@@ -30,6 +30,8 @@ _SOURCE = (".python-version", "README.md", "pyproject.toml", "uv.lock", "src")
 
 def _sha256(path: Path) -> str:
     """Hash the exact bytes of a file."""
+    with path.open("rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
 
 
 def _result(path: Path) -> dict[str, object]:
@@ -105,12 +107,14 @@ def _verify(args: argparse.Namespace) -> None:
     """Recreate the locked environment and verify the public CLI output."""
     archive_path = args.inputs / "source.tar.gz"
     recipe = json.loads((args.inputs / "recipe.json").read_text(encoding="utf-8"))
-    if recipe["version"] != 1 or _sha256(archive_path) != recipe["source_sha256"]:
+    expected_source = recipe["source_sha256"]
+    if recipe["version"] != 1 or not expected_source or _sha256(archive_path) != expected_source:
         raise ValueError("unsupported recipe or source archive hash mismatch")
     uv_version = subprocess.check_output(["uv", "--version"], text=True).strip()
     if uv_version.split()[:2] != recipe["uv"].split()[:2]:
         raise ValueError(f"expected {recipe['uv']}, got {uv_version}")
-    if args.reference and _sha256(args.reference) != recipe["reference_sha256"]:
+    expected_reference = recipe["reference_sha256"]
+    if args.reference and (not expected_reference or _sha256(args.reference) != expected_reference):
         raise ValueError("reference file hash mismatch")
     if args.candidate and _result(args.candidate) != recipe["result"]:
         raise ValueError("candidate pixels or receipt data differ from the recipe")
@@ -120,11 +124,18 @@ def _verify(args: argparse.Namespace) -> None:
         with tarfile.open(archive_path) as archive:
             archive.extractall(source, filter="data")
         for name, expected in recipe["files"].items():
-            if _sha256(source / name) != expected:
+            if not expected or _sha256(source / name) != expected:
                 raise ValueError(f"source file hash mismatch: {name}")
         environment = recipe["environment"]
         python_version = environment["python"]
-        output = directory / recipe["filename"]
+        filename = Path(recipe["filename"])
+        if filename.name != str(filename) or filename.suffix.lower() not in {
+            ".png",
+            ".jpg",
+            ".jpeg",
+        }:
+            raise ValueError("invalid candidate filename in recipe")
+        output = directory / filename
         uv_run = ["uv", "run", "--project", str(source), "--locked", "--python", python_version]
         env = {**os.environ, "UV_PROJECT_ENVIRONMENT": str(directory / "venv")}
         env.pop("VIRTUAL_ENV", None)

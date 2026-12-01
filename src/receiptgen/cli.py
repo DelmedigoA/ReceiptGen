@@ -93,9 +93,9 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--layout",
-        choices=("random", "classic", "legacy", "thermal", "fast-food"),
+        choices=("random", "classic", "legacy", "thermal", "fast-food", "restaurant"),
         default="random",
-        help=("receipt layout (thermal and fast-food use English/US content; default: random)"),
+        help=("receipt layout (thermal, fast-food, and restaurant use English/US content)"),
     )
     parser.add_argument(
         "--shuffle-sections",
@@ -131,9 +131,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--photo",
         action=argparse.BooleanOptionalAction,
         default=None,
-        help=(
-            "apply the photo-realistic camera pass; defaults to enabled for thermal and fast-food"
-        ),
+        help=("apply the photo-realistic camera pass; defaults to enabled for English layouts"),
     )
     parser.add_argument(
         "--background",
@@ -269,6 +267,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "legacy": LayoutConfig.legacy(),
             "thermal": LayoutConfig.thermal(),
             "fast-food": LayoutConfig.fast_food(),
+            "restaurant": LayoutConfig.restaurant(),
         }[args.layout]
         if args.shuffle_sections:
             layout = layout.model_copy(
@@ -295,7 +294,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         photo = None
         background = args.background
-        if background == "auto" and args.layout != "fast-food":
+        if background == "auto" and args.layout not in ("fast-food", "restaurant"):
             background = None
         if args.photo is not None or background is not None:
             photo_settings = {"enabled": True if args.photo is None else args.photo}

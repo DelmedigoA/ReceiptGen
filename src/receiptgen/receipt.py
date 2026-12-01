@@ -7,13 +7,14 @@ from pathlib import Path
 
 from PIL import Image
 
-from .canvas import Canvas
+from .canvas import BLACK, Canvas
 from .catalog import Catalog
 from .config import ReceiptConfig
 from .content import build_receipt_data
 from .layout import Layout, LayoutPreset
 from .models import ReceiptData
 from .renderer import ReceiptRenderer
+from .restaurant import RestaurantRenderer
 
 
 class Receipt:
@@ -48,7 +49,10 @@ class Receipt:
             height=layout.height,
             font_path=font_path,
             direction=config.direction,
-            horizontal_scale=0.75 if layout.preset is LayoutPreset.FAST_FOOD else 1.0,
+            ink=55 if layout.preset is LayoutPreset.RESTAURANT else BLACK,
+            horizontal_scale={LayoutPreset.FAST_FOOD: 0.75, LayoutPreset.RESTAURANT: 0.64}.get(
+                layout.preset, 1.0
+            ),
         )
         self._data: ReceiptData | None = None
 
@@ -68,14 +72,16 @@ class Receipt:
             self._rng,
             self._layout.preset,
         )
-        renderer = ReceiptRenderer(
-            data,
-            self._layout,
-            self._config,
-            self._rng,
-            self._canvas,
-            barcode_font_path=self._barcode_font_path,
-        )
-        renderer.render()
+        if self._layout.preset is LayoutPreset.RESTAURANT:
+            RestaurantRenderer(data, self._layout, self._canvas).render()
+        else:
+            ReceiptRenderer(
+                data,
+                self._layout,
+                self._config,
+                self._rng,
+                self._canvas,
+                barcode_font_path=self._barcode_font_path,
+            ).render()
         self._data = data
         return data

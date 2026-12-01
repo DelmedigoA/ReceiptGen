@@ -104,8 +104,9 @@ dataset[0]["image"].show()
 
 ### 1. Build a contact sheet
 
-Never design from one receipt. Sample at least 12 images across the dataset and
-label each tile with its row index and merchant.
+When discovering a family, sample at least 12 images across the dataset and
+label each tile with its row index and merchant. A requested imitation or
+transfer trial can use the single supplied image as its target.
 
 ```bash
 cd receiptgen

@@ -9,12 +9,14 @@ Read the repository's [agent instructions](../../../AGENTS.md) and the
 [layout implementation map](../../AGENTS.md). If given a specific reference,
 begin with that image. When discovering a family in a dataset, inspect a
 contact sheet for recurring patterns. Keep the exact supplied image bytes and
-record its origin, dataset row or path, and permission to retain it.
+record its origin, dataset row or path, and permission to retain it. Include
+the dataset revision or immutable URL when available.
 
 ## Measure and render
 
 1. Inspect the picture at thumbnail size and 100%. Record the paper corners
-   and local paper widths where perspective changes scale. Measure margins,
+   and local paper widths at named landmarks where perspective changes scale.
+   Mark edges that leave the camera frame as cropped. Measure margins,
    section starts and gaps, line pitch, glyph size and weight, column
    alignment and indents in units of paper width. Note which details are
    printed and which come from the paper, camera, or lighting. Use the image
@@ -36,6 +38,10 @@ record its origin, dataset row or path, and permission to retain it.
    and give both crops the same paper width and magnification. Use padding to
    align panels and label each. Preserve the source images separately from
    the composite. If perspectives differ, report what height you measured.
+   For typography, use an additional crop of the same kinds of glyphs.
+   Compare cap height, character pitch, stroke weight, and numeral shapes.
+   If evaluating a new typeface, keep the seed, content, and camera settings
+   fixed and record the font file and its redistribution license.
 5. Generate fresh unseeded orders and a contact sheet across at least eight
    seeds. Check required sections, realistic variation, totals, and margins.
    At one fixed seed, change just one feature at a time. Compare the full
@@ -70,11 +76,17 @@ The helper snapshots `src/` (including fonts, catalogues, and art),
 imaging library versions, the OS and architecture, and the uv version. The
 Git ID is context for the snapshot, which also captures uncommitted code.
 Verification uses the archived source and a fresh locked virtual environment
-in a separate process. It checks decoded pixels and complete receipt JSON.
+in a separate process. Use the uv version and platform recorded in the recipe.
+It checks decoded pixels and complete receipt JSON. Confirm the archive,
+reference, lockfile, and each asset have SHA-256 digests. When changing the
+helper, verify that a one-byte change to a copy of the archive fails before
+the renderer runs.
 If generation uses a public Python entry point or external font, catalog, or
 tabletop, capture a runnable command and the external inputs with their hashes
 in the snapshot and apply the same clean-process comparison. Record any
-additional environment inputs that the command depends on.
+additional environment inputs that the command depends on. For preset photo
+settings, capture explicit overrides as supplied. Populating every field of
+`PhotoConfig` can replace the preset's own defaults.
 
 ## Save only after visual approval
 
@@ -107,3 +119,6 @@ comparison, its verified replay inputs, and several seeded orders. Record
 where the agent had to guess or find information outside the handoff. Revise
 this skill and rerun affected steps if needed. The visual approval gate
 applies to the trial.
+
+See the [independent restaurant trial](references/transfer-trial.md) for the
+changes made after the first handoff.
