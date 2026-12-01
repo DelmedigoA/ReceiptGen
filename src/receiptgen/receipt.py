@@ -7,6 +7,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from .canteen import CanteenRenderer
 from .canvas import BLACK, Canvas
 from .catalog import Catalog
 from .config import ReceiptConfig
@@ -55,7 +56,11 @@ class Receipt:
             height=layout.height,
             font_path=font_path,
             direction=config.direction,
-            ink={LayoutPreset.RESTAURANT: 55, LayoutPreset.PRODUCE: 32}.get(layout.preset, BLACK),
+            ink={
+                LayoutPreset.RESTAURANT: 55,
+                LayoutPreset.PRODUCE: 32,
+                LayoutPreset.CANTEEN_UK: 39,
+            }.get(layout.preset, BLACK),
             horizontal_scale={
                 LayoutPreset.FAST_FOOD: 0.75,
                 LayoutPreset.FAST_FOOD_HEBREW: 0.82,
@@ -86,6 +91,8 @@ class Receipt:
             RestaurantRenderer(data, self._layout, self._canvas).render()
         elif self._layout.preset is LayoutPreset.PRODUCE:
             ProduceRenderer(data, self._layout, self._canvas).render()
+        elif self._layout.preset is LayoutPreset.CANTEEN_UK:
+            CanteenRenderer(data, self._layout, self._canvas).render()
         else:
             ReceiptRenderer(
                 data,

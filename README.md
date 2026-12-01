@@ -95,6 +95,33 @@ Use `--items` to set a line count or inclusive range, `--profile` to select one
 of the three fictional markets, and `--photo` for a camera render. In Python,
 select `ReceiptConfig(layout=LayoutConfig.produce())`.
 
+## Generate a UK canteen receipt
+
+The opt-in `canteen-uk` layout prints a paid GBP receipt. The item table shows
+quantity, name, VAT-inclusive unit price, and line total. The summary splits
+the gross total into its net subtotal and VAT, followed by the card payment,
+masked card suffix, and till details. Merchants and transaction data are
+fictional. Hebrew mirrors the table and keeps GBP and the UK checkout rules.
+
+```sh
+uv run --locked receiptgen --layout canteen-uk --seed 22 --items 5 --json \
+  --no-photo --no-noise --no-rotation -o output/canteen-uk.png
+uv run --locked receiptgen --layout canteen-uk-hebrew --seed 22 --items 5 --json \
+  --no-photo --no-noise --no-rotation -o output/canteen-uk-hebrew.png
+uv run --locked receiptgen --layout canteen-uk --seed 22 --items 5 --json \
+  --photo --no-noise --no-rotation -o output/canteen-uk-photo.jpg
+```
+
+| Example | Receipt | Matching JSON |
+| --- | --- | --- |
+| English print | [PNG](docs/examples/canteen-uk.png) | [JSON](docs/examples/canteen-uk.json) |
+| Hebrew print | [PNG](docs/examples/canteen-uk-hebrew.png) | [JSON](docs/examples/canteen-uk-hebrew.json) |
+| English camera photo | [JPEG](docs/examples/canteen-uk-photo.jpg) | [JSON](docs/examples/canteen-uk-photo.json) |
+
+In Python, select `ReceiptConfig(layout=LayoutConfig.canteen_uk())` and pass
+`language="hebrew"` to render in Hebrew. Pass a `FontBook` to
+`generate_receipt` to supply an explicit typeface.
+
 ## Generate receipts in auto mode
 
 The [Python SDK example](examples/receiptgen_auto.py) samples one of five

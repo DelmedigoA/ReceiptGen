@@ -172,6 +172,15 @@ class ReceiptGenerator:
                 fonts = FontBook(
                     paths=(language_dir("english") / _FAST_FOOD_FONT_FILES["share-tech-mono"],)
                 )
+        elif preset is LayoutPreset.CANTEEN_UK:
+            if catalog is not None or (self.config.semantic and self.config.semantic.enabled):
+                raise ValueError("canteen-uk uses its own fixed-price menus and transaction rules")
+            self._catalog = None
+            if fonts is None:
+                font = (
+                    "fonts/Heebo-Regular.ttf" if catalog_language == "hebrew" else _TILL_CHECK_MONO
+                )
+                fonts = FontBook(paths=(language_dir(catalog_language) / font,))
         else:
             self._catalog = catalog or Catalog.load(
                 catalog_language,
@@ -208,6 +217,11 @@ class ReceiptGenerator:
 
         rng = random.Random(seed)
         layout = layout or self.config.sample_layout(rng)
+        canteen = layout.preset is LayoutPreset.CANTEEN_UK
+        if canteen != (self.config.layout.preset is LayoutPreset.CANTEEN_UK):
+            raise ValueError(
+                "a canteen-uk layout and canteen-uk configuration are required together"
+            )
         produce = layout.preset is LayoutPreset.PRODUCE
         if produce != (self.config.layout.preset is LayoutPreset.PRODUCE):
             raise ValueError(
@@ -243,6 +257,8 @@ class ReceiptGenerator:
                 )
         elif produce:
             font_path = self._fonts.choose(random.Random(f"{seed}:produce:font"))
+        elif canteen:
+            font_path = self._fonts.choose(random.Random(f"{seed}:canteen:font"))
         else:
             if self.config.language == "hebrew" and not self._custom_fonts:
                 font_path = language_dir("hebrew") / _HEBREW_DEFAULT_FONT

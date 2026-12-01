@@ -12,6 +12,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from faker import Faker
 
+from .canteen import build_canteen_data
 from .catalog import Catalog
 from .config import ReceiptConfig
 from .identifiers import (
@@ -44,6 +45,8 @@ def build_receipt_data(
     The ``seed`` keyword is used by the semantic path. Legacy generation keeps
     its original random draw order.
     """
+    if preset is LayoutPreset.CANTEEN_UK:
+        return build_canteen_data(config, rng, seed=seed)
     if preset is LayoutPreset.PRODUCE or (config.semantic is not None and config.semantic.enabled):
         from .semantics import build_semantic_data
 

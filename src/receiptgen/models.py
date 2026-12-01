@@ -100,6 +100,21 @@ class ProduceCheckout(BaseModel):
     change: float = Field(ge=0)
 
 
+class CanteenCheckout(BaseModel):
+    """Card tender and UK VAT display fields for a paid canteen receipt."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    currency: Literal["GBP"] = "GBP"
+    language: Literal["english", "hebrew"] = "english"
+    prices_include_vat: Literal[True] = True
+    wordmark: str
+    vat_reference: str
+    card_last_four: str = Field(pattern=r"^[0-9]{4}$")
+    cashless_tendered: float = Field(ge=0)
+    cashier: str
+
+
 class ReceiptData(BaseModel):
     """All values used to compose one receipt and its metadata.
 
@@ -115,7 +130,7 @@ class ReceiptData(BaseModel):
         email: Merchant email address.
         domain: Merchant web domain.
         items: Printed line items.
-        subtotal: Sum of item and modifier totals before tax.
+        subtotal: Net amount before tax. UK canteen item prices include VAT.
         vat_rate: Tax rate applied to the subtotal.
         vat: Tax amount.
         total: Final amount due.
@@ -125,6 +140,7 @@ class ReceiptData(BaseModel):
         order_number: Customer-facing pickup number on fast-food receipts.
         restaurant: Table-service details for restaurant checks.
         produce: Market hours and cash checkout details for produce receipts.
+        canteen: Currency, VAT convention, and card checkout for UK canteen receipts.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -149,6 +165,7 @@ class ReceiptData(BaseModel):
     payment_method: str | None = None
     order_number: str | None = None
     restaurant: RestaurantCheck | None = None
+    canteen: CanteenCheckout | None = None
     produce: ProduceCheckout | None = None
 
     @model_serializer(mode="wrap")
@@ -159,6 +176,8 @@ class ReceiptData(BaseModel):
             data.pop("order_number", None)
         if self.restaurant is None:
             data.pop("restaurant", None)
+        if self.canteen is None:
+            data.pop("canteen", None)
         if self.produce is None:
             data.pop("produce", None)
         return data

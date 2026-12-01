@@ -107,16 +107,15 @@ def _build_parser() -> argparse.ArgumentParser:
             "classic",
             "legacy",
             "thermal",
+            "canteen-uk",
+            "canteen-uk-hebrew",
             "fast-food",
             "fast-food-hebrew",
             "restaurant",
             "produce",
         ),
         default="random",
-        help=(
-            "receipt layout (thermal, fast-food, fast-food-hebrew, restaurant, and produce "
-            "use their own locale defaults)"
-        ),
+        help="receipt layout (specialized layouts use their own locale defaults)",
     )
     parser.add_argument(
         "--shuffle-sections",
@@ -327,6 +326,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             "classic": LayoutConfig.classic(),
             "legacy": LayoutConfig.legacy(),
             "thermal": LayoutConfig.thermal(),
+            "canteen-uk": LayoutConfig.canteen_uk(),
+            "canteen-uk-hebrew": LayoutConfig.canteen_uk(),
             "fast-food": LayoutConfig.fast_food(),
             "fast-food-hebrew": LayoutConfig.fast_food_hebrew(),
             "restaurant": LayoutConfig.restaurant(),
@@ -349,6 +350,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             }
         if args.items is not None:
             content_settings["min_items"], content_settings["max_items"] = args.items
+        if args.layout == "canteen-uk-hebrew":
+            content_settings["language"] = "hebrew"
         toggles = {None: True, "on": True, "off": False, "auto": "auto"}
         fast_food = FastFoodConfig(
             font=args.fast_food_font,
