@@ -76,6 +76,28 @@ and imitation replay recipes render byte-for-byte as before. The validator
 represents discounts, and generated receipts use one printed price for repeated
 products.
 
+## Use the enriched name catalogs
+
+For more product and merchant variety, load a supplemental catalog and pass it
+to the generator. This opt-in keeps the original name pools available for seed
+replay.
+
+```python
+from receiptgen import Catalog, LayoutConfig, ReceiptConfig, ReceiptGenerator
+
+config = ReceiptConfig(layout=LayoutConfig.fast_food_hebrew())
+catalog = Catalog.load(
+    "hebrew/fast_food",
+    max_product_name_length=config.max_product_name_length,
+    enriched=True,
+)
+receipt = ReceiptGenerator(config, catalog=catalog).generate(seed=22)
+```
+
+Use `hebrew` or `english` for grocery names, `hebrew/fast_food` or
+`english/fast_food` for fast food, and `english/restaurant` for restaurant
+checks. Semantic and produce receipts draw their menus from merchant profiles.
+
 ## Generate a produce receipt
 
 `produce` is an opt-in English grocery preset with fruit and vegetables sold

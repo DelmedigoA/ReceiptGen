@@ -7,6 +7,7 @@ import random
 import pytest
 
 from receiptgen import Catalog, FontBook
+from receiptgen.resources import products_path, stores_path
 
 
 def test_load_reads_usable_catalogues(catalog: Catalog) -> None:
@@ -17,6 +18,27 @@ def test_load_reads_usable_catalogues(catalog: Catalog) -> None:
     assert all(store for store in catalog.stores)
     assert len(catalog.products) == len(set(catalog.products))
     assert len(catalog.stores) == len(set(catalog.stores))
+
+
+@pytest.mark.parametrize(
+    ("resource", "product_limit"),
+    [
+        ("hebrew", 20),
+        ("english", 20),
+        ("hebrew/fast_food", 26),
+        ("english/fast_food", 26),
+        ("english/restaurant", 28),
+    ],
+)
+def test_enriched_catalog_appends_usable_names(resource: str, product_limit: int) -> None:
+    """Each opt-in catalogue keeps the historical order and accepts every addition."""
+    original = Catalog.load(resource, max_product_name_length=product_limit)
+    enriched = Catalog.load(resource, max_product_name_length=product_limit, enriched=True)
+    products = products_path(resource).with_name("additional.txt").read_text(encoding="utf-8")
+    stores = stores_path(resource).with_name("additional.txt").read_text(encoding="utf-8")
+
+    assert enriched.products == (*original.products, *products.splitlines())
+    assert enriched.stores == (*original.stores, *stores.splitlines())
 
 
 def test_empty_catalogues_are_rejected() -> None:
