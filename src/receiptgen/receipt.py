@@ -52,9 +52,11 @@ class Receipt:
             font_path=font_path,
             direction=config.direction,
             ink=55 if layout.preset is LayoutPreset.RESTAURANT else BLACK,
-            horizontal_scale={LayoutPreset.FAST_FOOD: 0.75, LayoutPreset.RESTAURANT: 0.64}.get(
-                layout.preset, 1.0
-            ),
+            horizontal_scale={
+                LayoutPreset.FAST_FOOD: 0.75,
+                LayoutPreset.FAST_FOOD_HEBREW: 0.82,
+                LayoutPreset.RESTAURANT: 0.64,
+            }.get(layout.preset, 1.0),
         )
         self._data: ReceiptData | None = None
 

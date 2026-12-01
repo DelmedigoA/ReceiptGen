@@ -84,3 +84,21 @@ font explicitly. All listed variations are on by default for fast-food; pass
 `--vary-fast-food` with a subset to choose components, or
 `--no-fast-food-variation` to disable them. Edge and reverse variation also
 work with `--no-photo`.
+
+## Generate a Hebrew fast-food receipt
+
+The Hebrew fast-food preset keeps the same paper geometry, pickup number, and
+combo modifiers as the English fast-food receipt, but renders RTL Hebrew menu
+content, shekel totals, and localized counter, sale, and payment labels.
+
+```sh
+uv run receiptgen --layout fast-food-hebrew --seed 22 --json \
+  --out output/hebrew-fast-food
+```
+
+The preset uses the bundled Hebrew fast-food catalogues and samples from Heebo,
+Heebo Medium, David Libre, Arial, and Gisha. Pass `--fast-food-font` to choose a
+face explicitly; English fast-food faces are rejected for this preset. The same
+`--vary-fast-food`, `--stickers`, `--edge-print`, and `--items` options apply.
+
+[before and after examples](docs/examples/fast-food-hebrew/) use seed 22.
