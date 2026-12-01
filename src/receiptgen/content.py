@@ -33,7 +33,7 @@ from .models import GratuitySuggestion, ItemModifier, LineItem, ReceiptData, Res
 
 def build_receipt_data(
     config: ReceiptConfig,
-    catalog: Catalog,
+    catalog: Catalog | None,
     rng: random.Random,
     preset: LayoutPreset,
     *,
@@ -41,10 +41,10 @@ def build_receipt_data(
 ) -> ReceiptData:
     """Generate every value needed to draw one receipt.
 
-    The ``seed`` keyword is only used by the opt-in semantic path; the legacy
-    path never reads it, so default seeds keep their exact random draw order.
+    The ``seed`` keyword is used by the semantic path. Legacy generation keeps
+    its original random draw order.
     """
-    if config.semantic is not None and config.semantic.enabled:
+    if preset is LayoutPreset.PRODUCE or (config.semantic is not None and config.semantic.enabled):
         from .semantics import build_semantic_data
 
         return build_semantic_data(
@@ -53,6 +53,8 @@ def build_receipt_data(
             seed if seed is not None else rng.getrandbits(32),
             preset,
         )
+    if catalog is None:
+        raise ValueError(f"{preset.value} requires a product and store catalogue")
     if preset is LayoutPreset.RESTAURANT:
         return _restaurant_data(config, catalog, rng)
 

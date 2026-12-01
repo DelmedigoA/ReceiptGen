@@ -43,6 +43,17 @@ _RESTAURANT_PHOTO = PhotoConfig(
     blur=0.36,
     jpeg_quality=88,
 )
+_PRODUCE_PHOTO = PhotoConfig(
+    scale=1.48,
+    margin=0.15,
+    bend=0.18,
+    shadow=0.40,
+    lighting=0.09,
+    fade=0.11,
+    grain=1.25,
+    blur=0.26,
+    jpeg_quality=92,
+)
 _FAST_FOOD_FONT_FILES = {
     "share-tech-mono": "fast_food/fonts/ShareTechMono-Regular.ttf",
     "till-check-mono": "restaurant/fonts/TillCheckMono-Regular.ttf",
@@ -98,12 +109,12 @@ class ReceiptGenerator:
     Args:
         config: Visual and content settings. Defaults randomize layout.
         seed: Base seed for calls that omit a seed. Random if omitted.
-        catalog: Replacement product/store catalogue.
+        catalog: Replacement product/store catalogue for layouts that use one.
         fonts: Replacement font palette.
     """
 
     config: ReceiptConfig
-    _catalog: Catalog
+    _catalog: Catalog | None
     _fonts: FontBook
     _base_seed: int
     _counter: int
@@ -143,10 +154,29 @@ class ReceiptGenerator:
             catalog_language = "english/restaurant"
             if fonts is None:
                 fonts = FontBook(paths=(language_dir("english") / _TILL_CHECK_MONO,))
-        self._catalog = catalog or Catalog.load(
-            catalog_language,
-            max_product_name_length=self.config.max_product_name_length,
-        )
+        if preset is LayoutPreset.PRODUCE:
+            from .profiles import profiles_for_preset
+
+            if catalog is not None:
+                raise ValueError(
+                    "produce uses categorized merchant profiles instead of a catalogue"
+                )
+            profiles = profiles_for_preset(preset)
+            requested = self.config.semantic.profile_id if self.config.semantic else None
+            if requested is not None and all(
+                profile.profile_id != requested for profile in profiles
+            ):
+                raise ValueError(f"no merchant profile named {requested!r} for {preset.value}")
+            self._catalog = None
+            if fonts is None:
+                fonts = FontBook(
+                    paths=(language_dir("english") / _FAST_FOOD_FONT_FILES["share-tech-mono"],)
+                )
+        else:
+            self._catalog = catalog or Catalog.load(
+                catalog_language,
+                max_product_name_length=self.config.max_product_name_length,
+            )
         self._fonts = fonts or FontBook.load(self.config.language)
         self._base_seed = secrets.randbelow(_MAX_SEED + 1) if seed is None else seed
         self._counter = 0
@@ -178,6 +208,11 @@ class ReceiptGenerator:
 
         rng = random.Random(seed)
         layout = layout or self.config.sample_layout(rng)
+        produce = layout.preset is LayoutPreset.PRODUCE
+        if produce != (self.config.layout.preset is LayoutPreset.PRODUCE):
+            raise ValueError(
+                "a produce layout and produce generator configuration are required together"
+            )
         fast_food = layout.preset in (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW)
         hebrew_fast_food = layout.preset is LayoutPreset.FAST_FOOD_HEBREW
         restaurant = layout.preset is LayoutPreset.RESTAURANT
@@ -206,6 +241,8 @@ class ReceiptGenerator:
                     f"font {font!r} is not available for {layout.preset.value}; "
                     f"choose one of: {', '.join(candidates)}"
                 )
+        elif produce:
+            font_path = self._fonts.choose(random.Random(f"{seed}:produce:font"))
         else:
             if self.config.language == "hebrew" and not self._custom_fonts:
                 font_path = language_dir("hebrew") / _HEBREW_DEFAULT_FONT
@@ -242,6 +279,11 @@ class ReceiptGenerator:
             decorate = None
             overrides = photo_config.model_dump(exclude_unset=True) if photo_config else {}
             photo_config = _RESTAURANT_PHOTO.model_copy(update=overrides)
+        elif produce and photo_config is not None:
+            decorate = None
+            photo_config = _PRODUCE_PHOTO.model_copy(
+                update=photo_config.model_dump(exclude_unset=True)
+            )
         else:
             decorate = None
             if photo_config is None:
@@ -286,6 +328,8 @@ class ReceiptGenerator:
                 image = _apply_photo(
                     image, photo_config, seed=photo_seed, frame_aspect=0.75, restaurant_frame=True
                 )
+            elif produce:
+                image = _apply_photo(image, photo_config, seed=photo_seed, produce_frame=True)
             else:
                 image = apply_photo(image, photo_config, seed=photo_seed)
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer
@@ -29,13 +30,15 @@ class LineItem(BaseModel):
     Attributes:
         code: Product barcode/identifier.
         name: Product name as printed.
-        quantity: Number of units, or kilograms for weighed goods.
-        unit_price: Price per unit, or price per kilogram for weighed goods.
+        quantity: Number of units or weight in the receipt's local unit.
+        unit_price: Price per unit of quantity.
         total: Base row total, equal to ``quantity * unit_price`` rounded to cents.
         weighed: Whether the row is priced by weight.
-        weighed_price: Price per kilogram shown on weighed rows; ``None`` for
+        weighed_price: Price per unit of weight shown on weighed rows; ``None`` for
             unit-priced rows.
         modifiers: Child rows printed separately with their own optional charges.
+        category: Produce or staple classification used by the produce preset.
+        weight_unit: Explicit weight unit recorded by the produce preset.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -48,13 +51,19 @@ class LineItem(BaseModel):
     weighed: bool = True
     weighed_price: float | None = Field(default=None, ge=0)
     modifiers: tuple[ItemModifier, ...] = ()
+    category: Literal["produce", "staple"] | None = None
+    weight_unit: Literal["lb"] | None = None
 
     @model_serializer(mode="wrap")
     def _serialize(self, handler: SerializerFunctionWrapHandler):  # noqa: ANN202
-        """Keep the original item metadata shape for items without modifiers."""
+        """Omit fields that the line item does not use."""
         data = handler(self)
         if not self.modifiers:
             data.pop("modifiers", None)
+        if self.category is None:
+            data.pop("category", None)
+        if self.weight_unit is None:
+            data.pop("weight_unit", None)
         return data
 
 
@@ -76,6 +85,19 @@ class RestaurantCheck(BaseModel):
     server: str
     table: str
     suggested_gratuity: tuple[GratuitySuggestion, ...]
+
+
+class ProduceCheckout(BaseModel):
+    """The market hours and cash reconciliation printed on a produce receipt."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    profile_id: str
+    hours: str
+    item_count: int = Field(ge=1)
+    cashier: str | None = None
+    cash_tendered: float = Field(ge=0)
+    change: float = Field(ge=0)
 
 
 class ReceiptData(BaseModel):
@@ -102,6 +124,7 @@ class ReceiptData(BaseModel):
         payment_method: Tender printed on the receipt, such as ``VISA``.
         order_number: Customer-facing pickup number on fast-food receipts.
         restaurant: Table-service details for restaurant checks.
+        produce: Market hours and cash checkout details for produce receipts.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -126,6 +149,7 @@ class ReceiptData(BaseModel):
     payment_method: str | None = None
     order_number: str | None = None
     restaurant: RestaurantCheck | None = None
+    produce: ProduceCheckout | None = None
 
     @model_serializer(mode="wrap")
     def _serialize(self, handler: SerializerFunctionWrapHandler):  # noqa: ANN202
@@ -135,6 +159,8 @@ class ReceiptData(BaseModel):
             data.pop("order_number", None)
         if self.restaurant is None:
             data.pop("restaurant", None)
+        if self.produce is None:
+            data.pop("produce", None)
         return data
 
     def as_dict(self) -> dict[str, object]:

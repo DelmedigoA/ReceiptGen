@@ -71,10 +71,29 @@ subtotal, tax, total, payment, repeated-product prices, and that the printed
 identity comes from the selected profile. The image and JSON sidecar are both
 built from that one validated transaction.
 
-Semantic mode is off by default: existing seeds, layouts, and imitation replay
-recipes render byte-for-byte as before. Discounts are represented in the
-transaction validator but are never generated, because the current layouts have
-no discount row; repeated products therefore always share one printed price.
+Semantic mode is opt-in for the original presets. Existing seeds, layouts,
+and imitation replay recipes render byte-for-byte as before. The validator
+represents discounts, and generated receipts use one printed price for repeated
+products.
+
+## Generate a produce receipt
+
+`produce` is an opt-in English grocery preset with fruit and vegetables sold
+by the pound and by the piece. It uses a fictional merchant profile and the
+validated transaction builder by default. Weighed rows show pounds and price
+per pound. The receipt closes with cash tender, change, and the number of
+items scanned.
+
+```sh
+uv run --locked receiptgen --layout produce --seed 22 --json \
+  --photo --no-noise --no-rotation -o output/produce-photo.jpg
+```
+
+[Photo example](docs/examples/produce-photo.jpg) · [Matching JSON](docs/examples/produce-photo.json) · [Flat receipt](docs/examples/produce.png) · [Reference comparison](docs/examples/produce-comparison.jpg)
+
+Use `--items` to set a line count or inclusive range, `--profile` to select one
+of the three fictional markets, and `--photo` for a camera render. In Python,
+select `ReceiptConfig(layout=LayoutConfig.produce())`.
 
 ## Generate receipts in auto mode
 

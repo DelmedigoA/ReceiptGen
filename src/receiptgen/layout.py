@@ -46,6 +46,7 @@ class LayoutPreset(StrEnum):
     FAST_FOOD = "fast-food"
     FAST_FOOD_HEBREW = "fast-food-hebrew"
     RESTAURANT = "restaurant"
+    PRODUCE = "produce"
 
 
 #: Section order used by the original notebook and published dataset.
@@ -119,6 +120,17 @@ RESTAURANT_SECTIONS: Final[tuple[Section, ...]] = (
     Section.SUMMARY,
     Section.PAYMENT,
     Section.GRATUITY,
+)
+
+#: Section order for a produce-market checkout with transaction details at the foot.
+PRODUCE_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.RECEIPT_ID,
+    Section.FOOTER,
 )
 
 #: Presets that the default random sampler may choose. English presets are opt-in.
@@ -199,6 +211,12 @@ _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
         height=IntRange.exact(750),
         text_size_divisor=IntRange.exact(20),
         sections=RESTAURANT_SECTIONS,
+    ),
+    LayoutPreset.PRODUCE: _PresetDefaults(
+        width=IntRange(minimum=380, maximum=420),
+        height=IntRange.exact(950),
+        text_size_divisor=IntRange.exact(21),
+        sections=PRODUCE_SECTIONS,
     ),
     LayoutPreset.FAST_FOOD: _PresetDefaults(
         width=IntRange(minimum=340, maximum=390),
@@ -295,6 +313,11 @@ class LayoutConfig(BaseModel):
     def restaurant(cls) -> Self:
         """Return the English/US table-service restaurant check."""
         return cls(preset=LayoutPreset.RESTAURANT)
+
+    @classmethod
+    def produce(cls) -> Self:
+        """Return the English/US produce-market checkout."""
+        return cls(preset=LayoutPreset.PRODUCE)
 
     def sample(
         self,

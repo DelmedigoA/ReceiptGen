@@ -25,6 +25,7 @@ class MenuProduct(BaseModel):
     name: str = Field(min_length=1)
     price_cents: int = Field(gt=0)
     weighed: bool = False
+    produce: bool = False
 
 
 class ModifierOption(BaseModel):
@@ -46,6 +47,22 @@ class ComboRule(BaseModel):
     upgrades: tuple[ModifierOption, ...] = ()
 
 
+class MarketHours(BaseModel):
+    """Inclusive opening hour and exclusive closing hour, in local time."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    opens: int = Field(ge=0, le=23)
+    closes: int = Field(ge=1, le=23)
+
+    @model_validator(mode="after")
+    def _check_hours(self) -> Self:
+        """Reject overnight or empty ranges for the produce market."""
+        if self.opens >= self.closes:
+            raise ValueError("market opening must precede closing")
+        return self
+
+
 class MerchantProfile(BaseModel):
     """A fully coherent fictional merchant and its menu."""
 
@@ -64,6 +81,7 @@ class MerchantProfile(BaseModel):
     default_price_bounds_cents: tuple[int, int]
     products: tuple[MenuProduct, ...]
     combos: tuple[ComboRule, ...] = ()
+    hours: MarketHours | None = None
 
     @model_validator(mode="after")
     def _check_profile(self) -> Self:
@@ -95,6 +113,7 @@ _PRESET_RESOURCES: Final[dict[LayoutPreset, str]] = {
     LayoutPreset.THERMAL: "english",
     LayoutPreset.FAST_FOOD: "english/fast_food",
     LayoutPreset.RESTAURANT: "english/restaurant",
+    LayoutPreset.PRODUCE: "english/produce",
 }
 
 
@@ -124,4 +143,17 @@ def load_profiles(resource: str) -> tuple[MerchantProfile, ...]:
 
 def profiles_for_preset(preset: LayoutPreset) -> tuple[MerchantProfile, ...]:
     """Return the profile library that matches a layout preset."""
-    return load_profiles(_PRESET_RESOURCES[preset])
+    profiles = load_profiles(_PRESET_RESOURCES[preset])
+    if preset is LayoutPreset.PRODUCE:
+        for profile in profiles:
+            product_types = {(product.produce, product.weighed) for product in profile.products}
+            if (
+                profile.hours is None
+                or profile.combos
+                or product_types != {(True, True), (True, False), (False, False)}
+            ):
+                raise ValueError(
+                    f"produce profile {profile.profile_id!r} needs market hours, "
+                    "weighed and unit produce, unit staples, and no combos"
+                )
+    return profiles

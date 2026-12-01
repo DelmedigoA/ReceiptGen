@@ -110,10 +110,11 @@ def _build_parser() -> argparse.ArgumentParser:
             "fast-food",
             "fast-food-hebrew",
             "restaurant",
+            "produce",
         ),
         default="random",
         help=(
-            "receipt layout (thermal, fast-food, fast-food-hebrew, and restaurant "
+            "receipt layout (thermal, fast-food, fast-food-hebrew, restaurant, and produce "
             "use their own locale defaults)"
         ),
     )
@@ -211,12 +212,12 @@ def _build_parser() -> argparse.ArgumentParser:
         "--semantic",
         action=argparse.BooleanOptionalAction,
         default=False,
-        help="generate from a coherent merchant profile and validated transaction (default: off)",
+        help="use a validated merchant profile (always on for the produce layout)",
     )
     parser.add_argument(
         "--profile",
         default=None,
-        help="merchant profile id for --semantic (default: chosen from the seed)",
+        help="merchant profile id for --semantic or produce (default: chosen from the seed)",
     )
     parser.add_argument(
         "--json",
@@ -308,8 +309,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             "--fast-food-font, --stickers, --edge-print, --vary-fast-food, and "
             "--no-fast-food-variation require a fast-food layout"
         )
-    if args.profile is not None and not args.semantic:
-        parser.error("--profile requires --semantic")
+    if args.profile is not None and not args.semantic and args.layout != "produce":
+        parser.error("--profile requires --semantic or --layout produce")
     output_format, out_is_file = _resolve_format(args.out, args.format, args.count, parser)
 
     try:
@@ -329,6 +330,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "fast-food": LayoutConfig.fast_food(),
             "fast-food-hebrew": LayoutConfig.fast_food_hebrew(),
             "restaurant": LayoutConfig.restaurant(),
+            "produce": LayoutConfig.produce(),
         }[args.layout]
         if args.shuffle_sections:
             layout = layout.model_copy(
@@ -361,7 +363,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             ),
         )
         photo = None
-        if args.photo is not None or args.background is not None:
+        if args.background is not None:
+            photo = PhotoConfig(enabled=args.photo is not False, background=args.background)
+        elif args.photo is not None:
             photo = PhotoConfig(enabled=args.photo is not False)
         config = ReceiptConfig(
             layout=layout,
