@@ -289,6 +289,17 @@ class ReceiptConfig(BaseModel):
                 "vat_rate": 0.0,
                 **values,
             }
+        if preset == LayoutPreset.BIG_BOX:
+            hebrew = values.get("language") == "hebrew"
+            return {
+                "language": "hebrew" if hebrew else "english",
+                "faker_locale": "he_IL" if hebrew else "en_US",
+                "direction": "rtl" if hebrew else "ltr",
+                "min_items": 1,
+                "max_items": 1,
+                "vat_rate": 0.075,
+                **values,
+            }
         return values
 
     @model_validator(mode="after")
@@ -300,6 +311,13 @@ class ReceiptConfig(BaseModel):
             self.language != "english" or self.direction != "ltr"
         ):
             raise ValueError("produce requires English left-to-right content")
+        if self.layout.preset is LayoutPreset.BIG_BOX:
+            if (self.language, self.direction) not in (("english", "ltr"), ("hebrew", "rtl")):
+                raise ValueError("big-box requires English LTR or Hebrew RTL content")
+            if self.semantic is not None and (
+                self.semantic.enabled or self.semantic.profile_id is not None
+            ):
+                raise ValueError("big-box uses its own gift-card transaction model")
         return self
 
     def sample_layout(self, rng: random.Random) -> Layout:

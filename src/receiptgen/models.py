@@ -100,6 +100,24 @@ class ProduceCheckout(BaseModel):
     change: float = Field(ge=0)
 
 
+class BigBoxCheckout(BaseModel):
+    """Cash settlement and synthetic gift-card activation fields."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    language: Literal["english", "hebrew"]
+    currency: Literal["USD"] = "USD"
+    lane_operator: str
+    cash_tendered: float = Field(ge=0)
+    change: float = Field(ge=0)
+    account_last_four: str = Field(pattern=r"^[0-9]{4}$")
+    approval_code: str
+    activation_reference: str
+    beginning_balance: float = Field(default=0, ge=0)
+    activation_amount: float = Field(gt=0)
+    ending_balance: float = Field(gt=0)
+
+
 class ReceiptData(BaseModel):
     """All values used to compose one receipt and its metadata.
 
@@ -125,6 +143,7 @@ class ReceiptData(BaseModel):
         order_number: Customer-facing pickup number on fast-food receipts.
         restaurant: Table-service details for restaurant checks.
         produce: Market hours and cash checkout details for produce receipts.
+        big_box: Big-box cash settlement and gift-card activation details.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -150,6 +169,7 @@ class ReceiptData(BaseModel):
     order_number: str | None = None
     restaurant: RestaurantCheck | None = None
     produce: ProduceCheckout | None = None
+    big_box: BigBoxCheckout | None = None
 
     @model_serializer(mode="wrap")
     def _serialize(self, handler: SerializerFunctionWrapHandler):  # noqa: ANN202
@@ -161,6 +181,8 @@ class ReceiptData(BaseModel):
             data.pop("restaurant", None)
         if self.produce is None:
             data.pop("produce", None)
+        if self.big_box is None:
+            data.pop("big_box", None)
         return data
 
     def as_dict(self) -> dict[str, object]:

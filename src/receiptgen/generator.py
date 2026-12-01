@@ -172,6 +172,15 @@ class ReceiptGenerator:
                 fonts = FontBook(
                     paths=(language_dir("english") / _FAST_FOOD_FONT_FILES["share-tech-mono"],)
                 )
+        elif preset is LayoutPreset.BIG_BOX:
+            if catalog is not None:
+                raise ValueError("big-box uses its own gift-card catalogue")
+            self._catalog = None
+            if fonts is None:
+                font_file = (
+                    "fonts/Heebo-Regular.ttf" if catalog_language == "hebrew" else _TILL_CHECK_MONO
+                )
+                fonts = FontBook(paths=(language_dir(catalog_language) / font_file,))
         else:
             self._catalog = catalog or Catalog.load(
                 catalog_language,
@@ -213,6 +222,11 @@ class ReceiptGenerator:
             raise ValueError(
                 "a produce layout and produce generator configuration are required together"
             )
+        big_box = layout.preset is LayoutPreset.BIG_BOX
+        if big_box != (self.config.layout.preset is LayoutPreset.BIG_BOX):
+            raise ValueError(
+                "a big-box layout and big-box generator configuration are required together"
+            )
         fast_food = layout.preset in (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW)
         hebrew_fast_food = layout.preset is LayoutPreset.FAST_FOOD_HEBREW
         restaurant = layout.preset is LayoutPreset.RESTAURANT
@@ -243,6 +257,8 @@ class ReceiptGenerator:
                 )
         elif produce:
             font_path = self._fonts.choose(random.Random(f"{seed}:produce:font"))
+        elif big_box:
+            font_path = self._fonts.choose(random.Random(f"{seed}:big-box:font"))
         else:
             if self.config.language == "hebrew" and not self._custom_fonts:
                 font_path = language_dir("hebrew") / _HEBREW_DEFAULT_FONT

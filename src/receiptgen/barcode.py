@@ -1,4 +1,4 @@
-"""Code39 barcode rendering for receipt footers."""
+"""Barcode rendering for receipt footers."""
 
 from __future__ import annotations
 
@@ -60,3 +60,13 @@ def render_code39(number: str, *, width: int, font_path: Path) -> Image.Image:
 
     height = max(1, int(code.height * (width / code.width)))
     return code.resize((width, height))
+
+
+def code128_mask(number: str, *, width: int, height: int) -> Image.Image:
+    """Draw a Code128 ink mask with whole-pixel modules when space allows."""
+    code128 = barcode.get_barcode_class("code128")
+    modules = "0" * 10 + code128(number).build()[0] + "0" * 10
+    pixels = bytes(255 if bit == "1" else 0 for bit in modules)
+    strip = Image.frombytes("L", (len(modules), 1), pixels)
+    module_width = max(1, width // len(modules))
+    return strip.resize((min(width, len(modules) * module_width), height), Image.Resampling.NEAREST)

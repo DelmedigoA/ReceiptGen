@@ -12,6 +12,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from faker import Faker
 
+from .big_box import build_big_box_data
 from .catalog import Catalog
 from .config import ReceiptConfig
 from .identifiers import (
@@ -44,6 +45,8 @@ def build_receipt_data(
     The ``seed`` keyword is used by the semantic path. Legacy generation keeps
     its original random draw order.
     """
+    if preset is LayoutPreset.BIG_BOX:
+        return build_big_box_data(config, seed if seed is not None else rng.getrandbits(32))
     if preset is LayoutPreset.PRODUCE or (config.semantic is not None and config.semantic.enabled):
         from .semantics import build_semantic_data
 

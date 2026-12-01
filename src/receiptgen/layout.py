@@ -47,6 +47,7 @@ class LayoutPreset(StrEnum):
     FAST_FOOD_HEBREW = "fast-food-hebrew"
     RESTAURANT = "restaurant"
     PRODUCE = "produce"
+    BIG_BOX = "big-box"
 
 
 #: Section order used by the original notebook and published dataset.
@@ -130,6 +131,18 @@ PRODUCE_SECTIONS: Final[tuple[Section, ...]] = (
     Section.SUMMARY,
     Section.PAYMENT,
     Section.RECEIPT_ID,
+    Section.FOOTER,
+)
+
+#: Section order for a big-box cash sale with a gift-card activation.
+BIG_BOX_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.RECEIPT_ID,
+    Section.STORE,
+    Section.DETAILS,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.BARCODE,
     Section.FOOTER,
 )
 
@@ -217,6 +230,12 @@ _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
         height=IntRange.exact(950),
         text_size_divisor=IntRange.exact(21),
         sections=PRODUCE_SECTIONS,
+    ),
+    LayoutPreset.BIG_BOX: _PresetDefaults(
+        width=IntRange(minimum=380, maximum=420),
+        height=IntRange.exact(780),
+        text_size_divisor=IntRange.exact(25),
+        sections=BIG_BOX_SECTIONS,
     ),
     LayoutPreset.FAST_FOOD: _PresetDefaults(
         width=IntRange(minimum=340, maximum=390),
@@ -318,6 +337,11 @@ class LayoutConfig(BaseModel):
     def produce(cls) -> Self:
         """Return the English/US produce-market checkout."""
         return cls(preset=LayoutPreset.PRODUCE)
+
+    @classmethod
+    def big_box(cls) -> Self:
+        """Return the English/US big-box gift-card checkout."""
+        return cls(preset=LayoutPreset.BIG_BOX)
 
     def sample(
         self,
