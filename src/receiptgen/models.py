@@ -95,6 +95,7 @@ class ProduceCheckout(BaseModel):
     profile_id: str
     hours: str
     item_count: int = Field(ge=1)
+    cashier: str | None = None
     cash_tendered: float = Field(ge=0)
     change: float = Field(ge=0)
 

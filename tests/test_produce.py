@@ -8,7 +8,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import pytest
-from PIL import ImageOps
+from PIL import Image, ImageOps
 
 from receiptgen import Catalog, FontBook, ReceiptConfig, ReceiptGenerator
 from receiptgen.canvas import Canvas
@@ -109,7 +109,7 @@ def test_produce_explicit_count_and_minimum_width(item_count: int) -> None:
     bounds = ImageOps.invert(receipt.image).getbbox()
     assert bounds is not None
     left, top, right, bottom = bounds
-    assert 5 <= left < right <= 191
+    assert 5 <= left < right <= receipt.layout.width - 8
     assert top >= 30 and receipt.image.height - bottom >= 11
     if item_count == 45:
         assert receipt.image.height > receipt.layout.height
@@ -121,7 +121,8 @@ def test_produce_render_prints_the_checkout_values(monkeypatch: pytest.MonkeyPat
     text_at = Canvas.text_at
 
     def record(self: Canvas, text: str, **kwargs: object) -> None:
-        printed.append(text)
+        if not printed or printed[-1] != text:
+            printed.append(text)
         text_at(self, text, **kwargs)
 
     monkeypatch.setattr(Canvas, "text_at", record)
@@ -132,7 +133,7 @@ def test_produce_render_prints_the_checkout_values(monkeypatch: pytest.MonkeyPat
     checkout = data.produce
     assert checkout is not None
     assert [line for line in printed if "/LB" in line] == [
-        f"{item.quantity:.2f} LB @ ${item.unit_price:.2f}/LB" for item in data.items if item.weighed
+        f"{item.quantity:.2f}LB @ {item.unit_price:.2f}/LB" for item in data.items if item.weighed
     ]
     assert printed[printed.index("SUBTOTAL") : printed.index(f"ITEMS {checkout.item_count}")] == [
         "SUBTOTAL",
@@ -145,6 +146,17 @@ def test_produce_render_prints_the_checkout_values(monkeypatch: pytest.MonkeyPat
         f"${checkout.change:.2f}",
     ]
     assert printed.index(checkout.hours) < printed.index(data.items[0].name)
+    assert checkout.cashier and checkout.cashier in printed
+    assert f"www.{data.domain}" in printed
+    for item in data.items:
+        assert item.name in printed
+        if item.quantity > 1 and not item.weighed:
+            detail = (
+                f"{item.quantity:.0f}EA @ {item.unit_price:.2f}/EA"
+                if item.category == "produce"
+                else f"{item.quantity:.0f} @ {item.unit_price:.2f}"
+            )
+            assert detail in printed
 
 
 def test_produce_appearance_overrides_keep_data_and_replay() -> None:
@@ -167,6 +179,35 @@ def test_produce_appearance_overrides_keep_data_and_replay() -> None:
     assert photo.data == flat.data and photo.layout == flat.layout
     assert photo.photo and not photo.noisy and not photo.rotated
     assert photo.image.tobytes() == camera.generate(seed=22).image.tobytes()
+
+
+def test_produce_camera_honors_the_explicit_light_wood_background(tmp_path: Path) -> None:
+    """The CLI and Python select the same light wood without changing paper framing."""
+    layout = LayoutConfig.produce()
+    default_wood = ReceiptGenerator(ReceiptConfig(layout=layout, photo=PhotoConfig())).generate(
+        seed=22
+    )
+    light_wood = ReceiptGenerator(
+        ReceiptConfig(layout=layout, photo=PhotoConfig(background="light-wood"))
+    ).generate(seed=22)
+    assert default_wood.data == light_wood.data
+    width, height = light_wood.image.size
+    assert default_wood.image.size == (width, height)
+    paper_center = (width // 2, height // 4, width // 2 + 12, 3 * height // 4)
+    assert default_wood.image.crop(paper_center).tobytes() == (
+        light_wood.image.crop(paper_center).tobytes()
+    )
+    assert default_wood.image.getpixel((0, 0)) != light_wood.image.getpixel((0, 0))
+
+    output = tmp_path / "light-wood.png"
+    assert (
+        main(
+            ["--layout", "produce", "--seed", "22", "--background", "light-wood", "-o", str(output)]
+        )
+        == 0
+    )
+    with Image.open(output) as cli_image:
+        assert cli_image.tobytes() == light_wood.image.tobytes()
 
 
 def test_produce_cli_pins_a_profile_and_writes_metadata(tmp_path: Path) -> None:

@@ -265,6 +265,9 @@ def _produce_checkout(transaction: SemanticTransaction) -> ProduceCheckout | Non
         return None
     return ProduceCheckout(
         profile_id=transaction.profile.profile_id,
+        cashier=random.Random(f"{transaction.identity.barcode}:produce:cashier").choice(
+            ("Finch, Casey", "Reed, Morgan", "Palmer, Robin", "Vale, Ellis", "Frost, Jules")
+        ),
         hours=f"OPEN {_us_clock(hours.opens)} TO {_us_clock(hours.closes)} DAILY",
         item_count=sum(
             1 if line.weighed else line.quantity_milli // 1000 for line in transaction.lines

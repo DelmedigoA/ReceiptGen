@@ -363,7 +363,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             ),
         )
         photo = None
-        if args.photo is not None or args.background is not None:
+        if args.background is not None:
+            photo = PhotoConfig(enabled=args.photo is not False, background=args.background)
+        elif args.photo is not None:
             photo = PhotoConfig(enabled=args.photo is not False)
         config = ReceiptConfig(
             layout=layout,

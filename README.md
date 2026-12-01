@@ -86,10 +86,10 @@ items scanned.
 
 ```sh
 uv run --locked receiptgen --layout produce --seed 22 --json \
-  --no-photo --no-noise --no-rotation -o output/produce.png
+  --photo --no-noise --no-rotation -o output/produce-photo.jpg
 ```
 
-[Example receipt](docs/examples/produce.png) · [Matching JSON](docs/examples/produce.json)
+[Photo example](docs/examples/produce-photo.jpg) · [Matching JSON](docs/examples/produce-photo.json) · [Flat receipt](docs/examples/produce.png) · [Reference comparison](docs/examples/produce-comparison.jpg)
 
 Use `--items` to set a line count or inclusive range, `--profile` to select one
 of the three fictional markets, and `--photo` for a camera render. In Python,

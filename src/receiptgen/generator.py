@@ -43,6 +43,17 @@ _RESTAURANT_PHOTO = PhotoConfig(
     blur=0.36,
     jpeg_quality=88,
 )
+_PRODUCE_PHOTO = PhotoConfig(
+    scale=1.48,
+    margin=0.15,
+    bend=0.18,
+    shadow=0.40,
+    lighting=0.09,
+    fade=0.11,
+    grain=1.25,
+    blur=0.26,
+    jpeg_quality=92,
+)
 _FAST_FOOD_FONT_FILES = {
     "share-tech-mono": "fast_food/fonts/ShareTechMono-Regular.ttf",
     "till-check-mono": "restaurant/fonts/TillCheckMono-Regular.ttf",
@@ -158,7 +169,9 @@ class ReceiptGenerator:
                 raise ValueError(f"no merchant profile named {requested!r} for {preset.value}")
             self._catalog = None
             if fonts is None:
-                fonts = FontBook(paths=(language_dir("english") / "fonts/cour.ttf",))
+                fonts = FontBook(
+                    paths=(language_dir("english") / _FAST_FOOD_FONT_FILES["share-tech-mono"],)
+                )
         else:
             self._catalog = catalog or Catalog.load(
                 catalog_language,
@@ -266,6 +279,11 @@ class ReceiptGenerator:
             decorate = None
             overrides = photo_config.model_dump(exclude_unset=True) if photo_config else {}
             photo_config = _RESTAURANT_PHOTO.model_copy(update=overrides)
+        elif produce and photo_config is not None:
+            decorate = None
+            photo_config = _PRODUCE_PHOTO.model_copy(
+                update=photo_config.model_dump(exclude_unset=True)
+            )
         else:
             decorate = None
             if photo_config is None:
@@ -310,6 +328,8 @@ class ReceiptGenerator:
                 image = _apply_photo(
                     image, photo_config, seed=photo_seed, frame_aspect=0.75, restaurant_frame=True
                 )
+            elif produce:
+                image = _apply_photo(image, photo_config, seed=photo_seed, produce_frame=True)
             else:
                 image = apply_photo(image, photo_config, seed=photo_seed)
 

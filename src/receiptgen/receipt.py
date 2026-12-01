@@ -60,7 +60,7 @@ class Receipt:
                 LayoutPreset.FAST_FOOD: 0.75,
                 LayoutPreset.FAST_FOOD_HEBREW: 0.82,
                 LayoutPreset.RESTAURANT: 0.64,
-                LayoutPreset.PRODUCE: 0.78,
+                LayoutPreset.PRODUCE: 0.83,
             }.get(layout.preset, 1.0),
         )
         self._data: ReceiptData | None = None
