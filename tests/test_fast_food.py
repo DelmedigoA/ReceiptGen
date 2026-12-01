@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 import numpy as np
+import pytest
 from PIL import Image
 
 from receiptgen import (
@@ -274,3 +275,33 @@ def test_fast_food_variations_default_on_and_fonts_have_equal_seeded_odds() -> N
             )
         ).generate(seed=seed)
         assert auto.image.tobytes() == explicit.image.tobytes()
+
+
+def test_fast_food_bend_surface_is_opt_in(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Only the bend variation uses the surface warp; other paths stay unchanged."""
+    from receiptgen import photo
+
+    calls: list[int] = []
+    original = photo._bend_surface
+
+    def spy(*args: object, **kwargs: object) -> tuple[Image.Image, Image.Image]:
+        calls.append(1)
+        return original(*args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(photo, "_bend_surface", spy)
+    base = ReceiptConfig(
+        layout=LayoutConfig.fast_food(),
+        noise=NoiseConfig(enabled=False),
+        rotation=RotationConfig(enabled=False),
+        photo=PhotoConfig(scale=1.0),
+        fast_food=FastFoodConfig(variations=()),
+    )
+
+    ReceiptGenerator(base).generate(seed=20)
+    assert calls == []
+
+    varied = base.model_copy(update={"fast_food": FastFoodConfig(variations=("bend",))})
+    receipt = ReceiptGenerator(varied).generate(seed=20)
+
+    assert calls
+    assert receipt.image.mode == "RGB"
