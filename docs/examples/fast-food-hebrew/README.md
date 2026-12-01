@@ -1,8 +1,9 @@
 # Hebrew fast-food before and after
 
-Both receipts use seed 22. The before image is the English fast-food preset as
-it renders on `main`; `after-english` applies the wider amount inset to that same
-preset; `after` is the opt-in `fast-food-hebrew` preset.
+All receipts use seed 22. `before` is the English fast-food preset on `main`;
+`after-english` applies the wider amount inset to that same preset. `before-hebrew`
+was captured at commit `4f3f010` before the inset was widened; `after` is the
+current `fast-food-hebrew` preset.
 
 ```sh
 uv run receiptgen --layout fast-food --seed 22 -o before.jpg
