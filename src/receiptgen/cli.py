@@ -101,9 +101,20 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--layout",
-        choices=("random", "classic", "legacy", "thermal", "fast-food", "restaurant"),
+        choices=(
+            "random",
+            "classic",
+            "legacy",
+            "thermal",
+            "fast-food",
+            "fast-food-hebrew",
+            "restaurant",
+        ),
         default="random",
-        help=("receipt layout (thermal, fast-food, and restaurant use English/US content)"),
+        help=(
+            "receipt layout (thermal, fast-food, fast-food-hebrew, and restaurant "
+            "use their own locale defaults)"
+        ),
     )
     parser.add_argument(
         "--shuffle-sections",
@@ -139,7 +150,10 @@ def _build_parser() -> argparse.ArgumentParser:
         "--photo",
         action=argparse.BooleanOptionalAction,
         default=None,
-        help=("apply the photo-realistic camera pass; defaults to enabled for English layouts"),
+        help=(
+            "apply the photo-realistic camera pass; defaults to enabled for English "
+            "and fast-food layouts"
+        ),
     )
     parser.add_argument(
         "--background",
@@ -269,7 +283,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run the command-line interface and return a process exit code."""
     parser = _build_parser()
     args = parser.parse_args(argv)
-    if args.layout != "fast-food" and any(
+    if args.layout not in ("fast-food", "fast-food-hebrew") and any(
         (
             args.fast_food_font,
             args.stickers,
@@ -280,7 +294,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ):
         parser.error(
             "--fast-food-font, --stickers, --edge-print, --vary-fast-food, and "
-            "--no-fast-food-variation require --layout fast-food"
+            "--no-fast-food-variation require a fast-food layout"
         )
     output_format, out_is_file = _resolve_format(args.out, args.format, args.count, parser)
 
@@ -299,6 +313,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "legacy": LayoutConfig.legacy(),
             "thermal": LayoutConfig.thermal(),
             "fast-food": LayoutConfig.fast_food(),
+            "fast-food-hebrew": LayoutConfig.fast_food_hebrew(),
             "restaurant": LayoutConfig.restaurant(),
         }[args.layout]
         if args.shuffle_sections:

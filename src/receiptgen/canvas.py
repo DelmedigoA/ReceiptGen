@@ -148,19 +148,24 @@ class Canvas:
         x: int,
         font_size: int,
         fill: int | None = None,
+        direction: str | None = None,
     ) -> None:
         """Draw one line at an explicit horizontal position.
 
         Unlike :meth:`text`, this method does not derive the x position from
         the text width. It is intended for multi-column rows where one side is
         left-aligned and the other is right-aligned on the same line.
+
+        ``direction`` overrides the canvas direction for one line. Use it for
+        an LTR timestamp on an otherwise RTL receipt.
         """
         font = self._font(font_size)
+        text_direction = direction or self.direction
         line_height = text_height(font, text)
         self._ensure_height(self.y + line_height + 1)
 
         if self._horizontal_scale != 1.0:
-            left, top, right, bottom = font.getbbox(text, direction=self.direction)
+            left, top, right, bottom = font.getbbox(text, direction=text_direction)
             if right > left and bottom > top:
                 mask = Image.new("L", (right - left, bottom - top))
                 ImageDraw.Draw(mask).text(
@@ -168,7 +173,7 @@ class Canvas:
                     text,
                     fill=255,
                     font=font,
-                    direction=self.direction,
+                    direction=text_direction,
                 )
                 mask = mask.resize(
                     (max(1, round(mask.width * self._horizontal_scale)), mask.height),
@@ -184,7 +189,7 @@ class Canvas:
             text=text,
             fill=self.ink if fill is None else fill,
             font=font,
-            direction=self.direction,
+            direction=text_direction,
         )
         self._line_height = line_height
 

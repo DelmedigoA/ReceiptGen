@@ -16,6 +16,7 @@ from .config import FastFoodConfig, NoiseConfig, PhotoConfig, ReceiptConfig, Rot
 from .generator import ReceiptGenerator, generate_receipt
 from .layout import (
     CLASSIC_SECTIONS,
+    FAST_FOOD_HEBREW_SECTIONS,
     FAST_FOOD_SECTIONS,
     LEGACY_SECTIONS,
     RANDOM_PRESETS,
@@ -31,10 +32,11 @@ from .noise import apply_noise
 from .photo import apply_photo
 from .rotation import apply_rotation
 
-__version__ = "2.4.0"
+__version__ = "2.5.0"
 
 __all__ = [
     "CLASSIC_SECTIONS",
+    "FAST_FOOD_HEBREW_SECTIONS",
     "FAST_FOOD_SECTIONS",
     "LEGACY_SECTIONS",
     "RANDOM_PRESETS",

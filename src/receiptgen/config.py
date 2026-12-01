@@ -58,7 +58,7 @@ class PhotoConfig(BaseModel):
     The pass turns a flat rendered receipt into a phone-photo scene: colored
     thermal paper, a bent page, a light-wood tabletop, a contact shadow, uneven
     lighting, and JPEG grain. It is opt-in for the Israeli templates and
-    enabled by default for the English templates.
+    enabled by default for the English and fast-food templates.
 
     Attributes:
         enabled: Apply the photo pass. Disabled leaves a flat rendered image.
@@ -112,13 +112,25 @@ FastFoodFont = Literal[
     "till-mono",
     "ibm-plex-mono",
     "courier",
+    "heebo",
+    "heebo-medium",
+    "heebo-bold",
+    "david",
+    "arial",
+    "gisha",
+    "calibri",
     "auto",
 ]
 FAST_FOOD_FONTS = get_args(FastFoodFont)
 
 
 class FastFoodConfig(BaseModel):
-    """Independent fast-food appearance controls. Auto choices use the receipt seed."""
+    """Independent fast-food appearance controls. Auto choices use the receipt seed.
+
+    Font names are language-specific: the English pool uses the monospaced faces
+    and the Hebrew pool uses Hebrew faces. A mismatched explicit font is rejected
+    when the receipt is generated.
+    """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -151,8 +163,9 @@ class ReceiptConfig(BaseModel):
         barcode_width: Rendered barcode width, clamped to the canvas width.
         noise: Scanner-noise settings.
         rotation: 2D and perspective rotation settings.
-        photo: Camera-pass settings. ``None`` enables it for the English templates.
-        fast_food: Appearance overrides for the fast-food layout.
+        photo: Camera-pass settings. ``None`` enables it for the English templates
+            and both fast-food layouts.
+        fast_food: Appearance overrides for the fast-food layouts.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -202,6 +215,27 @@ class ReceiptConfig(BaseModel):
                 "min_items": 2 if varied_length else 7,
                 "max_items": 14 if varied_length else 10,
                 "vat_rate": 0.0825,
+                **values,
+            }
+
+        if preset == LayoutPreset.FAST_FOOD_HEBREW:
+            style = values.get("fast_food")
+            variations = (
+                style.get("variations", DEFAULT_FAST_FOOD_VARIATIONS)
+                if isinstance(style, dict)
+                else getattr(style, "variations", DEFAULT_FAST_FOOD_VARIATIONS)
+            )
+            varied_length = (
+                isinstance(variations, (tuple, list, set, frozenset)) and "length" in variations
+            )
+            return {
+                "language": "hebrew",
+                "faker_locale": "he_IL",
+                "direction": "rtl",
+                "max_product_name_length": 26,
+                "min_items": 2 if varied_length else 7,
+                "max_items": 14 if varied_length else 10,
+                "vat_rate": 0.18,
                 **values,
             }
 
