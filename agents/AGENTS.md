@@ -8,6 +8,9 @@ The companion workflow is
 [`skills/receipt-layouts/SKILL.md`](skills/receipt-layouts/SKILL.md). Load it
 before changing a layout.
 
+For bundled product and store lists, merchant profiles, or a new language,
+use [`skills/receipt-datasets/SKILL.md`](skills/receipt-datasets/SKILL.md).
+
 ## Mission
 
 Turn a receipt-photo dataset into a new, reproducible ReceiptGen template:
