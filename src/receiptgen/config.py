@@ -57,8 +57,8 @@ class PhotoConfig(BaseModel):
 
     The pass turns a flat rendered receipt into a phone-photo scene: colored
     thermal paper, a bent page, a light-wood tabletop, a contact shadow, uneven
-    lighting, and JPEG grain. It is opt-in for the Israeli templates and
-    enabled by default for the English and fast-food templates.
+    lighting, and JPEG grain. It is opt-in for the Israeli grocery and produce
+    templates and enabled by default for thermal, restaurant, and fast food.
 
     Attributes:
         enabled: Apply the photo pass. Disabled leaves a flat rendered image.
@@ -182,14 +182,15 @@ class ReceiptConfig(BaseModel):
         faker_locale: Locale used for addresses, domains, and email addresses.
         direction: Text direction passed to Pillow. Hebrew uses ``rtl``.
         max_product_name_length: Product names at or above this length are
-            excluded so a row cannot overflow the page.
+            excluded when loading a name catalogue. The produce renderer fits
+            names from its merchant profiles to the available width.
         min_items: Fewest line items on a receipt.
         max_items: Most line items on a receipt.
         vat_rate: VAT rate added to the item subtotal.
         barcode_width: Rendered barcode width, clamped to the canvas width.
         noise: Scanner-noise settings.
         rotation: 2D and perspective rotation settings.
-        photo: Camera-pass settings. ``None`` enables it for the English templates
+        photo: Camera-pass settings. ``None`` enables it for thermal, restaurant,
             and both fast-food layouts.
         fast_food: Appearance overrides for both fast-food layouts.
         semantic: Opt-in coherent merchant and transaction generation.
@@ -217,8 +218,8 @@ class ReceiptConfig(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def _default_us_check_content(cls, values: object) -> object:
-        """Default opt-in restaurant presets to US content while honoring overrides."""
+    def _default_preset_content(cls, values: object) -> object:
+        """Set family-specific content defaults while honoring overrides."""
         if not isinstance(values, dict):
             return values
         layout = values.get("layout")
@@ -278,13 +279,27 @@ class ReceiptConfig(BaseModel):
                 "vat_rate": 0.0775,
                 **values,
             }
+        if preset == LayoutPreset.PRODUCE:
+            return {
+                "language": "english",
+                "faker_locale": "en_US",
+                "direction": "ltr",
+                "min_items": 12,
+                "max_items": 18,
+                "vat_rate": 0.0,
+                **values,
+            }
         return values
 
     @model_validator(mode="after")
-    def _validate_item_range(self) -> Self:
-        """Reject an inverted item range with an actionable message."""
+    def _validate_content(self) -> Self:
+        """Reject an inverted item range or a locale incompatible with the preset."""
         if self.max_items < self.min_items:
             raise ValueError("max_items cannot be smaller than min_items")
+        if self.layout.preset is LayoutPreset.PRODUCE and (
+            self.language != "english" or self.direction != "ltr"
+        ):
+            raise ValueError("produce requires English left-to-right content")
         return self
 
     def sample_layout(self, rng: random.Random) -> Layout:

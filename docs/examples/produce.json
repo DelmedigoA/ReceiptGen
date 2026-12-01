@@ -1,0 +1,227 @@
+{
+  "seed": 22,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "produce.png",
+  "layout": {
+    "preset": "produce",
+    "width": 388,
+    "height": 950,
+    "text_size": 18,
+    "sections": [
+      "store",
+      "details",
+      "items",
+      "summary",
+      "payment",
+      "receipt_id",
+      "footer"
+    ]
+  },
+  "store": "Willow Street Grocer",
+  "date": "08-26-2023",
+  "receipt_id": "18752",
+  "branch": "027",
+  "checkout": "06",
+  "phone": "(503) 555-0137",
+  "fax": "(503) 555-0137",
+  "address": "64 Willow Street\nMaple Junction, OR",
+  "email": "hello@willowstreetgrocer.example",
+  "domain": "willowstreetgrocer.example",
+  "items": [
+    {
+      "code": "7714915621515",
+      "name": "SHELL PASTA",
+      "quantity": 1.0,
+      "unit_price": 2.69,
+      "total": 2.69,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "staple"
+    },
+    {
+      "code": "7520904830045",
+      "name": "ITALIAN PARSLEY",
+      "quantity": 3.0,
+      "unit_price": 1.19,
+      "total": 3.57,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "produce"
+    },
+    {
+      "code": "7215259098845",
+      "name": "BROCCOLI CROWNS",
+      "quantity": 1.23,
+      "unit_price": 2.59,
+      "total": 3.19,
+      "weighed": true,
+      "weighed_price": 2.59,
+      "category": "produce",
+      "weight_unit": "lb"
+    },
+    {
+      "code": "7014634152772",
+      "name": "SOURDOUGH LOAF",
+      "quantity": 2.0,
+      "unit_price": 5.59,
+      "total": 11.18,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "staple"
+    },
+    {
+      "code": "7561943813645",
+      "name": "HASS AVOCADO",
+      "quantity": 3.0,
+      "unit_price": 1.59,
+      "total": 4.77,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "produce"
+    },
+    {
+      "code": "7658120904857",
+      "name": "WHOLE MILK",
+      "quantity": 1.0,
+      "unit_price": 3.99,
+      "total": 3.99,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "staple"
+    },
+    {
+      "code": "7830892664244",
+      "name": "RED GRAPES",
+      "quantity": 1.94,
+      "unit_price": 3.09,
+      "total": 5.99,
+      "weighed": true,
+      "weighed_price": 3.09,
+      "category": "produce",
+      "weight_unit": "lb"
+    },
+    {
+      "code": "7908050159763",
+      "name": "NAVEL ORANGES",
+      "quantity": 0.95,
+      "unit_price": 1.89,
+      "total": 1.8,
+      "weighed": true,
+      "weighed_price": 1.89,
+      "category": "produce",
+      "weight_unit": "lb"
+    },
+    {
+      "code": "7906937950501",
+      "name": "SWEET POTATOES",
+      "quantity": 2.47,
+      "unit_price": 1.49,
+      "total": 3.68,
+      "weighed": true,
+      "weighed_price": 1.49,
+      "category": "produce",
+      "weight_unit": "lb"
+    },
+    {
+      "code": "7575758121519",
+      "name": "GALA APPLES",
+      "quantity": 2.03,
+      "unit_price": 2.39,
+      "total": 4.85,
+      "weighed": true,
+      "weighed_price": 2.39,
+      "category": "produce",
+      "weight_unit": "lb"
+    },
+    {
+      "code": "7850253294085",
+      "name": "SNAP PEAS",
+      "quantity": 2.62,
+      "unit_price": 4.09,
+      "total": 10.72,
+      "weighed": true,
+      "weighed_price": 4.09,
+      "category": "produce",
+      "weight_unit": "lb"
+    },
+    {
+      "code": "7244067562102",
+      "name": "BROWN RICE 1 LB",
+      "quantity": 2.0,
+      "unit_price": 2.69,
+      "total": 5.38,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "staple"
+    },
+    {
+      "code": "7354752774502",
+      "name": "CARROTS",
+      "quantity": 2.56,
+      "unit_price": 1.39,
+      "total": 3.56,
+      "weighed": true,
+      "weighed_price": 1.39,
+      "category": "produce",
+      "weight_unit": "lb"
+    },
+    {
+      "code": "7686355652001",
+      "name": "BANANAS",
+      "quantity": 2.16,
+      "unit_price": 0.79,
+      "total": 1.71,
+      "weighed": true,
+      "weighed_price": 0.79,
+      "category": "produce",
+      "weight_unit": "lb"
+    },
+    {
+      "code": "7195300993561",
+      "name": "ROMA TOMATOES",
+      "quantity": 2.79,
+      "unit_price": 2.09,
+      "total": 5.83,
+      "weighed": true,
+      "weighed_price": 2.09,
+      "category": "produce",
+      "weight_unit": "lb"
+    },
+    {
+      "code": "7970732239230",
+      "name": "ROMAINE HEARTS",
+      "quantity": 1.0,
+      "unit_price": 3.59,
+      "total": 3.59,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "produce"
+    },
+    {
+      "code": "7811572731015",
+      "name": "CILANTRO BUNCH",
+      "quantity": 2.0,
+      "unit_price": 1.09,
+      "total": 2.18,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "produce"
+    }
+  ],
+  "subtotal": 78.68,
+  "vat_rate": 0.0,
+  "vat": 0.0,
+  "total": 78.68,
+  "barcode": "O1OL4EQHLWXMZQV54J",
+  "time": "10:50AM",
+  "payment_method": "CASH",
+  "produce": {
+    "profile_id": "willow-street-grocer",
+    "hours": "OPEN 7:00AM TO 8:00PM DAILY",
+    "item_count": 24,
+    "cash_tendered": 80.0,
+    "change": 1.32
+  }
+}

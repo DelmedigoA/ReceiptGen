@@ -13,6 +13,7 @@ from .config import ReceiptConfig
 from .content import build_receipt_data
 from .layout import Layout, LayoutPreset
 from .models import ReceiptData
+from .produce import ProduceRenderer
 from .renderer import ReceiptRenderer
 from .restaurant import RestaurantRenderer
 
@@ -21,7 +22,7 @@ class Receipt:
     """Generate the content for one receipt and render its layout."""
 
     _config: ReceiptConfig
-    _catalog: Catalog
+    _catalog: Catalog | None
     _rng: random.Random
     _layout: Layout
     _canvas: Canvas
@@ -32,7 +33,7 @@ class Receipt:
     def __init__(
         self,
         config: ReceiptConfig,
-        catalog: Catalog,
+        catalog: Catalog | None,
         rng: random.Random,
         *,
         layout: Layout,
@@ -54,11 +55,12 @@ class Receipt:
             height=layout.height,
             font_path=font_path,
             direction=config.direction,
-            ink=55 if layout.preset is LayoutPreset.RESTAURANT else BLACK,
+            ink={LayoutPreset.RESTAURANT: 55, LayoutPreset.PRODUCE: 32}.get(layout.preset, BLACK),
             horizontal_scale={
                 LayoutPreset.FAST_FOOD: 0.75,
                 LayoutPreset.FAST_FOOD_HEBREW: 0.82,
                 LayoutPreset.RESTAURANT: 0.64,
+                LayoutPreset.PRODUCE: 0.78,
             }.get(layout.preset, 1.0),
         )
         self._data: ReceiptData | None = None
@@ -82,6 +84,8 @@ class Receipt:
         )
         if self._layout.preset is LayoutPreset.RESTAURANT:
             RestaurantRenderer(data, self._layout, self._canvas).render()
+        elif self._layout.preset is LayoutPreset.PRODUCE:
+            ProduceRenderer(data, self._layout, self._canvas).render()
         else:
             ReceiptRenderer(
                 data,

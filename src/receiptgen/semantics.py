@@ -1,9 +1,7 @@
-"""Opt-in semantic transactions with integer-cent arithmetic and validation.
+"""Profile-backed transactions with integer-cent arithmetic and validation.
 
-This module is intentionally separate from the legacy content builder. When
-``SemanticConfig.enabled`` is set, one merchant profile supplies identity,
-menu, prices, and combo rules, and every printed value is derived from the
-validated transaction. Legacy generation never imports or calls this module.
+One merchant profile supplies identity, menu, prices, and combo rules. The
+produce preset uses this by default and other presets can opt in.
 """
 
 from __future__ import annotations
@@ -11,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import random
 from dataclasses import dataclass
+from typing import Literal
 
 from .catalog import Catalog
 from .config import ReceiptConfig
@@ -23,7 +22,14 @@ from .identifiers import (
     random_us_date,
 )
 from .layout import LayoutPreset
-from .models import GratuitySuggestion, ItemModifier, LineItem, ReceiptData, RestaurantCheck
+from .models import (
+    GratuitySuggestion,
+    ItemModifier,
+    LineItem,
+    ProduceCheckout,
+    ReceiptData,
+    RestaurantCheck,
+)
 from .profiles import MenuProduct, MerchantProfile, profiles_for_preset
 
 
@@ -66,6 +72,7 @@ class TransactionLine:
     total_cents: int
     modifiers: tuple[TransactionModifier, ...] = ()
     discount_cents: int = 0
+    category: Literal["produce", "staple"] | None = None
 
     @property
     def quantity(self) -> float:
@@ -214,6 +221,8 @@ def to_receipt_data(transaction: SemanticTransaction, config: ReceiptConfig) -> 
                 )
                 for modifier in line.modifiers
             ),
+            category=line.category,
+            weight_unit="lb" if line.category == "produce" and line.weighed else None,
         )
         for line in transaction.lines
     )
@@ -238,6 +247,30 @@ def to_receipt_data(transaction: SemanticTransaction, config: ReceiptConfig) -> 
         payment_method=identity.payment_method,
         order_number=identity.order_number,
         restaurant=identity.restaurant,
+        produce=_produce_checkout(transaction),
+    )
+
+
+def _us_clock(hour: int, minute: int = 0) -> str:
+    """Format a compact 12-hour time for the market receipt."""
+    return f"{hour % 12 or 12}:{minute:02d}{'AM' if hour < 12 else 'PM'}"
+
+
+def _produce_checkout(transaction: SemanticTransaction) -> ProduceCheckout | None:
+    """Expose market hours and the same cash values used by the validator."""
+    hours = transaction.profile.hours
+    tender = transaction.tender_cents
+    change = transaction.change_cents
+    if hours is None or tender is None or change is None:
+        return None
+    return ProduceCheckout(
+        profile_id=transaction.profile.profile_id,
+        hours=f"OPEN {_us_clock(hours.opens)} TO {_us_clock(hours.closes)} DAILY",
+        item_count=sum(
+            1 if line.weighed else line.quantity_milli // 1000 for line in transaction.lines
+        ),
+        cash_tendered=tender / 100,
+        change=change / 100,
     )
 
 
@@ -308,6 +341,14 @@ def _identity(
             table=f"{table}{rng.randint(1, 24)}",
             suggested_gratuity=suggestions,
         )
+    elif preset is LayoutPreset.PRODUCE:
+        hours = profile.hours
+        assert hours is not None
+        date = random_us_date(rng).replace("/", "-")
+        time = _us_clock(rng.randrange(hours.opens, hours.closes), rng.randrange(60))
+        payment_method = "CASH"
+        order_number = None
+        restaurant = None
     elif english:
         date = random_us_date(rng)
         time = random_time(rng)
@@ -348,25 +389,10 @@ def _identity(
     )
 
 
-def build_semantic_data(
-    config: ReceiptConfig,
-    catalog: Catalog,
-    seed: int,
-    preset: LayoutPreset,
-) -> ReceiptData:
-    """Build a coherent receipt from one merchant profile and its price rules.
-
-    Args:
-        config: Validated receipt settings, including the semantic options.
-        catalog: Catalogue used to detect injected product names.
-        seed: Receipt seed used to derive isolated random streams.
-        preset: Layout preset, which selects the merchant family.
-
-    Returns:
-        Validated receipt data ready for the unchanged renderers and serializers.
-    """
-    profile = _choose_profile(config, seed, preset)
-    menu = _injected_menu(config, catalog, profile, preset)
+def _semantic_lines(
+    config: ReceiptConfig, profile: MerchantProfile, menu: tuple[MenuProduct, ...], seed: int
+) -> list[TransactionLine]:
+    """Draw general purchases and optional combos from a semantic menu."""
     item_rng = random.Random(f"{seed}:semantic:items")
     combo_rng = random.Random(f"{seed}:semantic:combos")
     lines: list[TransactionLine] = []
@@ -396,11 +422,87 @@ def build_semantic_data(
                 modifiers=modifiers,
             )
         )
+    return lines
+
+
+def _produce_lines(
+    config: ReceiptConfig, profile: MerchantProfile, seed: int
+) -> list[TransactionLine]:
+    """Draw the required produce and pantry quotas from distinct product pools."""
+    count_rng = random.Random(f"{seed}:produce:count")
+    basket_rng = random.Random(f"{seed}:produce:basket")
+    quantity_rng = random.Random(f"{seed}:produce:quantity")
+    line_count = count_rng.randint(config.min_items, config.max_items)
+    produce_count = (
+        1 if line_count < 3 else basket_rng.randint((3 * line_count + 4) // 5, 4 * line_count // 5)
+    )
+    weighed_count = basket_rng.randint(produce_count // 2 + 1, produce_count)
+    products: list[MenuProduct] = []
+    for produce, weighed, count in (
+        (True, True, weighed_count),
+        (True, False, produce_count - weighed_count),
+        (False, False, line_count - produce_count),
+    ):
+        pool = [
+            item for item in profile.products if (item.produce, item.weighed) == (produce, weighed)
+        ]
+        distinct_count = min(len(pool), count)
+        products.extend(basket_rng.sample(pool, distinct_count))
+        products.extend(basket_rng.choices(pool, k=count - distinct_count))
+    basket_rng.shuffle(products)
+
+    lines = []
+    for item in products:
+        quantity_milli = (
+            10 * quantity_rng.randint(35, 300)
+            if item.weighed
+            else 1000 * quantity_rng.choice((1, 1, 1, 1, 2, 3))
+        )
+        lines.append(
+            TransactionLine(
+                code=_code_for(item.name),
+                name=item.name,
+                quantity_milli=quantity_milli,
+                unit_price_cents=item.price_cents,
+                weighed=item.weighed,
+                total_cents=_round_half_up(quantity_milli * item.price_cents, 1000),
+                category="produce" if item.produce else "staple",
+            )
+        )
+    return lines
+
+
+def build_semantic_data(
+    config: ReceiptConfig,
+    catalog: Catalog | None,
+    seed: int,
+    preset: LayoutPreset,
+) -> ReceiptData:
+    """Build a coherent receipt from one merchant profile and its price rules.
+
+    Args:
+        config: Validated receipt settings, including the semantic options.
+        catalog: Catalogue used to detect injected product names for older presets.
+        seed: Receipt seed used to derive isolated random streams.
+        preset: Layout preset, which selects the merchant family.
+
+    Returns:
+        Validated receipt data ready to render and serialize.
+    """
+    profile = _choose_profile(config, seed, preset)
+    if preset is LayoutPreset.PRODUCE:
+        lines = _produce_lines(config, profile, seed)
+    else:
+        if catalog is None:
+            raise ValueError(f"{preset.value} requires a product and store catalogue")
+        menu = _injected_menu(config, catalog, profile, preset)
+        lines = _semantic_lines(config, profile, menu, seed)
 
     subtotal = sum(line.total_cents + line.modifier_charge_cents() for line in lines)
     vat = _round_half_up(subtotal * profile.vat_rate_bp, 10_000)
     total = subtotal + vat
     unpaid = preset is LayoutPreset.RESTAURANT
+    tender_cents = (total + 499) // 500 * 500 if preset is LayoutPreset.PRODUCE else total
     transaction = SemanticTransaction(
         profile=profile,
         identity=_identity(
@@ -410,8 +512,8 @@ def build_semantic_data(
         subtotal_cents=subtotal,
         vat_cents=vat,
         total_cents=total,
-        tender_cents=None if unpaid else total,
-        change_cents=None if unpaid else 0,
+        tender_cents=None if unpaid else tender_cents,
+        change_cents=None if unpaid else tender_cents - total,
     )
     validate_transaction(transaction)
     return to_receipt_data(transaction, config)
