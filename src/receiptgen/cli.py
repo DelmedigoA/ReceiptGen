@@ -111,12 +111,15 @@ def _build_parser() -> argparse.ArgumentParser:
             "fast-food-hebrew",
             "restaurant",
             "produce",
+            "retail",
         ),
         default="random",
-        help=(
-            "receipt layout (thermal, fast-food, fast-food-hebrew, restaurant, and produce "
-            "use their own locale defaults)"
-        ),
+        help=("receipt layout (retail supports English or Hebrew)"),
+    )
+    parser.add_argument(
+        "--language",
+        choices=("english", "hebrew"),
+        help="print language for the retail layout (default: english)",
     )
     parser.add_argument(
         "--shuffle-sections",
@@ -309,6 +312,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             "--fast-food-font, --stickers, --edge-print, --vary-fast-food, and "
             "--no-fast-food-variation require a fast-food layout"
         )
+    if args.language is not None and args.layout != "retail":
+        parser.error("--language requires --layout retail")
     if args.profile is not None and not args.semantic and args.layout != "produce":
         parser.error("--profile requires --semantic or --layout produce")
     output_format, out_is_file = _resolve_format(args.out, args.format, args.count, parser)
@@ -331,6 +336,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "fast-food-hebrew": LayoutConfig.fast_food_hebrew(),
             "restaurant": LayoutConfig.restaurant(),
             "produce": LayoutConfig.produce(),
+            "retail": LayoutConfig.retail(),
         }[args.layout]
         if args.shuffle_sections:
             layout = layout.model_copy(
@@ -347,6 +353,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "min_items": 4,
                 "vat_rate": 0.0825,
             }
+        if args.language is not None:
+            content_settings["language"] = args.language
         if args.items is not None:
             content_settings["min_items"], content_settings["max_items"] = args.items
         toggles = {None: True, "on": True, "off": False, "auto": "auto"}

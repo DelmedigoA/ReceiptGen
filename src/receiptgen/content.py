@@ -28,7 +28,14 @@ from .identifiers import (
     random_us_phone,
 )
 from .layout import LayoutPreset
-from .models import GratuitySuggestion, ItemModifier, LineItem, ReceiptData, RestaurantCheck
+from .models import (
+    GratuitySuggestion,
+    ItemModifier,
+    LineItem,
+    ReceiptData,
+    RestaurantCheck,
+    RetailCheckout,
+)
 
 
 def build_receipt_data(
@@ -55,6 +62,8 @@ def build_receipt_data(
         )
     if catalog is None:
         raise ValueError(f"{preset.value} requires a product and store catalogue")
+    if preset is LayoutPreset.RETAIL:
+        return _retail_data(config, catalog, rng, seed=seed)
     if preset is LayoutPreset.RESTAURANT:
         return _restaurant_data(config, catalog, rng)
 
@@ -122,6 +131,86 @@ def build_receipt_data(
         time=time,
         payment_method=payment_method,
         order_number=order_number,
+    )
+
+
+def _retail_data(
+    config: ReceiptConfig,
+    catalog: Catalog,
+    rng: random.Random,
+    *,
+    seed: int | None,
+) -> ReceiptData:
+    """Build a settled retail checkout with one tax rate and card tender."""
+    if seed is None:
+        seed = rng.getrandbits(32)
+    merchant_rng = random.Random(f"{seed}:retail:merchant")
+    basket_rng = random.Random(f"{seed}:retail:basket")
+    checkout_rng = random.Random(f"{seed}:retail:checkout")
+
+    store = catalog.random_store(merchant_rng)
+    street_number = merchant_rng.randint(10, 99)
+    phone_suffix = merchant_rng.randint(100, 199)
+    hebrew = config.language == "hebrew"
+    if hebrew:
+        address = f"דרך האורן {street_number}"
+        phone = f"03-000-{phone_suffix:04d}"
+        price_bounds = (490, 12_990)
+        date = random_date(checkout_rng)
+    else:
+        address = f"{street_number} Lantern Way, Alder Crossing"
+        phone = f"(202) 555-{phone_suffix:04d}"
+        price_bounds = (149, 4999)
+        date = random_us_date(checkout_rng)
+        store = store.upper()
+
+    count = basket_rng.randint(config.min_items, config.max_items)
+    items: list[LineItem] = []
+    products: dict[str, LineItem] = {}
+    for name in catalog.sample_products(basket_rng, count):
+        name = name if hebrew else name.upper()
+        if name not in products:
+            price = basket_rng.randint(*price_bounds) / 100
+            products[name] = LineItem(
+                code=random_product_code(basket_rng),
+                name=name,
+                quantity=1,
+                unit_price=price,
+                total=price,
+                weighed=False,
+            )
+        items.append(products[name])
+
+    subtotal = sum(Decimal(str(item.total)) for item in items)
+    tax = (subtotal * Decimal(str(config.vat_rate))).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+    seconds = checkout_rng.randrange(60)
+    time = f"{random_time(checkout_rng)}:{seconds:02d}"
+    return ReceiptData(
+        store=store,
+        date=date,
+        time=time,
+        receipt_id=random_receipt_id(checkout_rng),
+        branch=random_branch(checkout_rng),
+        checkout=random_checkout(checkout_rng),
+        phone=phone,
+        fax=phone,
+        address=address,
+        email="orders@retail.example",
+        domain="retail.example",
+        items=tuple(items),
+        subtotal=float(subtotal),
+        vat_rate=config.vat_rate,
+        vat=float(tax),
+        total=float(subtotal + tax),
+        barcode=random_barcode(checkout_rng),
+        payment_method=checkout_rng.choice(("VISA", "MASTERCARD")),
+        retail=RetailCheckout(
+            operator=f"{checkout_rng.randrange(100):02d}",
+            card_last_four=f"{checkout_rng.randrange(10_000):04d}",
+            approval=f"{checkout_rng.randrange(1_000_000):06d}",
+        ),
     )
 
 

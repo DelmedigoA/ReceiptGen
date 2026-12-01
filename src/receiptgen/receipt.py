@@ -16,6 +16,7 @@ from .models import ReceiptData
 from .produce import ProduceRenderer
 from .renderer import ReceiptRenderer
 from .restaurant import RestaurantRenderer
+from .retail import RetailRenderer
 
 
 class Receipt:
@@ -61,6 +62,7 @@ class Receipt:
                 LayoutPreset.FAST_FOOD_HEBREW: 0.82,
                 LayoutPreset.RESTAURANT: 0.64,
                 LayoutPreset.PRODUCE: 0.83,
+                LayoutPreset.RETAIL: 0.86,
             }.get(layout.preset, 1.0),
         )
         self._data: ReceiptData | None = None
@@ -86,6 +88,14 @@ class Receipt:
             RestaurantRenderer(data, self._layout, self._canvas).render()
         elif self._layout.preset is LayoutPreset.PRODUCE:
             ProduceRenderer(data, self._layout, self._canvas).render()
+        elif self._layout.preset is LayoutPreset.RETAIL:
+            RetailRenderer(
+                data,
+                self._layout,
+                self._canvas,
+                barcode_font_path=self._barcode_font_path,
+                barcode_width=self._config.barcode_width,
+            ).render()
         else:
             ReceiptRenderer(
                 data,

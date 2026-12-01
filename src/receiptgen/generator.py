@@ -43,6 +43,13 @@ _RESTAURANT_PHOTO = PhotoConfig(
     blur=0.36,
     jpeg_quality=88,
 )
+_RETAIL_PHOTO = PhotoConfig(
+    margin=0.05,
+    bend=0.50,
+    lighting=0.46,
+    fade=0.12,
+    blur=0.35,
+)
 _PRODUCE_PHOTO = PhotoConfig(
     scale=1.48,
     margin=0.15,
@@ -154,6 +161,15 @@ class ReceiptGenerator:
             catalog_language = "english/restaurant"
             if fonts is None:
                 fonts = FontBook(paths=(language_dir("english") / _TILL_CHECK_MONO,))
+        if preset is LayoutPreset.RETAIL:
+            catalog_language = f"{catalog_language}/retail"
+            if fonts is None:
+                face = (
+                    _FAST_FOOD_FONT_FILES["share-tech-mono"]
+                    if self.config.language == "english"
+                    else _HEBREW_FAST_FOOD_FONT_FILES["heebo-medium"]
+                )
+                fonts = FontBook(paths=(language_dir(self.config.language) / face,))
         if preset is LayoutPreset.PRODUCE:
             from .profiles import profiles_for_preset
 
@@ -213,6 +229,11 @@ class ReceiptGenerator:
             raise ValueError(
                 "a produce layout and produce generator configuration are required together"
             )
+        retail = layout.preset is LayoutPreset.RETAIL
+        if retail != (self.config.layout.preset is LayoutPreset.RETAIL):
+            raise ValueError(
+                "a retail layout and retail generator configuration are required together"
+            )
         fast_food = layout.preset in (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW)
         hebrew_fast_food = layout.preset is LayoutPreset.FAST_FOOD_HEBREW
         restaurant = layout.preset is LayoutPreset.RESTAURANT
@@ -241,8 +262,8 @@ class ReceiptGenerator:
                     f"font {font!r} is not available for {layout.preset.value}; "
                     f"choose one of: {', '.join(candidates)}"
                 )
-        elif produce:
-            font_path = self._fonts.choose(random.Random(f"{seed}:produce:font"))
+        elif retail or produce:
+            font_path = self._fonts.choose(random.Random(f"{seed}:{layout.preset.value}:font"))
         else:
             if self.config.language == "hebrew" and not self._custom_fonts:
                 font_path = language_dir("hebrew") / _HEBREW_DEFAULT_FONT
@@ -279,6 +300,10 @@ class ReceiptGenerator:
             decorate = None
             overrides = photo_config.model_dump(exclude_unset=True) if photo_config else {}
             photo_config = _RESTAURANT_PHOTO.model_copy(update=overrides)
+        elif retail:
+            decorate = None
+            overrides = photo_config.model_dump(exclude_unset=True) if photo_config else {}
+            photo_config = _RETAIL_PHOTO.model_copy(update=overrides)
         elif produce and photo_config is not None:
             decorate = None
             photo_config = _PRODUCE_PHOTO.model_copy(
@@ -328,6 +353,8 @@ class ReceiptGenerator:
                 image = _apply_photo(
                     image, photo_config, seed=photo_seed, frame_aspect=0.75, restaurant_frame=True
                 )
+            elif retail:
+                image = _apply_photo(image, photo_config, seed=photo_seed, retail_paper=True)
             elif produce:
                 image = _apply_photo(image, photo_config, seed=photo_seed, produce_frame=True)
             else:

@@ -1,0 +1,75 @@
+{
+  "seed": 24,
+  "noisy": false,
+  "rotated": false,
+  "photo": true,
+  "image": "retail-hebrew.jpg",
+  "layout": {
+    "preset": "retail",
+    "width": 400,
+    "height": 750,
+    "text_size": 16,
+    "sections": [
+      "store",
+      "details",
+      "receipt_id",
+      "items",
+      "summary",
+      "payment",
+      "barcode",
+      "date",
+      "footer"
+    ]
+  },
+  "store": "בית האורן",
+  "date": "21-5-2024",
+  "receipt_id": "94600",
+  "branch": "633",
+  "checkout": "25",
+  "phone": "03-000-0191",
+  "fax": "03-000-0191",
+  "address": "דרך האורן 24",
+  "email": "orders@retail.example",
+  "domain": "retail.example",
+  "items": [
+    {
+      "code": "7541411005953",
+      "name": "מברשת שיניים",
+      "quantity": 1.0,
+      "unit_price": 129.76,
+      "total": 129.76,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7544623931653",
+      "name": "פנס קמפינג",
+      "quantity": 1.0,
+      "unit_price": 127.48,
+      "total": 127.48,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7259043989054",
+      "name": "נעלי בית",
+      "quantity": 1.0,
+      "unit_price": 53.59,
+      "total": 53.59,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 310.83,
+  "vat_rate": 0.18,
+  "vat": 55.95,
+  "total": 366.78,
+  "barcode": "1720305315278236",
+  "time": "17:33:43",
+  "payment_method": "VISA",
+  "retail": {
+    "operator": "79",
+    "card_last_four": "2603",
+    "approval": "058913"
+  }
+}

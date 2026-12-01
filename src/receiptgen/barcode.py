@@ -8,7 +8,7 @@ from typing import TypedDict
 
 import barcode
 from barcode.writer import ImageWriter
-from PIL import Image
+from PIL import Image, ImageOps
 
 
 class _BarcodeOptions(TypedDict, total=False):
@@ -38,25 +38,37 @@ _BARCODE_OPTIONS: _BarcodeOptions = {
 }
 
 
-def render_code39(number: str, *, width: int, font_path: Path) -> Image.Image:
+def render_code39(
+    number: str, *, width: int, font_path: Path, bars_height: int | None = None
+) -> Image.Image:
     """Render a Code39 barcode as a grayscale image at ``width`` pixels.
 
     Args:
         number: Value encoded in the barcode.
         width: Final rendered width in pixels. Height keeps the aspect ratio.
         font_path: Font for the digits printed beneath the bars.
+        bars_height: Draw only the supplied value as bars at this pixel height.
 
     Returns:
         A grayscale image with a white background.
     """
     options = {**_BARCODE_OPTIONS, "font_path": str(font_path)}
+    if bars_height is not None:
+        options["font_size"] = 0
     buffer = io.BytesIO()
     code39 = barcode.get_barcode_class("code39")
-    code39(number, writer=ImageWriter()).write(buffer, options=options)
+    code39(number, writer=ImageWriter(), add_checksum=bars_height is None).write(
+        buffer, options=options
+    )
     buffer.seek(0)
 
     with Image.open(buffer) as rendered:
         code = rendered.convert("L")
 
+    if bars_height is not None:
+        bounds = ImageOps.invert(code).getbbox()
+        if bounds:
+            code = code.crop((0, bounds[1], code.width, bounds[3]))
+        return code.resize((width, bars_height))
     height = max(1, int(code.height * (width / code.width)))
     return code.resize((width, height))

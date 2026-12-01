@@ -98,6 +98,27 @@ Use `hebrew` or `english` for grocery names, `hebrew/fast_food` or
 `english/fast_food` for fast food, and `english/restaurant` for restaurant
 checks. Semantic and produce receipts draw their menus from merchant profiles.
 
+## Generate a retail receipt
+
+`retail` is an opt-in general merchandise receipt with a compact register
+line, SKU and price columns, a settled card payment, and a transaction barcode.
+It defaults to English. Select Hebrew for a mirrored right-to-left layout and
+shekel amounts. The default photo closely frames the creased paper and uses a soft
+Augraphy lighting gradient. Use `--no-photo --no-noise --no-rotation` for flat print.
+
+```sh
+uv run --locked receiptgen --layout retail --language english --seed 24 --items 3 \
+  --no-noise --no-rotation --json -o retail-english.jpg
+uv run --locked receiptgen --layout retail --language hebrew --seed 24 --items 3 \
+  --no-noise --no-rotation --json -o retail-hebrew.jpg
+```
+
+- English [flat print](docs/examples/retail/retail-english-flat.png), [matching JSON](docs/examples/retail/retail-english-flat.json), and [photo](docs/examples/retail/retail-english.jpg)
+- Hebrew [flat print](docs/examples/retail/retail-hebrew-flat.png), [matching JSON](docs/examples/retail/retail-hebrew-flat.json), and [photo](docs/examples/retail/retail-hebrew.jpg)
+
+In Python, use `ReceiptConfig(layout=LayoutConfig.retail(), language="hebrew")`
+with `ReceiptGenerator`. Pass a `FontBook` to override the preset's bundled font.
+
 ## Generate a produce receipt
 
 `produce` is an opt-in English grocery preset with fruit and vegetables sold

@@ -100,6 +100,16 @@ class ProduceCheckout(BaseModel):
     change: float = Field(ge=0)
 
 
+class RetailCheckout(BaseModel):
+    """Synthetic operator and card details printed on a retail receipt."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    operator: str
+    card_last_four: str
+    approval: str
+
+
 class ReceiptData(BaseModel):
     """All values used to compose one receipt and its metadata.
 
@@ -125,6 +135,7 @@ class ReceiptData(BaseModel):
         order_number: Customer-facing pickup number on fast-food receipts.
         restaurant: Table-service details for restaurant checks.
         produce: Market hours and cash checkout details for produce receipts.
+        retail: Operator and masked card details for general retail receipts.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -150,6 +161,7 @@ class ReceiptData(BaseModel):
     order_number: str | None = None
     restaurant: RestaurantCheck | None = None
     produce: ProduceCheckout | None = None
+    retail: RetailCheckout | None = None
 
     @model_serializer(mode="wrap")
     def _serialize(self, handler: SerializerFunctionWrapHandler):  # noqa: ANN202
@@ -161,6 +173,8 @@ class ReceiptData(BaseModel):
             data.pop("restaurant", None)
         if self.produce is None:
             data.pop("produce", None)
+        if self.retail is None:
+            data.pop("retail", None)
         return data
 
     def as_dict(self) -> dict[str, object]:
