@@ -54,8 +54,8 @@ with the exact comparison and settings after each review round.
 
 ## Surface bend model
 
-As of `bend-realism`, the fast-food `bend` variation builds one paper surface
-and derives the warp, the shading, and the tabletop shadow from it. See
+The fast-food `bend` variation builds one paper surface and derives the
+warp, the shading, and the tabletop shadow from it. See
 `docs/bend-realism/README.md` for the parameter table and the before/after
 sheets.
 
