@@ -102,9 +102,14 @@ FastFoodVariation = Literal[
     "reverse",
     "columns",
     "pickup-spacing",
+    "stamps",
 ]
 FAST_FOOD_VARIATIONS = get_args(FastFoodVariation)
-DEFAULT_FAST_FOOD_VARIATIONS = FAST_FOOD_VARIATIONS
+# ``stamps`` stays opt-in until the look is approved, so existing seeds keep
+# their exact two fixed seals.
+DEFAULT_FAST_FOOD_VARIATIONS = tuple(
+    variation for variation in FAST_FOOD_VARIATIONS if variation != "stamps"
+)
 
 FastFoodFont = Literal[
     "share-tech-mono",

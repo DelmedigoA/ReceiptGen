@@ -226,22 +226,266 @@ def _folded_corner(paper: Image.Image, rng: random.Random) -> Image.Image:
     return Image.fromarray(np.clip(pixels, 0, 255).astype(np.uint8), "RGB")
 
 
-def _burger_mark(draw: ImageDraw.ImageDraw, x: int, y: int, size: int) -> None:
-    """Draw a fictional burger emblem inside a circular mark."""
+_PALETTES: dict[str, tuple[tuple[int, int, int], tuple[int, int, int]]] = {
+    "red-gold": (_RED, _GOLD),
+    "brick-navy": ((150, 45, 40), (36, 60, 96)),
+    "green-gold": ((36, 104, 70), _GOLD),
+}
+
+_STOCK_COLORS: dict[str, tuple[int, int, int]] = {
+    "cream": (248, 247, 237),
+    "warm-white": (252, 250, 242),
+    "kraft": (226, 212, 186),
+}
+
+STAMP_KINDS = ("burger", "chicken", "fries", "drink")
+STAMP_PALETTES = tuple(_PALETTES)
+STAMP_STOCKS = tuple(_STOCK_COLORS)
+
+# Prototype hook for the comparison-sheet script. It forces one stamp option
+# so a single choice can be reviewed in isolation. Not part of the public API.
+STAMP_OVERRIDES: dict[str, object] | None = None
+
+_STAMP_ANCHORS = (
+    (0.40, 0.02),
+    (0.46, -0.12),
+    (0.52, 0.05),
+    (0.58, -0.04),
+    (0.63, 0.10),
+    (0.66, -0.02),
+)
+_FULLY_VISIBLE_ANCHORS = (0, 2, 4)
+
+
+def _emblem_mark(
+    draw: ImageDraw.ImageDraw,
+    x: int,
+    y: int,
+    size: int,
+    *,
+    kind: str,
+    primary: tuple[int, int, int],
+    secondary: tuple[int, int, int],
+) -> None:
+    """Draw one fictional food emblem inside a circular mark."""
 
     def point(dx: float, dy: float) -> tuple[int, int]:
         return x + round(dx * size), y + round(dy * size)
 
-    draw.ellipse((point(0, 0), point(1, 1)), fill=_RED)
-    draw.pieslice((point(0.24, 0.23), point(0.76, 0.69)), 180, 360, fill=_GOLD)
+    draw.ellipse((point(0, 0), point(1, 1)), fill=primary)
+    if kind == "burger":
+        draw.pieslice((point(0.24, 0.23), point(0.76, 0.69)), 180, 360, fill=secondary)
+        draw.rounded_rectangle(
+            (point(0.24, 0.49), point(0.76, 0.55)), radius=max(1, size // 36), fill=secondary
+        )
+        draw.rounded_rectangle(
+            (point(0.28, 0.59), point(0.72, 0.69)), radius=max(1, size // 25), fill=secondary
+        )
+        for dx, dy in ((0.40, 0.38), (0.5, 0.32), (0.60, 0.38)):
+            draw.ellipse(
+                (point(dx - 0.018, dy - 0.018), point(dx + 0.018, dy + 0.018)), fill=primary
+            )
+    elif kind == "chicken":
+        draw.ellipse((point(0.22, 0.30), point(0.70, 0.76)), fill=secondary)
+        draw.ellipse((point(0.58, 0.24), point(0.76, 0.42)), fill=secondary)
+        draw.line((point(0.68, 0.32), point(0.82, 0.20)), fill=secondary, width=max(2, size // 18))
+        draw.ellipse((point(0.78, 0.12), point(0.88, 0.22)), fill=_STOCK_COLORS["cream"])
+        draw.ellipse((point(0.84, 0.18), point(0.94, 0.28)), fill=_STOCK_COLORS["cream"])
+    elif kind == "fries":
+        for dx in (0.32, 0.41, 0.50, 0.59, 0.68):
+            draw.rounded_rectangle(
+                (point(dx - 0.030, 0.20), point(dx + 0.030, 0.52)),
+                radius=max(1, size // 40),
+                fill=secondary,
+            )
+        draw.polygon(
+            (point(0.26, 0.42), point(0.74, 0.42), point(0.66, 0.80), point(0.34, 0.80)),
+            fill=secondary,
+        )
+        draw.line((point(0.40, 0.52), point(0.60, 0.52)), fill=primary, width=max(1, size // 30))
+    elif kind == "drink":
+        draw.polygon(
+            (point(0.32, 0.30), point(0.68, 0.30), point(0.62, 0.80), point(0.38, 0.80)),
+            fill=secondary,
+        )
+        draw.rectangle((point(0.27, 0.24), point(0.73, 0.32)), fill=secondary)
+        draw.line((point(0.57, 0.24), point(0.66, 0.08)), fill=secondary, width=max(2, size // 16))
+        draw.line((point(0.38, 0.40), point(0.62, 0.40)), fill=primary, width=max(1, size // 30))
+
+
+def _stamp_options(rng: random.Random) -> dict[str, object]:
+    """Sample one stamp's appearance, honoring prototype overrides."""
+
+    def forced(name: str) -> object | None:
+        return STAMP_OVERRIDES.get(name) if STAMP_OVERRIDES else None
+
+    kind = forced("kind") or rng.choices(STAMP_KINDS, weights=(60, 15, 15, 10))[0]
+    palette = forced("palette") or rng.choices(STAMP_PALETTES, weights=(70, 15, 15))[0]
+    stock = forced("stock") or rng.choices(STAMP_STOCKS, weights=(75, 15, 10))[0]
+    perforated = forced("perforated")
+    if perforated is None:
+        perforated = rng.random() < 0.20
+    wear = forced("wear")
+    if wear is None:
+        wear = rng.uniform(0.0, 0.12)
+    return {
+        "kind": kind,
+        "palette": palette,
+        "stock": stock,
+        "perforated": perforated,
+        "wear": wear,
+    }
+
+
+def _sticker(
+    paper: Image.Image,
+    *,
+    x: int,
+    y: int,
+    angle: float,
+    size: int,
+    noise: np.random.Generator,
+    kind: str = "burger",
+    palette: str = "red-gold",
+    stock: str = "cream",
+    perforated: bool = False,
+    wear: float = 0.0,
+) -> None:
+    """Paste a slightly tilted die-cut paper label and its contact shadow."""
+    primary, secondary = _PALETTES[palette]
+    stock_color = _STOCK_COLORS[stock]
+    tag = Image.new("RGBA", (size, round(size * 1.18)))
+    draw = ImageDraw.Draw(tag)
+    edge = tuple(max(0, channel - 18) for channel in stock_color)
     draw.rounded_rectangle(
-        (point(0.24, 0.49), point(0.76, 0.55)), radius=max(1, size // 36), fill=_GOLD
+        (0, 0, tag.width - 1, tag.height - 1),
+        radius=max(2, size // 16),
+        fill=stock_color,
+        outline=edge,
     )
-    draw.rounded_rectangle(
-        (point(0.28, 0.59), point(0.72, 0.69)), radius=max(1, size // 25), fill=_GOLD
+    if perforated:
+        _perforated_edge(draw, tag.width, tag.height, size, edge)
+    badge = round(size * 0.77)
+    _emblem_mark(
+        draw,
+        (size - badge) // 2,
+        (tag.height - badge) // 2,
+        badge,
+        kind=kind,
+        primary=primary,
+        secondary=secondary,
     )
-    for dx, dy in ((0.40, 0.38), (0.5, 0.32), (0.60, 0.38)):
-        draw.ellipse((point(dx - 0.018, dy - 0.018), point(dx + 0.018, dy + 0.018)), fill=_RED)
+    pixels = np.array(tag, dtype=np.float32)
+    yy, xx = np.ogrid[0 : tag.height, 0:size]
+    corner = np.exp(-(((xx / size - 0.91) / 0.22) ** 2 + ((yy / tag.height - 0.93) / 0.24) ** 2))
+    glare = np.exp(-(((xx / size - 0.34) / 0.36) ** 2 + ((yy / tag.height - 0.35) / 0.22) ** 2))
+    grain = noise.normal(0, 1.8, (tag.height, size))
+    ink = pixels[..., 0] - pixels[..., 1] > 37
+    pixels[..., :3] += (grain + 9 * glare - 13 * corner)[..., None]
+    pixels[..., :3] += (ink * (8 * glare + noise.normal(0, 2.2, ink.shape)))[..., None]
+    tag = Image.fromarray(np.clip(pixels, 0, 255).astype(np.uint8))
+    if wear > 0:
+        alpha = np.array(tag.getchannel("A"), dtype=np.float32)
+        distance = np.sqrt((xx / size - 1.0) ** 2 + (yy / tag.height - 1.0) ** 2)
+        alpha *= 1 - wear * np.clip((distance - 0.55) / 0.75, 0, 1)
+        tag.putalpha(Image.fromarray(alpha.astype(np.uint8)))
+    tag = tag.rotate(angle, resample=Image.Resampling.BICUBIC, expand=True)
+    shadow = Image.new("L", paper.size)
+    alpha = tag.getchannel("A")
+    shadow.paste(alpha, (x + max(1, size // 25), y + max(1, size // 19)))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(max(1, size / 24)))
+    paper.paste((76, 65, 57), (0, 0, *paper.size), shadow.point(lambda value: value * 0.19))
+    contact = Image.new("L", paper.size)
+    contact.paste(alpha, (x + 1, y + 1))
+    contact = contact.filter(ImageFilter.GaussianBlur(0.8))
+    paper.paste((76, 65, 57), (0, 0, *paper.size), contact.point(lambda value: value * 0.16))
+    paper.paste(tag, (x, y), tag)
+
+
+def _perforated_edge(
+    draw: ImageDraw.ImageDraw,
+    width: int,
+    height: int,
+    size: int,
+    ink: tuple[int, int, int],
+) -> None:
+    """Draw a dashed die-cut line inside the label border."""
+    inset = max(3, size // 20)
+    dash = max(2, size // 26)
+    step = dash * 2
+    for start in range(inset, width - inset, step):
+        end = min(start + dash, width - inset)
+        draw.line((start, inset, end, inset), fill=ink)
+        draw.line((start, height - inset, end, height - inset), fill=ink)
+    for start in range(inset + step, height - inset, step):
+        end = min(start + dash, height - inset)
+        draw.line((inset, start, inset, end), fill=ink)
+        draw.line((width - inset, start, width - inset, end), fill=ink)
+
+
+def _sample_stamp_layout(seed: int, width: int) -> list[dict[str, object]]:
+    """Return the seeded count, bounds, and appearance of every stamp."""
+    rng = random.Random(f"{seed}:stamps")
+    forced_count = STAMP_OVERRIDES.get("count") if STAMP_OVERRIDES else None
+    count = forced_count or rng.choices((1, 2, 3, 4), weights=(30, 55, 12, 3))[0]
+    count = max(1, min(4, int(count)))
+    first_anchor = rng.choice(_FULLY_VISIBLE_ANCHORS)
+    if count == 1:
+        anchor_indices = [first_anchor]
+    else:
+        remaining = [index for index in range(len(_STAMP_ANCHORS)) if index != first_anchor]
+        anchor_indices = [first_anchor, *rng.sample(remaining, count - 1)]
+    stamps: list[dict[str, object]] = []
+    for index in range(count):
+        stamp_rng = random.Random(f"{seed}:stamps:{index}")
+        options = _stamp_options(stamp_rng)
+        angle = stamp_rng.uniform(-18, -3)
+        roll = stamp_rng.random()
+        if roll < 0.10:
+            angle = stamp_rng.uniform(2, 12)
+        elif roll < 0.18:
+            angle = stamp_rng.uniform(-2, 2)
+        scale = stamp_rng.triangular(0.15, 0.21, 0.18)
+        if index >= 2:
+            scale *= 0.92
+        size = max(20, round(width * scale))
+        anchor_x, anchor_y = _STAMP_ANCHORS[anchor_indices[index]]
+        x = round(width * (anchor_x + stamp_rng.uniform(-0.025, 0.025)))
+        y = round(width * (anchor_y + stamp_rng.uniform(-0.025, 0.025)))
+        max_bottom = round(width * 0.335)
+        y = min(y, max_bottom - round(size * 1.18))
+        if index == 0:
+            y = max(y, 0)
+        stamps.append(
+            {
+                "x": x,
+                "y": y,
+                "angle": angle,
+                "size": size,
+                "noise_index": index,
+                **options,
+            }
+        )
+    stamps.sort(key=lambda stamp: abs(float(stamp["angle"])), reverse=True)
+    return stamps
+
+
+def _random_stamps(paper: Image.Image, seed: int, width: int) -> None:
+    """Draw the stamped order seals for one receipt."""
+    for stamp in _sample_stamp_layout(seed, width):
+        _sticker(
+            paper,
+            x=int(stamp["x"]),
+            y=int(stamp["y"]),
+            angle=float(stamp["angle"]),
+            size=int(stamp["size"]),
+            noise=np.random.default_rng(np.random.SeedSequence([seed, int(stamp["noise_index"])])),
+            kind=str(stamp["kind"]),
+            palette=str(stamp["palette"]),
+            stock=str(stamp["stock"]),
+            perforated=bool(stamp["perforated"]),
+            wear=float(stamp["wear"]),
+        )
 
 
 def _edge_legend(
@@ -280,43 +524,6 @@ def _edge_legend(
         x = width - label.width - max(2, width // 55)
     for top in range(-label.height // 3, height, label.height):
         paper.paste(label, (x, top), label)
-
-
-def _sticker(
-    paper: Image.Image, *, x: int, y: int, angle: float, noise: np.random.Generator
-) -> None:
-    """Paste a slightly tilted die-cut paper label and its contact shadow."""
-    size = max(20, round(paper.width * 0.18))
-    tag = Image.new("RGBA", (size, round(size * 1.18)))
-    draw = ImageDraw.Draw(tag)
-    draw.rounded_rectangle(
-        (0, 0, tag.width - 1, tag.height - 1),
-        radius=max(2, size // 16),
-        fill=(248, 247, 237),
-        outline=(228, 225, 215),
-    )
-    badge = round(size * 0.77)
-    _burger_mark(draw, (size - badge) // 2, (tag.height - badge) // 2, badge)
-    pixels = np.array(tag, dtype=np.float32)
-    yy, xx = np.ogrid[0 : tag.height, 0:size]
-    corner = np.exp(-(((xx / size - 0.91) / 0.22) ** 2 + ((yy / tag.height - 0.93) / 0.24) ** 2))
-    glare = np.exp(-(((xx / size - 0.34) / 0.36) ** 2 + ((yy / tag.height - 0.35) / 0.22) ** 2))
-    grain = noise.normal(0, 1.8, (tag.height, size))
-    ink = pixels[..., 0] - pixels[..., 1] > 37
-    pixels[..., :3] += (grain + 9 * glare - 13 * corner)[..., None]
-    pixels[..., :3] += (ink * (8 * glare + noise.normal(0, 2.2, ink.shape)))[..., None]
-    tag = Image.fromarray(np.clip(pixels, 0, 255).astype(np.uint8))
-    tag = tag.rotate(angle, resample=Image.Resampling.BICUBIC, expand=True)
-    shadow = Image.new("L", paper.size)
-    alpha = tag.getchannel("A")
-    shadow.paste(alpha, (x + max(1, size // 25), y + max(1, size // 19)))
-    shadow = shadow.filter(ImageFilter.GaussianBlur(max(1, size / 24)))
-    paper.paste((76, 65, 57), (0, 0, *paper.size), shadow.point(lambda value: value * 0.19))
-    contact = Image.new("L", paper.size)
-    contact.paste(alpha, (x + 1, y + 1))
-    contact = contact.filter(ImageFilter.GaussianBlur(0.8))
-    paper.paste((76, 65, 57), (0, 0, *paper.size), contact.point(lambda value: value * 0.16))
-    paper.paste(tag, (x, y), tag)
 
 
 def _asterisks(
@@ -438,19 +645,24 @@ def decorate_fast_food(
         )
     if header and stickers:
         width = paper.width
-        sticker_noise = np.random.default_rng(seed)
-        _sticker(
-            paper,
-            x=round(width * 0.47),
-            y=-round(width * 0.12),
-            angle=rng.uniform(-13, -8),
-            noise=sticker_noise,
-        )
-        _sticker(
-            paper,
-            x=round(width * 0.52),
-            y=round(width * 0.04),
-            angle=rng.uniform(-17, -10),
-            noise=sticker_noise,
-        )
+        if "stamps" in variations:
+            _random_stamps(paper, seed, width)
+        else:
+            sticker_noise = np.random.default_rng(seed)
+            _sticker(
+                paper,
+                x=round(width * 0.47),
+                y=-round(width * 0.12),
+                angle=rng.uniform(-13, -8),
+                size=max(20, round(width * 0.18)),
+                noise=sticker_noise,
+            )
+            _sticker(
+                paper,
+                x=round(width * 0.52),
+                y=round(width * 0.04),
+                angle=rng.uniform(-17, -10),
+                size=max(20, round(width * 0.18)),
+                noise=sticker_noise,
+            )
     return paper

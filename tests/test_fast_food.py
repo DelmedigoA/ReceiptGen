@@ -274,3 +274,62 @@ def test_fast_food_variations_default_on_and_fonts_have_equal_seeded_odds() -> N
             )
         ).generate(seed=seed)
         assert auto.image.tobytes() == explicit.image.tobytes()
+
+
+def test_fast_food_stamps_stay_opt_in_and_reproducible() -> None:
+    """Stamps are off by default, seeded, and leave the order untouched."""
+    from receiptgen import fast_food_art as art
+
+    assert "stamps" not in DEFAULT_FAST_FOOD_VARIATIONS
+    settings = {
+        "layout": LayoutConfig.fast_food(),
+        "noise": NoiseConfig(enabled=False),
+        "rotation": RotationConfig(enabled=False),
+        "photo": PhotoConfig(enabled=False),
+        "fast_food": FastFoodConfig(font="share-tech-mono", variations=("stamps",)),
+    }
+    baseline_settings = {
+        **settings,
+        "fast_food": FastFoodConfig(font="share-tech-mono", variations=()),
+    }
+    baseline = ReceiptGenerator(ReceiptConfig(**baseline_settings)).generate(seed=22)
+    first = ReceiptGenerator(ReceiptConfig(**settings)).generate(seed=22)
+    second = ReceiptGenerator(ReceiptConfig(**settings)).generate(seed=22)
+
+    assert first.data == baseline.data == second.data
+    assert first.layout == baseline.layout == second.layout
+    assert first.image.tobytes() == second.image.tobytes()
+    assert first.image.tobytes() != baseline.image.tobytes()
+
+    calls: list[int] = []
+    original = art._random_stamps
+
+    def tracked(*args: object, **kwargs: object) -> None:
+        calls.append(1)
+        original(*args, **kwargs)  # type: ignore[arg-type]
+
+    art._random_stamps = tracked
+    try:
+        ReceiptGenerator(ReceiptConfig(**baseline_settings)).generate(seed=22)
+    finally:
+        art._random_stamps = original
+    assert calls == []
+
+
+def test_fast_food_stamp_layout_keeps_the_pickup_number_clear() -> None:
+    """Every stamp count stays above the pickup band with one fully visible."""
+    from receiptgen.fast_food_art import _sample_stamp_layout
+
+    width = 380
+    counts = set()
+    for seed in range(400):
+        stamps = _sample_stamp_layout(seed, width)
+        counts.add(len(stamps))
+        assert 1 <= len(stamps) <= 4
+        assert any(int(stamp["y"]) >= 0 for stamp in stamps)
+        for stamp in stamps:
+            bottom = int(stamp["y"]) + round(int(stamp["size"]) * 1.18)
+            assert bottom <= round(width * 0.335)
+            assert int(stamp["x"]) + int(stamp["size"]) <= width
+
+    assert {1, 2, 3, 4} <= counts
