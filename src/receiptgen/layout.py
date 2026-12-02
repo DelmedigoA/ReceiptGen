@@ -12,9 +12,11 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Final, Self
+from typing import Final, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+INFINITE_MIN_WIDTH: Final = 300
 
 
 class Section(StrEnum):
@@ -47,6 +49,7 @@ class LayoutPreset(StrEnum):
     FAST_FOOD_HEBREW = "fast-food-hebrew"
     RESTAURANT = "restaurant"
     PRODUCE = "produce"
+    INFINITE = "infinite"
 
 
 #: Section order used by the original notebook and published dataset.
@@ -177,6 +180,130 @@ class Layout(BaseModel):
     sections: tuple[Section, ...]
 
 
+class InfiniteLayout(Layout):
+    """Concrete, reusable design and transaction context for an infinite receipt."""
+
+    width: int = Field(ge=INFINITE_MIN_WIDTH)
+    transaction_preset: LayoutPreset
+    language: Literal["english", "hebrew"]
+    header_style: Literal["classic", "thermal", "produce", "fast_food", "restaurant"]
+    items_style: Literal["legacy", "classic", "thermal", "produce", "fast_food", "restaurant"]
+    totals_style: Literal["classic", "thermal", "produce", "fast_food", "restaurant"]
+    spacing: Literal["tight", "regular", "airy"]
+    rule_style: Literal["dashed", "solid", "double"]
+    font_index: int = Field(ge=0, le=2)
+
+    @model_validator(mode="after")
+    def _validate_infinite_design(self) -> Self:
+        """Require a complete section order supported by the transaction."""
+        if self.preset is not LayoutPreset.INFINITE:
+            raise ValueError("an infinite layout must use the infinite preset")
+        if self.text_size > self.width // 10:
+            raise ValueError("infinite layout text size cannot exceed one tenth of its width")
+        language_by_preset = {
+            LayoutPreset.LEGACY: "hebrew",
+            LayoutPreset.CLASSIC: "hebrew",
+            LayoutPreset.FAST_FOOD_HEBREW: "hebrew",
+            LayoutPreset.THERMAL: "english",
+            LayoutPreset.FAST_FOOD: "english",
+            LayoutPreset.RESTAURANT: "english",
+            LayoutPreset.PRODUCE: "english",
+        }
+        if self.transaction_preset is LayoutPreset.INFINITE:
+            raise ValueError("infinite cannot be a transaction preset")
+        if language_by_preset.get(self.transaction_preset) != self.language:
+            raise ValueError("transaction preset and language are incompatible")
+        sections = self.sections
+        if not sections or len(sections) != len(set(sections)):
+            raise ValueError("infinite layout sections must be nonempty and unique")
+        if any(
+            section not in _infinite_allowed_sections(self.transaction_preset)
+            for section in sections
+        ):
+            raise ValueError("layout contains a section unsupported by its transaction")
+        if not {
+            Section.STORE,
+            Section.DATE,
+            Section.RECEIPT_ID,
+            Section.ITEMS,
+            Section.SUMMARY,
+        }.issubset(sections):
+            raise ValueError("infinite layouts require store, date, receipt ID, items, and summary")
+        if sections.index(Section.ITEMS) > sections.index(Section.SUMMARY):
+            raise ValueError("items must precede summary")
+        if sections.index(Section.STORE) > sections.index(Section.ITEMS):
+            raise ValueError("store must precede items")
+        payment_supported = self.transaction_preset not in (
+            LayoutPreset.LEGACY,
+            LayoutPreset.CLASSIC,
+        )
+        payment_required = payment_supported
+        if Section.PAYMENT in sections and not payment_supported:
+            raise ValueError("payment is not available for Hebrew retail transactions")
+        if payment_required and Section.PAYMENT not in sections:
+            raise ValueError("this transaction requires a payment section")
+        if Section.PAYMENT in sections and sections.index(Section.SUMMARY) > sections.index(
+            Section.PAYMENT
+        ):
+            raise ValueError("payment must follow summary")
+        if Section.FOOTER in sections and sections[-1] is not Section.FOOTER:
+            raise ValueError("footer must be the final section")
+        if self.transaction_preset is LayoutPreset.RESTAURANT and Section.DETAILS not in sections:
+            raise ValueError("a restaurant check needs its table and server details")
+        fast_food = self.transaction_preset in (
+            LayoutPreset.FAST_FOOD,
+            LayoutPreset.FAST_FOOD_HEBREW,
+        )
+        if (Section.ORDER_NUMBER in sections) != fast_food:
+            raise ValueError("order number is required only for fast-food transactions")
+        if fast_food and sections.index(Section.ORDER_NUMBER) > sections.index(Section.ITEMS):
+            raise ValueError("fast-food order number must appear before items")
+        if Section.GRATUITY in sections:
+            if self.transaction_preset is not LayoutPreset.RESTAURANT:
+                raise ValueError("gratuity is only available for restaurant transactions")
+            if Section.PAYMENT not in sections or sections.index(Section.GRATUITY) < sections.index(
+                Section.PAYMENT
+            ):
+                raise ValueError("gratuity must follow payment")
+        return self
+
+
+def _infinite_allowed_sections(preset: LayoutPreset) -> tuple[Section, ...]:
+    """Return the drawing handlers available for a transaction preset."""
+    common = (Section.STORE, Section.DETAILS, Section.ITEMS, Section.SUMMARY, Section.PAYMENT)
+    if preset in (LayoutPreset.LEGACY, LayoutPreset.CLASSIC, LayoutPreset.THERMAL):
+        transaction_sections = (
+            tuple(section for section in common if section is not Section.PAYMENT)
+            if preset in (LayoutPreset.LEGACY, LayoutPreset.CLASSIC)
+            else common
+        )
+        return (
+            *transaction_sections,
+            Section.DOMAIN,
+            Section.RECEIPT_ID,
+            Section.BRANCH,
+            Section.CHECKOUT,
+            Section.DATE,
+            Section.SEPARATOR,
+            Section.FOOTER,
+            Section.BARCODE,
+        )
+    if preset in (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW):
+        return (
+            *common,
+            Section.ORDER_NUMBER,
+            Section.DATE,
+            Section.FOOTER,
+            Section.SEPARATOR,
+            Section.RECEIPT_ID,
+        )
+    if preset is LayoutPreset.RESTAURANT:
+        return (*common, Section.RECEIPT_ID, Section.DATE, Section.SEPARATOR, Section.GRATUITY)
+    if preset is LayoutPreset.PRODUCE:
+        return (*common, Section.RECEIPT_ID, Section.DATE, Section.FOOTER)
+    raise ValueError("infinite requires a supported transaction preset")
+
+
 @dataclass(frozen=True, slots=True)
 class _PresetDefaults:
     """Default ranges and section order for one rendering template."""
@@ -244,6 +371,8 @@ class LayoutConfig(BaseModel):
     Attributes:
         preset: Template to use. ``None`` chooses one of the Israeli presets at
             random per layout.
+        infinite_language: Pin the infinite preset to one language. ``None``
+            samples from the existing English and Hebrew transaction types.
         width: Canvas width range; ``None`` uses the preset's range.
         height: Initial canvas height range; ``None`` uses the preset's range.
         text_size_divisor: Text size is ``width // divisor``; ``None`` uses the
@@ -256,6 +385,7 @@ class LayoutConfig(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     preset: LayoutPreset | None = None
+    infinite_language: Literal["english", "hebrew"] | None = None
     width: IntRange | None = None
     height: IntRange | None = None
     text_size_divisor: IntRange | None = None
@@ -277,7 +407,26 @@ class LayoutConfig(BaseModel):
             raise ValueError("layout height must be at least 200 px")
         if self.text_size_divisor is not None and self.text_size_divisor.minimum < 10:
             raise ValueError("text size divisor must be at least 10")
+        if self.infinite_language is not None and self.preset is not LayoutPreset.INFINITE:
+            raise ValueError("infinite_language is only valid for the infinite preset")
+        if (
+            self.preset is LayoutPreset.INFINITE
+            and self.width is not None
+            and self.width.minimum < INFINITE_MIN_WIDTH
+        ):
+            raise ValueError(f"infinite layout width must be at least {INFINITE_MIN_WIDTH} px")
+        if self.preset is LayoutPreset.INFINITE and (
+            self.sections is not None
+            or self.shuffle_probability > 0
+            or self.include_probability < 1
+        ):
+            raise ValueError("infinite layouts sample their own compatible sections")
         return self
+
+    @classmethod
+    def infinite(cls, *, language: Literal["english", "hebrew"] | None = None) -> Self:
+        """Return a cross-family design sampler for English and Hebrew receipts."""
+        return cls(preset=LayoutPreset.INFINITE, infinite_language=language)
 
     @classmethod
     def classic(cls) -> Self:
@@ -328,6 +477,9 @@ class LayoutConfig(BaseModel):
         text_size: int | None = None,
     ) -> Layout:
         """Sample one concrete layout, applying explicit overrides last."""
+        if self.preset is LayoutPreset.INFINITE:
+            return self._sample_infinite(rng, width=width, height=height, text_size=text_size)
+
         preset = self.preset if self.preset is not None else rng.choice(RANDOM_PRESETS)
         defaults = _PRESET_DEFAULTS[preset]
         width_range = self.width or defaults.width
@@ -355,3 +507,162 @@ class LayoutConfig(BaseModel):
             text_size=sampled_text_size,
             sections=tuple(sections),
         )
+
+    def _sample_infinite(
+        self,
+        rng: random.Random,
+        *,
+        width: int | None,
+        height: int | None,
+        text_size: int | None,
+    ) -> InfiniteLayout:
+        """Sample transaction context, compatible sections, and reusable styles."""
+        seed = rng.getrandbits(128)
+        language_presets = {
+            "english": (
+                LayoutPreset.THERMAL,
+                LayoutPreset.FAST_FOOD,
+                LayoutPreset.RESTAURANT,
+                LayoutPreset.PRODUCE,
+            ),
+            "hebrew": (
+                LayoutPreset.LEGACY,
+                LayoutPreset.CLASSIC,
+                LayoutPreset.FAST_FOOD_HEBREW,
+            ),
+        }
+        languages = (
+            (self.infinite_language,)
+            if self.infinite_language is not None
+            else ("english", "hebrew")
+        )
+        pairs = tuple(
+            (language, preset) for language in languages for preset in language_presets[language]
+        )
+        transaction_rng = _derived_rng(seed, "transaction")
+        language, transaction_preset = transaction_rng.choice(pairs)
+
+        sampled_width = (
+            width
+            if width is not None
+            else self.width.sample(_derived_rng(seed, "width"))
+            if self.width is not None
+            else _derived_rng(seed, "width").randint(340, 448)
+        )
+        sampled_height = (
+            height
+            if height is not None
+            else self.height.sample(_derived_rng(seed, "height"))
+            if self.height is not None
+            else _derived_rng(seed, "height").randint(780, 1100)
+        )
+        sampled_text_size = (
+            text_size
+            if text_size is not None
+            else max(
+                8,
+                sampled_width
+                // _derived_rng(seed, "text-size").randint(
+                    self.text_size_divisor.minimum, self.text_size_divisor.maximum
+                )
+                if self.text_size_divisor is not None
+                else sampled_width // _derived_rng(seed, "text-size").randint(22, 33),
+            )
+        )
+        section_rng = _derived_rng(seed, "sections")
+        sections = _sample_infinite_sections(transaction_preset, section_rng)
+        header_styles = ("classic", "thermal", "produce", "fast_food", "restaurant")
+        item_styles = ("legacy", "classic", "thermal", "produce", "fast_food", "restaurant")
+        total_styles = ("classic", "thermal", "produce", "fast_food", "restaurant")
+        return InfiniteLayout(
+            preset=LayoutPreset.INFINITE,
+            transaction_preset=transaction_preset,
+            language=language,
+            width=sampled_width,
+            height=sampled_height,
+            text_size=sampled_text_size,
+            sections=sections,
+            header_style=_derived_rng(seed, "header").choice(header_styles),
+            items_style=_derived_rng(seed, "items").choice(item_styles),
+            totals_style=_derived_rng(seed, "totals").choice(total_styles),
+            spacing=_derived_rng(seed, "spacing").choice(("tight", "regular", "airy")),
+            rule_style=_derived_rng(seed, "rule").choice(("dashed", "solid", "double")),
+            font_index=_derived_rng(seed, "font").randrange(3),
+        )
+
+
+def _derived_rng(seed: int, stage: str) -> random.Random:
+    """Create a stable random stream independent of other layout choices."""
+    return random.Random(f"{seed}:infinite:{stage}")
+
+
+def _sample_infinite_sections(preset: LayoutPreset, rng: random.Random) -> tuple[Section, ...]:
+    """Sample an ordered, transaction-safe set of optional sections."""
+    allowlist = set(_infinite_allowed_sections(preset))
+    optional = [
+        section
+        for section in (
+            Section.DETAILS,
+            Section.DOMAIN,
+            Section.BRANCH,
+            Section.CHECKOUT,
+            Section.SEPARATOR,
+            Section.FOOTER,
+            Section.BARCODE,
+        )
+        if section in allowlist and rng.random() < 0.52
+    ]
+    if preset is LayoutPreset.RESTAURANT and Section.DETAILS not in optional:
+        optional.append(Section.DETAILS)
+    if preset in (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW):
+        optional.append(Section.ORDER_NUMBER)
+    payment_required = preset not in (LayoutPreset.LEGACY, LayoutPreset.CLASSIC)
+    if payment_required:
+        optional.append(Section.PAYMENT)
+    if preset is LayoutPreset.RESTAURANT and rng.random() < 0.58:
+        optional.append(Section.GRATUITY)
+
+    after_items = []
+    before_store = []
+    after_store = []
+    if rng.random() < 0.5:
+        before_store.append(Section.DATE)
+    else:
+        after_store.append(Section.DATE)
+    receipt_position = before_store if rng.random() < 0.5 else after_items
+    receipt_position.append(Section.RECEIPT_ID)
+    if preset in (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW):
+        pickup_position = before_store if rng.random() < 0.5 else after_store
+        pickup_position.append(Section.ORDER_NUMBER)
+    for section in optional:
+        if section in (
+            Section.DETAILS,
+            Section.DOMAIN,
+            Section.BRANCH,
+            Section.CHECKOUT,
+        ):
+            after_store.append(section)
+        elif section is Section.ORDER_NUMBER:
+            continue
+        elif section is Section.SEPARATOR:
+            after_items.append(section)
+        else:
+            after_items.append(section)
+    rng.shuffle(before_store)
+    rng.shuffle(after_store)
+    rng.shuffle(after_items)
+    sections = [
+        *before_store,
+        Section.STORE,
+        *after_store,
+        Section.ITEMS,
+        Section.SUMMARY,
+        *after_items,
+    ]
+    if Section.PAYMENT in sections and Section.GRATUITY in sections:
+        sections.remove(Section.GRATUITY)
+        sections.insert(sections.index(Section.PAYMENT) + 1, Section.GRATUITY)
+    if Section.FOOTER in sections:
+        sections.remove(Section.FOOTER)
+        sections.append(Section.FOOTER)
+    return tuple(sections)

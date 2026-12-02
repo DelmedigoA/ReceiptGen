@@ -127,6 +127,44 @@ one of the three fictional markets. Produce is always flat; the camera pass is
 only available for the fast-food layouts. In Python, select
 `ReceiptConfig(layout=LayoutConfig.produce())`.
 
+## Generate infinite layouts
+
+`infinite` combines compatible headers, item rows, totals, and other sections
+from existing designs. It samples the section order and optional blocks while
+keeping the required fields for the sale. Batches mix English and Hebrew.
+Retail and fast food are available in both languages. Produce and restaurant
+checks are available in English.
+
+```sh
+uv run --locked receiptgen --layout infinite --seed 0 --count 12 --json \
+  -o output/infinite
+uv run --locked receiptgen --layout infinite --language hebrew --seed 22 --json \
+  -o output/infinite-hebrew.png
+```
+
+Use the same seed and settings to replay the whole receipt. To keep a design
+and generate different orders, sample the design once and pass it to
+`generate`. The design carries its language, transaction type, section order,
+typeface, and block styles. Paper length grows to fit the new order.
+
+```python
+from receiptgen import LayoutConfig, ReceiptConfig, ReceiptGenerator
+
+generator = ReceiptGenerator(ReceiptConfig(layout=LayoutConfig.infinite()))
+design = generator.sample_layout(seed=10)
+first = generator.generate(seed=40, layout=design)
+second = generator.generate(seed=41, layout=design)
+```
+
+The JSON sidecar saves the concrete design and the generation settings. Pass
+its `layout` object to `InfiniteLayout.model_validate()` and its `settings`
+object to `ReceiptConfig.model_validate()` to restore them. If you supplied
+your own font palette, use the same fonts when replaying. To pin the language
+in Python, pass `language="hebrew"` or `language="english"` to
+`LayoutConfig.infinite()`.
+
+See the [sample batch and matching JSON](docs/examples/infinite/README.md).
+
 ## Generate receipts in auto mode
 
 The [Python SDK example](examples/receiptgen_auto.py) samples one of five

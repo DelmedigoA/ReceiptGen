@@ -1,0 +1,126 @@
+{
+  "seed": 11,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "retail-classic.png",
+  "layout": {
+    "preset": "infinite",
+    "width": 440,
+    "height": 1010,
+    "text_size": 16,
+    "sections": [
+      "receipt_id",
+      "store",
+      "domain",
+      "date",
+      "items",
+      "summary",
+      "barcode",
+      "separator",
+      "footer"
+    ],
+    "transaction_preset": "classic",
+    "language": "hebrew",
+    "header_style": "classic",
+    "items_style": "fast_food",
+    "totals_style": "thermal",
+    "spacing": "regular",
+    "rule_style": "solid",
+    "font_index": 2
+  },
+  "store": "שוק הטרי",
+  "date": "23/2/2023",
+  "receipt_id": "72091",
+  "branch": "1",
+  "checkout": "2",
+  "phone": "03-6543210",
+  "fax": "03-6543211",
+  "address": "רחוב האור 12, תל אביב 61000",
+  "email": "hello@shukhatri.example",
+  "domain": "shukhatri.example",
+  "items": [
+    {
+      "code": "7894161036992",
+      "name": "מלפפון.",
+      "quantity": 0.688,
+      "unit_price": 5.9,
+      "total": 4.06,
+      "weighed": true,
+      "weighed_price": 5.9
+    },
+    {
+      "code": "7139856292653",
+      "name": "עגבניה.",
+      "quantity": 2.465,
+      "unit_price": 7.9,
+      "total": 19.47,
+      "weighed": true,
+      "weighed_price": 7.9
+    },
+    {
+      "code": "7139856292653",
+      "name": "עגבניה.",
+      "quantity": 2.485,
+      "unit_price": 7.9,
+      "total": 19.63,
+      "weighed": true,
+      "weighed_price": 7.9
+    },
+    {
+      "code": "7894161036992",
+      "name": "מלפפון.",
+      "quantity": 0.125,
+      "unit_price": 5.9,
+      "total": 0.74,
+      "weighed": true,
+      "weighed_price": 5.9
+    },
+    {
+      "code": "7533455643213",
+      "name": "מלפפון בייבי",
+      "quantity": 0.215,
+      "unit_price": 10.9,
+      "total": 2.34,
+      "weighed": true,
+      "weighed_price": 10.9
+    },
+    {
+      "code": "7533455643213",
+      "name": "מלפפון בייבי",
+      "quantity": 0.898,
+      "unit_price": 10.9,
+      "total": 9.79,
+      "weighed": true,
+      "weighed_price": 10.9
+    },
+    {
+      "code": "7828012611429",
+      "name": "קישואים.",
+      "quantity": 0.871,
+      "unit_price": 8.9,
+      "total": 7.75,
+      "weighed": true,
+      "weighed_price": 8.9
+    }
+  ],
+  "subtotal": 63.78,
+  "vat_rate": 0.18,
+  "vat": 11.48,
+  "total": 75.26,
+  "barcode": "5740702935901617",
+  "time": null,
+  "payment_method": null,
+  "settings": {
+    "layout": {
+      "preset": "infinite",
+      "infinite_language": null
+    },
+    "noise": {
+      "enabled": false
+    },
+    "rotation": {
+      "enabled": false
+    }
+  }
+}

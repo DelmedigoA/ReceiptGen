@@ -485,7 +485,7 @@ def build_semantic_data(
 
     Args:
         config: Validated receipt settings, including the semantic options.
-        catalog: Catalogue used to detect injected product names for older presets.
+        catalog: Optional catalogue override. Omit it to use the merchant's menu.
         seed: Receipt seed used to derive isolated random streams.
         preset: Layout preset, which selects the merchant family.
 
@@ -496,9 +496,11 @@ def build_semantic_data(
     if preset is LayoutPreset.PRODUCE:
         lines = _produce_lines(config, profile, seed)
     else:
-        if catalog is None:
-            raise ValueError(f"{preset.value} requires a product and store catalogue")
-        menu = _injected_menu(config, catalog, profile, preset)
+        menu = (
+            profile.products
+            if catalog is None
+            else _injected_menu(config, catalog, profile, preset)
+        )
         lines = _semantic_lines(config, profile, menu, seed)
 
     subtotal = sum(line.total_cents + line.modifier_charge_cents() for line in lines)

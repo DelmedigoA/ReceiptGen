@@ -1,0 +1,171 @@
+{
+  "seed": 18,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "fast-food-hebrew-pickup-first.png",
+  "layout": {
+    "preset": "infinite",
+    "width": 402,
+    "height": 822,
+    "text_size": 15,
+    "sections": [
+      "order_number",
+      "store",
+      "details",
+      "date",
+      "items",
+      "summary",
+      "payment",
+      "separator",
+      "receipt_id",
+      "footer"
+    ],
+    "transaction_preset": "fast-food-hebrew",
+    "language": "hebrew",
+    "header_style": "thermal",
+    "items_style": "thermal",
+    "totals_style": "classic",
+    "spacing": "tight",
+    "rule_style": "solid",
+    "font_index": 2
+  },
+  "store": "הסניף הכתום",
+  "date": "3/1/2024",
+  "receipt_id": "52936",
+  "branch": "566",
+  "checkout": "19",
+  "phone": "03-8807871",
+  "fax": "06-1384020",
+  "address": "שושנת הכרמל 19, עצמון שגב, 2853781",
+  "email": "tmr56@zr.com",
+  "domain": "shktr.com",
+  "items": [
+    {
+      "code": "7260523063339",
+      "name": "גלידה בכוס",
+      "quantity": 1.0,
+      "unit_price": 20.57,
+      "total": 20.57,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7881176776019",
+      "name": "המבורגר צמחוני",
+      "quantity": 1.0,
+      "unit_price": 17.87,
+      "total": 17.87,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7490797101778",
+      "name": "כריך שניצל",
+      "quantity": 3.0,
+      "unit_price": 19.98,
+      "total": 59.94,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7323122805299",
+      "name": "המבורגר כפול קומבו",
+      "quantity": 1.0,
+      "unit_price": 53.17,
+      "total": 53.17,
+      "weighed": false,
+      "weighed_price": null,
+      "modifiers": [
+        {
+          "name": "צ׳יפס רגיל",
+          "total": null
+        },
+        {
+          "name": "לימונדה",
+          "total": null
+        },
+        {
+          "name": "חרדל דבש",
+          "total": null
+        }
+      ]
+    },
+    {
+      "code": "7999083743290",
+      "name": "לימונדה",
+      "quantity": 2.0,
+      "unit_price": 29.3,
+      "total": 58.6,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7305219378396",
+      "name": "המבורגר כפול קומבו",
+      "quantity": 1.0,
+      "unit_price": 53.17,
+      "total": 53.17,
+      "weighed": false,
+      "weighed_price": null,
+      "modifiers": [
+        {
+          "name": "צ׳יפס רגיל",
+          "total": null
+        },
+        {
+          "name": "גדול תה קר לימון",
+          "total": 5.0
+        }
+      ]
+    },
+    {
+      "code": "7129419031177",
+      "name": "כריך עוף קומבו",
+      "quantity": 3.0,
+      "unit_price": 66.83,
+      "total": 200.49,
+      "weighed": false,
+      "weighed_price": null,
+      "modifiers": [
+        {
+          "name": "צ׳יפס רגיל",
+          "total": null
+        },
+        {
+          "name": "גדול קולה",
+          "total": 15.0
+        }
+      ]
+    },
+    {
+      "code": "7264977035661",
+      "name": "מילקשייק וניל",
+      "quantity": 1.0,
+      "unit_price": 28.63,
+      "total": 28.63,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 512.44,
+  "vat_rate": 0.18,
+  "vat": 92.24,
+  "total": 604.68,
+  "barcode": "5459511931160499",
+  "time": "13:23:26",
+  "payment_method": "CASH",
+  "order_number": "530",
+  "settings": {
+    "layout": {
+      "preset": "infinite",
+      "infinite_language": null
+    },
+    "noise": {
+      "enabled": false
+    },
+    "rotation": {
+      "enabled": false
+    }
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "seed": 0,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "restaurant.png",
+  "layout": {
+    "preset": "infinite",
+    "width": 365,
+    "height": 1023,
+    "text_size": 15,
+    "sections": [
+      "date",
+      "receipt_id",
+      "store",
+      "details",
+      "items",
+      "summary",
+      "payment",
+      "gratuity"
+    ],
+    "transaction_preset": "restaurant",
+    "language": "english",
+    "header_style": "classic",
+    "items_style": "thermal",
+    "totals_style": "fast_food",
+    "spacing": "tight",
+    "rule_style": "solid",
+    "font_index": 2
+  },
+  "store": "Copper Quince",
+  "date": "5/18/23",
+  "receipt_id": "39930",
+  "branch": "1",
+  "checkout": "1",
+  "phone": "213 555 0123",
+  "fax": "213 555 0123",
+  "address": "44 Lantern Way\nAlder Crossing, CA 00000",
+  "email": "hello@copperquince.example",
+  "domain": "copperquince.example",
+  "items": [
+    {
+      "code": "7775491343153",
+      "name": "Crisp Potato Taco",
+      "quantity": 1.0,
+      "unit_price": 14.5,
+      "total": 14.5,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7246820675555",
+      "name": "Mushroom Tostada",
+      "quantity": 1.0,
+      "unit_price": 16.5,
+      "total": 16.5,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 31.0,
+  "vat_rate": 0.0775,
+  "vat": 2.4,
+  "total": 33.4,
+  "barcode": "3886208656414377",
+  "time": "11:26 AM",
+  "payment_method": null,
+  "restaurant": {
+    "server": "Rowan P",
+    "table": "22",
+    "suggested_gratuity": [
+      {
+        "rate": 18,
+        "tip": 5.58,
+        "total": 38.98
+      },
+      {
+        "rate": 20,
+        "tip": 6.2,
+        "total": 39.6
+      },
+      {
+        "rate": 22,
+        "tip": 6.82,
+        "total": 40.22
+      }
+    ]
+  },
+  "settings": {
+    "layout": {
+      "preset": "infinite",
+      "infinite_language": null
+    },
+    "noise": {
+      "enabled": false
+    },
+    "rotation": {
+      "enabled": false
+    }
+  }
+}

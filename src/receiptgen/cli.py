@@ -111,12 +111,19 @@ def _build_parser() -> argparse.ArgumentParser:
             "fast-food-hebrew",
             "restaurant",
             "produce",
+            "infinite",
         ),
         default="random",
         help=(
             "receipt layout (thermal, fast-food, fast-food-hebrew, restaurant, and produce "
             "use their own locale defaults)"
         ),
+    )
+    parser.add_argument(
+        "--language",
+        choices=("english", "hebrew"),
+        default=None,
+        help="pin the language for --layout infinite (default: seed-selected per receipt)",
     )
     parser.add_argument(
         "--shuffle-sections",
@@ -300,6 +307,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
     fast_food_layout = args.layout in ("fast-food", "fast-food-hebrew")
+    infinite_layout = args.layout == "infinite"
+    if args.language is not None and not infinite_layout:
+        parser.error("--language requires --layout infinite")
+    if infinite_layout and args.shuffle_sections:
+        parser.error("--shuffle-sections cannot be combined with --layout infinite")
+    if infinite_layout and args.photo is True:
+        parser.error("--photo is only available for the fast-food layouts")
+    if infinite_layout and args.profile is not None:
+        parser.error("--profile cannot be combined with --layout infinite")
     if args.background is not None and not fast_food_layout:
         parser.error("--background requires a fast-food layout")
     if not fast_food_layout and any(
@@ -337,6 +353,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "fast-food-hebrew": LayoutConfig.fast_food_hebrew(),
             "restaurant": LayoutConfig.restaurant(),
             "produce": LayoutConfig.produce(),
+            "infinite": LayoutConfig.infinite(language=args.language),
         }[args.layout]
         if args.shuffle_sections:
             layout = layout.model_copy(
