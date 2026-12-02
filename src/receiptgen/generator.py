@@ -192,6 +192,9 @@ class ReceiptGenerator:
                 "a produce layout and produce generator configuration are required together"
             )
         fast_food = layout.preset in (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW)
+        photo_config = self.config.photo
+        if not fast_food and photo_config is not None and photo_config.enabled:
+            raise ValueError("the camera pass is only available for the fast-food layouts")
         hebrew_fast_food = layout.preset is LayoutPreset.FAST_FOOD_HEBREW
         style = self.config.fast_food
         if fast_food:
@@ -237,7 +240,6 @@ class ReceiptGenerator:
         )
         data = receipt.render()
 
-        photo_config = self.config.photo
         if fast_food:
             overrides = photo_config.model_dump(exclude_unset=True) if photo_config else {}
             photo_config = _FAST_FOOD_PHOTO.model_copy(update=overrides)

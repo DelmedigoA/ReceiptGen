@@ -138,9 +138,9 @@ for a fresh batch.
 uv run python examples/receiptgen_auto.py --seed 22 --count 10 --out output/auto
 ```
 
-Pass `--capture photo --family fast-food` to opt into the camera pass. Photo
-mode always uses the bundled light-wood tabletop from the fast-food preset;
-there are no other surfaces. Photo capture is rejected for every other family.
+Pass `--capture photo --family fast-food` to opt into the camera pass. Auto mode
+requires that family to be selected explicitly for photo capture. Photo mode
+uses the bundled light-wood tabletop from the fast-food preset.
 The [fast-food](assets/imitations/fast-food/) and
 [restaurant](assets/imitations/restaurant/) imitation bundles include the
 original references, approved renders, and exact replay recipes.

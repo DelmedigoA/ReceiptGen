@@ -299,7 +299,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run the command-line interface and return a process exit code."""
     parser = _build_parser()
     args = parser.parse_args(argv)
-    if args.layout not in ("fast-food", "fast-food-hebrew") and any(
+    fast_food_layout = args.layout in ("fast-food", "fast-food-hebrew")
+    if args.background is not None and not fast_food_layout:
+        parser.error("--background requires a fast-food layout")
+    if not fast_food_layout and any(
         (
             args.fast_food_font,
             args.stickers,

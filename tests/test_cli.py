@@ -280,8 +280,9 @@ def test_thermal_photo_option_is_rejected(
     assert not target.exists()
 
 
+@pytest.mark.parametrize("photo_flags", [[], ["--no-photo"]])
 def test_background_option_is_rejected_outside_fast_food(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], photo_flags: list[str]
 ) -> None:
     """The tabletop camera pass is unavailable for scan-first presets."""
     target = tmp_path / "light-wood.png"
@@ -295,6 +296,7 @@ def test_background_option_is_rejected_outside_fast_food(
                 "legacy",
                 "--background",
                 "light-wood",
+                *photo_flags,
                 "--no-noise",
                 "--no-rotation",
                 "--seed",
@@ -305,5 +307,5 @@ def test_background_option_is_rejected_outside_fast_food(
         )
 
     assert error.value.code == 2
-    assert "fast-food" in capsys.readouterr().err
+    assert "--background requires a fast-food layout" in capsys.readouterr().err
     assert not target.exists()
