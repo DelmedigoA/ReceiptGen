@@ -168,6 +168,9 @@ class IntRange(BaseModel):
         return rng.randint(self.minimum, self.maximum)
 
 
+INFINITE_WIDTH_RANGE: Final = IntRange(minimum=340, maximum=448)
+
+
 class Layout(BaseModel):
     """Concrete page geometry and section order for one receipt."""
 
@@ -542,13 +545,14 @@ class LayoutConfig(BaseModel):
         transaction_rng = _derived_rng(seed, "transaction")
         language, transaction_preset = transaction_rng.choice(pairs)
 
-        sampled_width = (
-            width
-            if width is not None
-            else self.width.sample(_derived_rng(seed, "width"))
-            if self.width is not None
-            else _derived_rng(seed, "width").randint(340, 448)
-        )
+        if width is None:
+            width_range = self.width or INFINITE_WIDTH_RANGE
+            minimum = max(width_range.minimum, 10 * (text_size or 0))
+            if minimum > width_range.maximum:
+                raise ValueError("infinite layout text size is too large for the width range")
+            sampled_width = _derived_rng(seed, "width").randint(minimum, width_range.maximum)
+        else:
+            sampled_width = width
         sampled_height = (
             height
             if height is not None

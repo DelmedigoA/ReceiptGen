@@ -133,7 +133,8 @@ only available for the fast-food layouts. In Python, select
 from existing designs. It samples the section order and optional blocks while
 keeping the required fields for the sale. Batches mix English and Hebrew.
 Retail and fast food are available in both languages. Produce and restaurant
-checks are available in English.
+checks are available in English. The preset uses each transaction's bundled
+merchant data and applies scanner noise and rotation by default.
 
 ```sh
 uv run --locked receiptgen --layout infinite --seed 0 --count 12 --json \

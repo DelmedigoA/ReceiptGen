@@ -92,6 +92,20 @@ def test_infinite_sampling_varies_visual_components() -> None:
     assert len({layout.font_index for layout in layouts}) > 1
 
 
+def test_infinite_width_range_respects_a_fixed_text_size() -> None:
+    """A compatible fixed text size fits every sampled width."""
+    layout = LayoutConfig.infinite()
+    generator = ReceiptGenerator(ReceiptConfig(layout=layout, text_size=40))
+
+    for seed in range(32):
+        design = generator.sample_layout(seed=seed)
+        assert design.text_size == 40
+        assert 400 <= design.width <= 448
+
+    with pytest.raises(ValueError, match="text size is too large"):
+        ReceiptConfig(layout=layout, width=300, text_size=40)
+
+
 def test_infinite_sections_keep_required_order_and_optional_presence() -> None:
     """Sampled designs always include core sections and gate transaction sections."""
     generator = ReceiptGenerator(ReceiptConfig(layout=LayoutConfig.infinite()))
