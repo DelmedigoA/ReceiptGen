@@ -71,6 +71,7 @@ _HEBREW_FAST_FOOD_FONT_CANDIDATES = (
 )
 _HEBREW_DEFAULT_FONT = "fast_food/fonts/Assistant[wght].ttf"
 _TILL_CHECK_MONO = "restaurant/fonts/TillCheckMono-Regular.ttf"
+_RESTAURANT_CHECK_FONT = "fast_food/fonts/Assistant[wght].ttf"
 
 
 def _fast_food_toggle(value: bool | str, seed: int, feature: str) -> bool:
@@ -138,6 +139,16 @@ class ReceiptGenerator:
                         language_dir("hebrew") / _HEBREW_FAST_FOOD_FONT_FILES[name]
                         for name in _HEBREW_FAST_FOOD_FONT_CANDIDATES
                     ),
+                )
+        if preset in (LayoutPreset.RESTAURANT_CHECK, LayoutPreset.RESTAURANT_CHECK_HEBREW):
+            catalog_language = (
+                "english/restaurant_check"
+                if catalog_language == "english"
+                else "hebrew/restaurant_check"
+            )
+            if fonts is None:
+                fonts = FontBook(
+                    paths=(language_dir("hebrew") / _RESTAURANT_CHECK_FONT,),
                 )
         if preset is LayoutPreset.RESTAURANT and catalog_language == "english":
             catalog_language = "english/restaurant"
@@ -244,7 +255,15 @@ class ReceiptGenerator:
         elif produce:
             font_path = self._fonts.choose(random.Random(f"{seed}:produce:font"))
         else:
-            if self.config.language == "hebrew" and not self._custom_fonts:
+            paid_check = layout.preset in (
+                LayoutPreset.RESTAURANT_CHECK,
+                LayoutPreset.RESTAURANT_CHECK_HEBREW,
+            )
+            if paid_check and self._custom_fonts:
+                font_path = self._fonts.choose(random.Random(f"{seed}:restaurant-check:font"))
+            elif paid_check:
+                font_path = self._fonts.paths[0]
+            elif self.config.language == "hebrew" and not self._custom_fonts:
                 font_path = language_dir("hebrew") / _HEBREW_DEFAULT_FONT
             else:
                 font_path = self._fonts.choose(rng)

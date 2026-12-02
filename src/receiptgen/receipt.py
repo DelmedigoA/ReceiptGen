@@ -16,6 +16,7 @@ from .models import ReceiptData
 from .produce import ProduceRenderer
 from .renderer import ReceiptRenderer
 from .restaurant import RestaurantRenderer
+from .restaurant_check import RestaurantCheckRenderer
 
 
 class Receipt:
@@ -84,6 +85,16 @@ class Receipt:
         )
         if self._layout.preset is LayoutPreset.RESTAURANT:
             RestaurantRenderer(data, self._layout, self._canvas).render()
+        elif self._layout.preset in (
+            LayoutPreset.RESTAURANT_CHECK,
+            LayoutPreset.RESTAURANT_CHECK_HEBREW,
+        ):
+            RestaurantCheckRenderer(
+                data,
+                self._layout,
+                self._canvas,
+                language=self._config.language,
+            ).render()
         elif self._layout.preset is LayoutPreset.PRODUCE:
             ProduceRenderer(data, self._layout, self._canvas).render()
         else:

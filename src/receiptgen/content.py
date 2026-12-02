@@ -28,7 +28,14 @@ from .identifiers import (
     random_us_phone,
 )
 from .layout import LayoutPreset
-from .models import GratuitySuggestion, ItemModifier, LineItem, ReceiptData, RestaurantCheck
+from .models import (
+    GratuitySuggestion,
+    ItemModifier,
+    LineItem,
+    PaidRestaurantCheck,
+    ReceiptData,
+    RestaurantCheck,
+)
 
 
 def build_receipt_data(
@@ -57,6 +64,8 @@ def build_receipt_data(
         raise ValueError(f"{preset.value} requires a product and store catalogue")
     if preset is LayoutPreset.RESTAURANT:
         return _restaurant_data(config, catalog, rng)
+    if preset in (LayoutPreset.RESTAURANT_CHECK, LayoutPreset.RESTAURANT_CHECK_HEBREW):
+        return _paid_restaurant_data(config, catalog, rng, preset, seed=seed)
 
     fake = Faker(config.faker_locale)
     fake.seed_instance(rng.getrandbits(32))
@@ -183,6 +192,56 @@ def _restaurant_data(config: ReceiptConfig, catalog: Catalog, rng: random.Random
             suggested_gratuity=tuple(suggestions),
         ),
     )
+
+
+def _paid_restaurant_data(
+    config: ReceiptConfig,
+    catalog: Catalog,
+    rng: random.Random,
+    preset: LayoutPreset,
+    *,
+    seed: int | None,
+) -> ReceiptData:
+    """Build a paid table-service check with a selected tip and card auth."""
+    base = _restaurant_data(config, catalog, rng)
+    assert base.restaurant is not None
+    card_rng = random.Random(f"{seed}:restaurant-check:card") if seed is not None else rng
+    server = base.restaurant.server
+    store = "Cinder Fig Kitchen"
+    address = base.address
+    date = base.date
+    if preset is LayoutPreset.RESTAURANT_CHECK_HEBREW:
+        server = card_rng.choice(("אורי לוי", "נועה כהן", "מיה פרץ", "איתן ברק"))
+        store = base.store
+        address = "750 דרך הפנס\nעמק הארז, קליפורניה 00000"
+        month, day, year = map(int, base.date.split("/"))
+        date = f"{day:02d}.{month:02d}.{year:02d}"
+
+    tip_rate = 20
+    tip = (Decimal(str(base.subtotal)) * tip_rate / 100).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+    paid_check = PaidRestaurantCheck(
+        server=server,
+        table=base.restaurant.table,
+        card_brand="VISA",
+        card_last_four=f"{card_rng.randrange(10_000):04d}",
+        tip_rate=tip_rate,
+        tip=float(tip),
+        final_total=float(Decimal(str(base.total)) + tip),
+    )
+    data = base.model_dump()
+    data.update(
+        {
+            "store": store,
+            "address": address,
+            "date": date,
+            "payment_method": paid_check.card_brand,
+            "restaurant": None,
+            "paid_restaurant": paid_check,
+        }
+    )
+    return ReceiptData.model_validate(data)
 
 
 def _build_items(

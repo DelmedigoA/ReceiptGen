@@ -96,11 +96,14 @@ receipt = ReceiptGenerator(config, catalog=catalog).generate(seed=22)
 
 Use `hebrew` or `english` for grocery names, `hebrew/fast_food` or
 `english/fast_food` for fast food, and `english/restaurant` for restaurant
-checks. Semantic and produce receipts draw their menus from merchant profiles.
+checks. Paid restaurant checks use `english/restaurant_check` or
+`hebrew/restaurant_check`. Semantic and produce receipts draw their menus from
+merchant profiles.
 
 ## Capture defaults
 
-Receipts render flat by default with scanner noise and rotation. The English
+Most layouts render flat by default with scanner noise and rotation. Paid
+restaurant checks render clean without scanner noise by default. The English
 and Hebrew fast-food presets are the only layouts that use the bundled
 light-wood tabletop. The camera pass is unavailable for every other preset;
 `--photo` and `PhotoConfig(enabled=True)` are rejected there. There are no
@@ -126,6 +129,26 @@ Use `--items` to set a line count or inclusive range and `--profile` to select
 one of the three fictional markets. Produce is always flat; the camera pass is
 only available for the fast-food layouts. In Python, select
 `ReceiptConfig(layout=LayoutConfig.produce())`.
+
+## Generate a paid restaurant check
+
+`restaurant-check` and `restaurant-check-hebrew` are opt-in paid table-service
+presets. They print the card authorization, a selected 20% tip, and the final
+tip-inclusive amount. The selected tip is based on subtotal and rounded to
+cents. The printed card authorization remains the pre-tip total. Both variants
+use US dollars and an 8.875% tax rate; the Hebrew variant translates the labels
+and mirrors the columns for RTL reading. Scanner noise is off by default, with
+no scene or tabletop background.
+
+```sh
+uv run --locked receiptgen --layout restaurant-check --seed 104 --items 6 \
+  --no-rotation --json -o output/restaurant-check.png
+uv run --locked receiptgen --layout restaurant-check-hebrew --seed 104 --items 6 \
+  --no-rotation --json -o output/restaurant-check-hebrew.png
+```
+
+See the [English and Hebrew examples](docs/examples/restaurant-check/README.md)
+and the [reference comparison and replay bundle](assets/imitations/restaurant-check/README.md).
 
 ## Generate infinite layouts
 

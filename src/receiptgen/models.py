@@ -4,11 +4,19 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Literal
 
 from PIL import Image
-from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
 
 from .config import ReceiptConfig
 from .layout import Layout
@@ -88,6 +96,20 @@ class RestaurantCheck(BaseModel):
     suggested_gratuity: tuple[GratuitySuggestion, ...]
 
 
+class PaidRestaurantCheck(BaseModel):
+    """Card settlement fields for a paid table-service check."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    server: str
+    table: str
+    card_brand: str
+    card_last_four: str = Field(pattern=r"^\d{4}$")
+    tip_rate: int = Field(gt=0, le=100)
+    tip: float = Field(ge=0)
+    final_total: float = Field(ge=0)
+
+
 class ProduceCheckout(BaseModel):
     """The market hours and cash reconciliation printed on a produce receipt."""
 
@@ -125,6 +147,7 @@ class ReceiptData(BaseModel):
         payment_method: Tender printed on the receipt, such as ``VISA``.
         order_number: Customer-facing pickup number on fast-food receipts.
         restaurant: Table-service details for restaurant checks.
+        paid_restaurant: Selected tip and card settlement for paid checks.
         produce: Market hours and cash checkout details for produce receipts.
     """
 
@@ -150,7 +173,30 @@ class ReceiptData(BaseModel):
     payment_method: str | None = None
     order_number: str | None = None
     restaurant: RestaurantCheck | None = None
+    paid_restaurant: PaidRestaurantCheck | None = None
     produce: ProduceCheckout | None = None
+
+    @model_validator(mode="after")
+    def _validate_paid_restaurant(self) -> ReceiptData:
+        """Reconcile a paid check's tip and authorized total to printed values."""
+        if self.paid_restaurant is None:
+            return self
+        cents = Decimal("0.01")
+        printed_tip = Decimal(str(self.paid_restaurant.tip))
+        printed_final = Decimal(str(self.paid_restaurant.final_total))
+        if printed_tip.quantize(cents, rounding=ROUND_HALF_UP) != printed_tip:
+            raise ValueError("paid restaurant tip must be recorded to cents")
+        if printed_final.quantize(cents, rounding=ROUND_HALF_UP) != printed_final:
+            raise ValueError("paid restaurant final_total must be recorded to cents")
+        expected_tip = (Decimal(str(self.subtotal)) * self.paid_restaurant.tip_rate / 100).quantize(
+            cents, rounding=ROUND_HALF_UP
+        )
+        if printed_tip != expected_tip:
+            raise ValueError("paid restaurant tip must match the selected rate and subtotal")
+        expected_final = Decimal(str(self.total)) + expected_tip
+        if printed_final != expected_final:
+            raise ValueError("paid restaurant final_total must include the tip")
+        return self
 
     @model_serializer(mode="wrap")
     def _serialize(self, handler: SerializerFunctionWrapHandler):  # noqa: ANN202
@@ -160,6 +206,8 @@ class ReceiptData(BaseModel):
             data.pop("order_number", None)
         if self.restaurant is None:
             data.pop("restaurant", None)
+        if self.paid_restaurant is None:
+            data.pop("paid_restaurant", None)
         if self.produce is None:
             data.pop("produce", None)
         return data

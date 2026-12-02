@@ -110,13 +110,15 @@ def _build_parser() -> argparse.ArgumentParser:
             "fast-food",
             "fast-food-hebrew",
             "restaurant",
+            "restaurant-check",
+            "restaurant-check-hebrew",
             "produce",
             "infinite",
         ),
         default="random",
         help=(
-            "receipt layout (thermal, fast-food, fast-food-hebrew, restaurant, and produce "
-            "use their own locale defaults)"
+            "receipt layout (thermal, fast-food, fast-food-hebrew, restaurant, "
+            "restaurant-check, restaurant-check-hebrew, and produce use preset locale defaults)"
         ),
     )
     parser.add_argument(
@@ -134,8 +136,8 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--noise",
         action=argparse.BooleanOptionalAction,
-        default=True,
-        help="apply scanner noise (default: enabled)",
+        default=None,
+        help="apply scanner noise (default: enabled, except for paid restaurant checks)",
     )
     parser.add_argument(
         "--noise-scope",
@@ -307,6 +309,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
     fast_food_layout = args.layout in ("fast-food", "fast-food-hebrew")
+    paid_restaurant_layout = args.layout in ("restaurant-check", "restaurant-check-hebrew")
     infinite_layout = args.layout == "infinite"
     if args.language is not None and not infinite_layout:
         parser.error("--language requires --layout infinite")
@@ -337,7 +340,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         noise = NoiseConfig(
-            enabled=args.noise, probability=args.noise_probability, scope=args.noise_scope
+            enabled=(not paid_restaurant_layout if args.noise is None else args.noise),
+            probability=args.noise_probability,
+            scope=args.noise_scope,
         )
         rotation = RotationConfig(
             enabled=args.rotation,
@@ -352,6 +357,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             "fast-food": LayoutConfig.fast_food(),
             "fast-food-hebrew": LayoutConfig.fast_food_hebrew(),
             "restaurant": LayoutConfig.restaurant(),
+            "restaurant-check": LayoutConfig.restaurant_check(),
+            "restaurant-check-hebrew": LayoutConfig.restaurant_check_hebrew(),
             "produce": LayoutConfig.produce(),
             "infinite": LayoutConfig.infinite(language=args.language),
         }[args.layout]
