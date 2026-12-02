@@ -56,13 +56,12 @@ Use `uv` for every Python command. Never run bare `python`, `pip`, `pytest`, or
   `language="english"`, `faker_locale="en_US"`, and `direction="ltr"`.
 - New layout families are opt-in. Do not add them to `RANDOM_PRESETS` without a
   migration plan; existing seeds must stay byte-identical.
-- The photo pass is enabled by default only for the English and Hebrew
-  fast-food presets. Every other preset renders flat with scanner noise and
-  rotation unless the pass is explicitly enabled. The bundled light-wood
-  tabletop is the only supported surface; do not add procedural backgrounds or
-  scene props. When the fast-food photo pass runs, scanner noise is applied to
-  the receipt inside it and separate rotation is skipped to avoid stacking
-  artifacts.
+- The camera pass is available only for the English and Hebrew fast-food
+  presets, where it is enabled by default. Every other preset always renders
+  flat with scanner noise and rotation. The bundled light-wood tabletop is the
+  only supported surface; do not add procedural backgrounds or scene props.
+  When the fast-food photo pass runs, scanner noise is applied to the receipt
+  inside it and separate rotation is skipped to avoid stacking artifacts.
 - Augraphy is pinned to a git commit because the PyPI release crashes in
   Scribbles on modern NumPy. Do not bump it casually.
 - Do not add dependencies, change packaging, or rewrite the public API without
@@ -79,8 +78,8 @@ the reference's look and broader choices for interchangeable details. Keep
 unusual effects uncommon when the reference warrants it.
 
 Do not introduce a new tabletop or background. The fast-food family keeps the
-bundled light-wood surface; other families stay flat unless the user explicitly
-requests the camera pass, which reuses that surface.
+bundled light-wood surface; every other family stays flat. The camera pass is
+not available outside fast-food.
 
 Give independently configurable components their own seed-derived random
 streams. Verify a fixed seed with one component changed at a time, then review

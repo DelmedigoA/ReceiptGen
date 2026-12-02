@@ -403,7 +403,6 @@ def _composite(
     middle_fold: _PaperFold,
     bend_amount: float | None = None,
     frame_aspect: float | None = None,
-    produce_frame: bool = False,
     surface_rng: random.Random | None = None,
     shadow_rng: random.Random | None = None,
 ) -> Image.Image:
@@ -412,12 +411,8 @@ def _composite(
     margin = config.margin * rng.uniform(0.85, 1.2)
     background_width = int(width * (1.0 + 2.0 * margin))
     background_height = int(height * (1.0 + 2.0 * margin))
-    portrait = frame_aspect is not None or produce_frame
-    if produce_frame:
-        # Frame the paper proportionally even when the number of items changes.
-        background_width = width + 2 * max(2, round(width * config.margin * 1.8))
-        background_height = height + 2 * max(2, round(height * config.margin * 0.22))
-    elif frame_aspect is not None:
+    portrait = frame_aspect is not None
+    if frame_aspect is not None:
         background_height = height + max(2, round(height * margin * 0.36))
         background_width = max(background_width, round(background_height * frame_aspect))
 
@@ -609,8 +604,6 @@ def _apply_photo(
     decorate: Callable[[Image.Image], Image.Image] | None = None,
     paper_noise: Callable[[Image.Image], Image.Image] | None = None,
     frame_aspect: float | None = None,
-    restaurant_frame: bool = False,
-    produce_frame: bool = False,
     variations: tuple[FastFoodVariation, ...] = (),
 ) -> Image.Image:
     """Apply camera effects, optionally placing artwork on the paper before warping."""
@@ -619,12 +612,8 @@ def _apply_photo(
 
     seed = config.seed if seed is None else seed
     rng = random.Random(seed)
-    if (variations or produce_frame) and seed is None:
+    if variations and seed is None:
         seed = rng.getrandbits(64)
-
-    def stage_rng(stage: str) -> random.Random:
-        """Use independent camera stages for produce and preserve other presets' draws."""
-        return random.Random(f"{seed}:produce-photo:{stage}") if produce_frame else rng
 
     perspective_rng = random.Random(f"{seed}:angle:perspective") if "angle" in variations else None
     rotation_rng = random.Random(f"{seed}:angle:rotation") if "angle" in variations else None
@@ -637,26 +626,18 @@ def _apply_photo(
         )
         gray = gray.resize(target, Image.Resampling.LANCZOS)
 
-    gray = _thermal_fade(gray, stage_rng("fade"), config)
-    tight_portrait = frame_aspect is not None or produce_frame
-    paper = _colorize(gray, stage_rng("paper"), config, cool_paper=tight_portrait)
-    paper = _add_creases(paper, stage_rng("creases"), horizontal=not tight_portrait)
-    paper = _add_specks(paper, stage_rng("specks"))
+    gray = _thermal_fade(gray, rng, config)
+    tight_portrait = frame_aspect is not None
+    paper = _colorize(gray, rng, config, cool_paper=tight_portrait)
+    paper = _add_creases(paper, rng, horizontal=not tight_portrait)
+    paper = _add_specks(paper, rng)
     if decorate is not None:
         paper = decorate(paper)
     if paper_noise is not None:
         paper = paper_noise(paper)
     fold = _PaperFold()
     bend_amount = None
-    if produce_frame:
-        fold_rng = stage_rng("fold")
-        fold = _PaperFold(
-            height=fold_rng.uniform(0.43, 0.56),
-            strength=fold_rng.uniform(0.45, 0.72),
-            slope=fold_rng.uniform(-0.028, 0.028),
-        )
-        bend_amount = config.bend
-    elif "bend" in variations:
+    if "bend" in variations:
         fold_rng = random.Random(f"{seed}:bend")
         fold = _PaperFold(
             height=fold_rng.uniform(0.01, 0.99),
@@ -670,40 +651,37 @@ def _apply_photo(
         )
     bent = _bend(
         paper,
-        stage_rng("bend"),
+        rng,
         config,
-        middle_fold=fold if tight_portrait and not restaurant_frame else None,
+        middle_fold=fold if tight_portrait else None,
         bend_amount=bend_amount,
     )
     bent = _perspective_paper(
         bent,
-        stage_rng("perspective"),
+        rng,
         config,
-        tapered=tight_portrait and not produce_frame,
+        tapered=tight_portrait,
         pose_rng=perspective_rng,
     )
-    roll_rng = stage_rng("roll")
     bent = _rotate_paper(
         bent,
-        roll_rng,
+        rng,
         upright=tight_portrait,
         pose_rng=rotation_rng,
-        angle=roll_rng.uniform(0.6, 2.6) if produce_frame else None,
     )
     if tight_portrait:
         # Discard the transparent working border before framing the photograph.
         bent = bent.crop(bent.getbbox())
     alpha = bent.getchannel("A")
-    lit_paper = _light(bent.convert("RGB"), stage_rng("light"), config, neutral=tight_portrait)
-    bent = _finish(lit_paper, stage_rng("finish"), config)
+    lit_paper = _light(bent.convert("RGB"), rng, config, neutral=tight_portrait)
+    bent = _finish(lit_paper, rng, config)
     bent.putalpha(alpha)
     surface_rng = random.Random(f"{seed}:background") if "background" in variations else None
     return _composite(
         bent,
-        stage_rng("framing"),
+        rng,
         config,
         frame_aspect=frame_aspect,
-        produce_frame=produce_frame,
         middle_fold=fold,
         bend_amount=bend_amount,
         surface_rng=surface_rng,

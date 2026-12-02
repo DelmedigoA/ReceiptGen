@@ -36,6 +36,7 @@ ITEM_RANGES = {
 }
 CAPTURE_MODES = ("photo", "scan", "flat")
 DEFAULT_CAPTURE_MODES = ("scan", "flat")
+FAST_FOOD_PRESETS = (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW)
 
 
 def auto_config(
@@ -47,6 +48,8 @@ def auto_config(
     """Sample reproducible content and appearance settings for one receipt."""
     family = family or Random(f"{seed}:family").choice(tuple(LAYOUTS))
     capture = capture or Random(f"{seed}:capture").choice(DEFAULT_CAPTURE_MODES)
+    if capture == "photo" and family not in FAST_FOOD_PRESETS:
+        raise ValueError("photo capture is only available for the fast-food layouts")
     photographed = capture == "photo"
     scanned = capture == "scan"
     count = Random(f"{seed}:item-count").randint(*ITEM_RANGES[family])

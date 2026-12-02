@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 from PIL import Image, ImageOps
+from pydantic import ValidationError
 
 from receiptgen import ReceiptConfig, ReceiptGenerator
 from receiptgen.cli import main
@@ -15,13 +16,9 @@ from receiptgen.config import NoiseConfig, PhotoConfig, RotationConfig
 from receiptgen.layout import RANDOM_PRESETS, RESTAURANT_SECTIONS, LayoutConfig, LayoutPreset
 
 
-def test_restaurant_photo_preserves_the_full_order() -> None:
-    """The camera pass is opt-in and preserves data and geometry."""
+def test_restaurant_defaults_to_flat_and_rejects_the_camera_pass() -> None:
+    """Restaurant data and geometry stay stable without a camera pass."""
     layout = LayoutConfig.restaurant()
-    photographed = ReceiptGenerator(ReceiptConfig(layout=layout, photo=PhotoConfig())).generate(
-        seed=6
-    )
-    repeated = ReceiptGenerator(ReceiptConfig(layout=layout, photo=PhotoConfig())).generate(seed=6)
     flat = ReceiptGenerator(
         ReceiptConfig(
             layout=layout,
@@ -34,12 +31,12 @@ def test_restaurant_photo_preserves_the_full_order() -> None:
 
     assert RANDOM_PRESETS == (LayoutPreset.LEGACY, LayoutPreset.CLASSIC)
     assert flat.layout.sections == RESTAURANT_SECTIONS
-    assert photographed.data == flat.data
-    assert photographed.layout == flat.layout
-    assert photographed.image.tobytes() == repeated.image.tobytes()
-    assert photographed.photo and not photographed.noisy and not photographed.rotated
+    assert default.data == flat.data
+    assert default.layout == flat.layout
     assert not flat.photo
     assert not default.photo and default.noisy and default.rotated
+    with pytest.raises(ValidationError, match="fast-food"):
+        ReceiptConfig(layout=layout, photo=PhotoConfig())
 
 
 @pytest.mark.parametrize("item_count", [2, 6, 35])

@@ -1,8 +1,8 @@
 """The bundled light-wood tabletop and smooth noise used by the camera pass.
 
 The light-wood photograph is the only bundled surface. Do not add procedural
-tabletops or scene props; the fast-food presets use this surface by default and
-other presets use it only when the camera pass is explicitly requested.
+tabletops or scene props; the fast-food presets are the only layouts that use
+the camera pass.
 """
 
 from __future__ import annotations

@@ -49,12 +49,12 @@ Inspect the source and collect baseline evidence while waiting.
    one related group at a time, regenerate the same seed and transaction, and
    compare again. This makes it clear whether a visual change helped.
 6. Once the flat print is legible and aligned, add the camera treatment only
-   for the fast-food family or when the user explicitly requests it for another
-   family. Match the paper's share of the frame, tilt, perspective, shadows,
-   lighting, folds, and print fade. The surface is fixed to the bundled
-   light-wood tabletop; do not add a different tabletop or scene props. Tune the
-   camera while retaining the same transaction. Check the paper edges and
-   footer after the effects, and confirm a repeated seed gives the same photo.
+   for the fast-food family. Every other family stays flat. Match the paper's
+   share of the frame, tilt, perspective, shadows, lighting, folds, and print
+   fade. The surface is fixed to the bundled light-wood tabletop; do not add a
+   different tabletop or scene props. Tune the camera while retaining the same
+   transaction. Check the paper edges and footer after the effects, and confirm
+   a repeated seed gives the same photo.
 7. After the single-seed comparison, render a mixed batch of at least eight
    seeds. Check that the desired source features stay recognizable across
    varying baskets, receipt lengths, and merchant profiles. For fast-food, keep

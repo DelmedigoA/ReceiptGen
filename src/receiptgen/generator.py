@@ -12,7 +12,7 @@ from .fast_food_art import decorate_fast_food
 from .layout import Layout, LayoutPreset, Section
 from .models import GeneratedReceipt
 from .noise import apply_noise
-from .photo import _apply_photo, apply_photo
+from .photo import _apply_photo
 from .receipt import Receipt
 from .resources import language_dir
 from .rotation import apply_rotation
@@ -31,28 +31,6 @@ _FAST_FOOD_PHOTO = PhotoConfig(
     grain=1.0,
     blur=0.38,
     jpeg_quality=90,
-)
-_RESTAURANT_PHOTO = PhotoConfig(
-    scale=1.42,
-    margin=0.105,
-    bend=0.18,
-    shadow=0.45,
-    lighting=0.10,
-    fade=0.24,
-    grain=1.1,
-    blur=0.36,
-    jpeg_quality=88,
-)
-_PRODUCE_PHOTO = PhotoConfig(
-    scale=1.48,
-    margin=0.15,
-    bend=0.18,
-    shadow=0.40,
-    lighting=0.09,
-    fade=0.11,
-    grain=1.25,
-    blur=0.26,
-    jpeg_quality=92,
 )
 _FAST_FOOD_FONT_FILES = {
     "share-tech-mono": "fast_food/fonts/ShareTechMono-Regular.ttf",
@@ -215,7 +193,6 @@ class ReceiptGenerator:
             )
         fast_food = layout.preset in (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW)
         hebrew_fast_food = layout.preset is LayoutPreset.FAST_FOOD_HEBREW
-        restaurant = layout.preset is LayoutPreset.RESTAURANT
         style = self.config.fast_food
         if fast_food:
             font = style.font
@@ -275,23 +252,9 @@ class ReceiptGenerator:
                 edge_print=_fast_food_toggle(style.edge_print, seed, "edge-print"),
                 variations=style.variations,
             )
-        elif restaurant:
-            decorate = None
-            if photo_config is None:
-                photo_config = _RESTAURANT_PHOTO.model_copy(update={"enabled": False})
-            else:
-                photo_config = _RESTAURANT_PHOTO.model_copy(
-                    update=photo_config.model_dump(exclude_unset=True)
-                )
-        elif produce and photo_config is not None:
-            decorate = None
-            photo_config = _PRODUCE_PHOTO.model_copy(
-                update=photo_config.model_dump(exclude_unset=True)
-            )
         else:
             decorate = None
             if photo_config is None:
-                # Only the fast-food presets use the bundled tabletop by default.
                 photo_config = PhotoConfig(enabled=False)
         photo = photo_config.enabled
 
@@ -317,26 +280,17 @@ class ReceiptGenerator:
             photo_seed = (
                 photo_config.seed if photo_config.seed is not None else seed ^ _PHOTO_SEED_MASK
             )
-            if decorate is not None:
-                image = _apply_photo(
-                    image,
-                    photo_config,
-                    seed=photo_seed,
-                    decorate=decorate,
-                    frame_aspect=0.75,
-                    variations=style.variations,
-                    paper_noise=partial(apply_noise, config=noise, seed=noise_seed)
-                    if noisy and noise.scope == "receipt"
-                    else None,
-                )
-            elif restaurant:
-                image = _apply_photo(
-                    image, photo_config, seed=photo_seed, frame_aspect=0.75, restaurant_frame=True
-                )
-            elif produce:
-                image = _apply_photo(image, photo_config, seed=photo_seed, produce_frame=True)
-            else:
-                image = apply_photo(image, photo_config, seed=photo_seed)
+            image = _apply_photo(
+                image,
+                photo_config,
+                seed=photo_seed,
+                decorate=decorate,
+                frame_aspect=0.75,
+                variations=style.variations,
+                paper_noise=partial(apply_noise, config=noise, seed=noise_seed)
+                if noisy and noise.scope == "receipt"
+                else None,
+            )
 
         if photo and noisy and noise.scope == "image":
             image = apply_noise(image, noise, seed=noise_seed)

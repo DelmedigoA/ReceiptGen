@@ -18,9 +18,9 @@ Turn a receipt-photo dataset into a new, reproducible ReceiptGen template:
 1. Look at real receipts and identify a layout family worth copying.
 2. Measure its anatomy, typography, and paper/photo artifacts.
 3. Implement the template without changing existing seeded output.
-4. Keep the default flat with scanner noise and rotation. Add the camera pass
-   only for the fast-food family or when the user explicitly requests it, and
-   reuse the bundled light-wood tabletop. Do not add a new surface.
+4. Keep the default flat with scanner noise and rotation. The camera pass is
+   only available for the fast-food family and reuses the bundled light-wood
+   tabletop. Do not add a new surface.
 5. Prove the result with tests, a contact sheet, and a documentation image.
 
 ## Source dataset
@@ -237,10 +237,9 @@ section tuple, resources, and tests.
 
 ## Photo-realism checklist
 
-Only the fast-food family uses the photo pass by default. Other families render
-flat with scanner noise and rotation unless the user explicitly requests the
-camera pass. Reuse the bundled light-wood tabletop; never add a new surface or
-scene props.
+Only the fast-food family uses the camera pass. Every other family renders flat
+with scanner noise and rotation. Reuse the bundled light-wood tabletop in
+fast-food; never add a new surface or scene props.
 
 - [ ] Paper is warm off-white, not pure white.
 - [ ] Ink is dark brown/grey and fades in bands.

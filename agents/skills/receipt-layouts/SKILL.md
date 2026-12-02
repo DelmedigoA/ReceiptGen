@@ -31,12 +31,11 @@ and ask how the user wants to review the result before changing the renderer.
    Check that real content can fit each column and that the footer stays on
    the page for both short and long orders. Toggle decorations independently
    if the family supports it. Add back print, folds, shadows, lighting, and
-   compression after the layout aligns, but only for the fast-food family or
-   when the user explicitly requests a camera pass. Every other family stays
-   flat with scanner noise and rotation. Reuse the bundled light-wood tabletop;
-   do not add a new surface. Keep camera and separate rotation from compounding.
-   For fast-food, the default scanner noise applies to the receipt inside the
-   camera pass.
+   compression after the layout aligns, but only for the fast-food family. Every
+   other family stays flat with scanner noise and rotation. Reuse the bundled
+   light-wood tabletop; do not add a new surface. Keep camera and separate
+   rotation from compounding. For fast-food, the default scanner noise applies
+   to the receipt inside the camera pass.
 4. Keep a single comparison seed and fixed settings while adjusting one
    detail at a time. Show the original beside every candidate. Resize both
    using one uniform scale per image so the measured paper widths match.
@@ -60,8 +59,8 @@ and ask how the user wants to review the result before changing the renderer.
 Describe the reference as components future layouts can reuse. Include paper
 geometry, print zones, reverse print, decorations, camera pose, and lighting
 when present. The surface is fixed to the bundled light-wood tabletop and is
-used by default only for the fast-food family; an explicit camera pass on
-another family reuses it. Do not propose another tabletop or scene props. Mark
+only used by the fast-food family. Do not propose another tabletop or scene
+props. Mark
 each component fixed, subtly varied, or broadly varied. Record what stays
 recognizable, which choices are common, which are rare, and which combinations
 require other components. For example, keep the

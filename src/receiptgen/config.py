@@ -57,9 +57,9 @@ class PhotoConfig(BaseModel):
 
     The pass turns a flat rendered receipt into a phone-photo scene: colored
     thermal paper, a bent page, the bundled light-wood tabletop, a contact
-    shadow, uneven lighting, and JPEG grain. It is enabled by default only for
-    the English and Hebrew fast-food layouts. Every other preset renders flat
-    with scanner noise and rotation unless the pass is explicitly enabled.
+    shadow, uneven lighting, and JPEG grain. It is available only for the
+    English and Hebrew fast-food layouts. Every other preset renders flat with
+    scanner noise and rotation.
 
     Attributes:
         enabled: Apply the photo pass. Disabled leaves a flat rendered image.
@@ -192,8 +192,9 @@ class ReceiptConfig(BaseModel):
         noise: Scanner-noise settings.
         rotation: 2D and perspective rotation settings.
         photo: Camera-pass settings. ``None`` enables it for both fast-food
-            layouts and leaves every other preset flat. The camera pass always
-            uses the bundled light-wood tabletop.
+            layouts and leaves every other preset flat. Enabling it for any
+            other preset is rejected; the pass always uses the bundled
+            light-wood tabletop.
         fast_food: Appearance overrides for both fast-food layouts.
         semantic: Opt-in coherent merchant and transaction generation.
     """
@@ -302,6 +303,12 @@ class ReceiptConfig(BaseModel):
             self.language != "english" or self.direction != "ltr"
         ):
             raise ValueError("produce requires English left-to-right content")
+        if (
+            self.photo is not None
+            and self.photo.enabled
+            and self.layout.preset not in (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW)
+        ):
+            raise ValueError("the camera pass is only available for the fast-food layouts")
         return self
 
     def sample_layout(self, rng: random.Random) -> Layout:

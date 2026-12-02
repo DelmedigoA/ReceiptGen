@@ -1,11 +1,11 @@
 """Generate US thermal receipts with the ReceiptGen Python SDK.
 
-Receipts are flat by default. Pass ``--photo`` to opt into the camera pass on
-the bundled light-wood tabletop.
+Thermal receipts are always flat; the camera pass is only available for the
+fast-food layouts.
 
 Examples:
     uv run python examples/generate_thermal.py --count 4 --seed 2
-    uv run python examples/generate_thermal.py --photo --jpeg --out output/photos
+    uv run python examples/generate_thermal.py --jpeg --out output/flat
 
 For a vision-model extraction walkthrough, see docs/pydantic-ai-extraction.md.
 """
@@ -18,14 +18,13 @@ from pathlib import Path
 from receiptgen import (
     LayoutConfig,
     NoiseConfig,
-    PhotoConfig,
     ReceiptConfig,
     ReceiptGenerator,
     RotationConfig,
 )
 
 
-def thermal_config(*, photo: bool = False) -> ReceiptConfig:
+def thermal_config() -> ReceiptConfig:
     """Return a reproducible English/US thermal receipt configuration."""
     return ReceiptConfig(
         layout=LayoutConfig.thermal(),
@@ -38,7 +37,6 @@ def thermal_config(*, photo: bool = False) -> ReceiptConfig:
         vat_rate=0.0825,
         noise=NoiseConfig(enabled=False),
         rotation=RotationConfig(enabled=False),
-        photo=PhotoConfig(enabled=photo),
     )
 
 
@@ -64,11 +62,6 @@ def main() -> None:
         help="base seed; consecutive receipts use seed, seed+1, ... (default: 0)",
     )
     parser.add_argument(
-        "--photo",
-        action="store_true",
-        help="enable the camera pass on the bundled light-wood tabletop",
-    )
-    parser.add_argument(
         "--jpeg",
         action="store_true",
         help="save JPEG files instead of PNG",
@@ -78,7 +71,7 @@ def main() -> None:
     if args.count < 1:
         parser.error("--count must be at least 1")
 
-    config = thermal_config(photo=args.photo)
+    config = thermal_config()
     generator = ReceiptGenerator(config, seed=args.seed)
     args.out.mkdir(parents=True, exist_ok=True)
 
@@ -99,7 +92,7 @@ def main() -> None:
         print(
             f"{path}  {receipt.image.width}x{receipt.image.height}  "
             f"{len(receipt.data.items)} items  ${receipt.data.total:.2f}  "
-            f"seed={receipt.seed}  {'photo' if receipt.photo else 'flat'}"
+            f"seed={receipt.seed}  flat"
         )
 
 

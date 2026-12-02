@@ -102,11 +102,10 @@ checks. Semantic and produce receipts draw their menus from merchant profiles.
 
 Receipts render flat by default with scanner noise and rotation. The English
 and Hebrew fast-food presets are the only layouts that use the bundled
-light-wood tabletop by default. Other presets opt into the camera pass only with
-`--photo` or `PhotoConfig(enabled=True)`, and that pass reuses the same
-light-wood tabletop. There are no procedural or alternate backgrounds. The
-fast-food camera path is unchanged, so existing fast-food seeds still render
-byte-for-byte.
+light-wood tabletop. The camera pass is unavailable for every other preset;
+`--photo` and `PhotoConfig(enabled=True)` are rejected there. There are no
+procedural or alternate backgrounds. The fast-food camera path is unchanged, so
+existing fast-food seeds still render byte-for-byte.
 
 ## Generate a produce receipt
 
@@ -124,8 +123,8 @@ uv run --locked receiptgen --layout produce --seed 22 --json \
 [Flat receipt](docs/examples/produce.png) · [Matching JSON](docs/examples/produce.json) · [Reference comparison](docs/examples/produce-comparison.jpg)
 
 Use `--items` to set a line count or inclusive range and `--profile` to select
-one of the three fictional markets. Pass `--photo` to opt into the camera pass on
-the single light-wood tabletop. In Python, select
+one of the three fictional markets. Produce is always flat; the camera pass is
+only available for the fast-food layouts. In Python, select
 `ReceiptConfig(layout=LayoutConfig.produce())`.
 
 ## Generate receipts in auto mode
@@ -139,19 +138,17 @@ for a fresh batch.
 uv run python examples/receiptgen_auto.py --seed 22 --count 10 --out output/auto
 ```
 
-Pass `--capture photo` to opt into the camera pass. Photo mode always uses the
-bundled light-wood tabletop from the fast-food preset; there are no other
-surfaces. Use `--family restaurant --capture photo` to keep the restaurant
-layout and monospaced thermal-printer font while varying orders and camera
-settings. The [fast-food](assets/imitations/fast-food/) and
+Pass `--capture photo --family fast-food` to opt into the camera pass. Photo
+mode always uses the bundled light-wood tabletop from the fast-food preset;
+there are no other surfaces. Photo capture is rejected for every other family.
+The [fast-food](assets/imitations/fast-food/) and
 [restaurant](assets/imitations/restaurant/) imitation bundles include the
 original references, approved renders, and exact replay recipes.
 
 ## Vary a fast-food receipt
 
 The fast-food presets are the only layouts that use the bundled light-wood
-tabletop by default. Every other preset renders flat unless the camera pass is
-explicitly requested.
+tabletop. Every other preset always renders flat.
 
 ```sh
 uv run receiptgen --layout fast-food --seed 19 --count 8 --json \
