@@ -172,15 +172,17 @@ You can also put `OPENROUTER_API_KEY` in a `.env` file. The script loads it with
 uv run receiptgen --layout thermal --no-photo --no-noise --no-rotation \
   --seed 2 -o /tmp/receipt.png
 
-# Photo-realistic receipt for a harder vision test
-uv run receiptgen --layout thermal --photo --seed 2 -o /tmp/photo.png
+# Photo-realistic fast-food receipt for a harder vision test
+uv run receiptgen --layout fast-food --photo --seed 2 -o /tmp/photo.png
 
 uv run --with pydantic-ai --with python-dotenv \
   python examples/pydantic_ai_extract.py /tmp/photo.png
 ```
 
 The photo pass adds perspective, folds, shadows, and uneven lighting, so it is
-a better test of a model that will see phone photos in production.
+a better test of a model that will see phone photos in production. It is only
+available for the fast-food layouts and always uses the single bundled
+light-wood tabletop; there are no other surfaces.
 
 ## Notes and guardrails
 

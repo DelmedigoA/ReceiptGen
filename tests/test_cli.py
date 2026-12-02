@@ -252,11 +252,13 @@ def test_thermal_layout_uses_english_content_and_us_tax(tmp_path: Path) -> None:
         assert 360 <= image.width <= 420
 
 
-def test_thermal_photo_option_produces_a_camera_scene(tmp_path: Path) -> None:
-    """``--photo`` turns the flat thermal page into an RGB photograph."""
+def test_thermal_photo_option_is_rejected(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``--photo`` is only available for the fast-food layouts."""
     target = tmp_path / "thermal-photo.png"
 
-    assert (
+    with pytest.raises(SystemExit) as error:
         main(
             [
                 "-o",
@@ -272,24 +274,20 @@ def test_thermal_photo_option_produces_a_camera_scene(tmp_path: Path) -> None:
                 "--quiet",
             ]
         )
-        == 0
-    )
 
-    payload = json.loads((tmp_path / "thermal-photo.json").read_text(encoding="utf-8"))
-    assert payload["photo"] is True
-    assert payload["noisy"] is False
-    assert payload["rotated"] is False
-
-    with Image.open(target) as image:
-        assert image.mode == "RGB"
-        assert image.width > payload["layout"]["width"]
+    assert error.value.code == 2
+    assert "fast-food" in capsys.readouterr().err
+    assert not target.exists()
 
 
-def test_background_option_enables_the_photo_pass(tmp_path: Path) -> None:
-    """Requesting the tabletop enables the camera pass on a scan-first preset."""
+@pytest.mark.parametrize("photo_flags", [[], ["--no-photo"]])
+def test_background_option_is_rejected_outside_fast_food(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], photo_flags: list[str]
+) -> None:
+    """The tabletop camera pass is unavailable for scan-first presets."""
     target = tmp_path / "light-wood.png"
 
-    assert (
+    with pytest.raises(SystemExit) as error:
         main(
             [
                 "-o",
@@ -298,6 +296,7 @@ def test_background_option_enables_the_photo_pass(tmp_path: Path) -> None:
                 "legacy",
                 "--background",
                 "light-wood",
+                *photo_flags,
                 "--no-noise",
                 "--no-rotation",
                 "--seed",
@@ -306,8 +305,7 @@ def test_background_option_enables_the_photo_pass(tmp_path: Path) -> None:
                 "--quiet",
             ]
         )
-        == 0
-    )
 
-    payload = json.loads(target.with_suffix(".json").read_text(encoding="utf-8"))
-    assert payload["photo"] is True
+    assert error.value.code == 2
+    assert "--background requires a fast-food layout" in capsys.readouterr().err
+    assert not target.exists()

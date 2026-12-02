@@ -7,7 +7,7 @@ import random
 import pytest
 from pydantic import ValidationError
 
-from receiptgen import LayoutConfig, NoiseConfig, ReceiptConfig
+from receiptgen import LayoutConfig, NoiseConfig, PhotoConfig, ReceiptConfig
 
 
 def test_defaults_are_randomized_and_noisy() -> None:
@@ -81,3 +81,20 @@ def test_noise_settings_are_validated() -> None:
         NoiseConfig(probability=1.5)
     with pytest.raises(ValidationError):
         NoiseConfig(letterpress_probability=-0.1)
+
+
+@pytest.mark.parametrize(
+    "layout",
+    [
+        LayoutConfig(),
+        LayoutConfig.legacy(),
+        LayoutConfig.classic(),
+        LayoutConfig.thermal(),
+        LayoutConfig.restaurant(),
+        LayoutConfig.produce(),
+    ],
+)
+def test_camera_pass_is_fast_food_only(layout: LayoutConfig) -> None:
+    """Only the fast-food layouts may enable the camera pass."""
+    with pytest.raises(ValidationError, match="fast-food"):
+        ReceiptConfig(layout=layout, photo=PhotoConfig())

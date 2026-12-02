@@ -8,7 +8,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import pytest
-from PIL import Image, ImageOps
+from PIL import ImageOps
+from pydantic import ValidationError
 
 from receiptgen import Catalog, FontBook, ReceiptConfig, ReceiptGenerator
 from receiptgen.canvas import Canvas
@@ -160,7 +161,7 @@ def test_produce_render_prints_the_checkout_values(monkeypatch: pytest.MonkeyPat
 
 
 def test_produce_appearance_overrides_keep_data_and_replay() -> None:
-    """Camera and font changes stay independent of all transaction fields."""
+    """Font changes stay independent of all transaction fields."""
     layout = LayoutConfig.produce()
     generator = ReceiptGenerator(ReceiptConfig(layout=layout, **_FLAT))
     flat = generator.generate(seed=22)
@@ -174,40 +175,17 @@ def test_produce_appearance_overrides_keep_data_and_replay() -> None:
     assert alternative_font.data == flat.data
     assert alternative_font.image.tobytes() != flat.image.tobytes()
 
-    camera = ReceiptGenerator(ReceiptConfig(layout=layout, photo=PhotoConfig()))
-    photo = camera.generate(seed=22)
-    assert photo.data == flat.data and photo.layout == flat.layout
-    assert photo.photo and not photo.noisy and not photo.rotated
-    assert photo.image.tobytes() == camera.generate(seed=22).image.tobytes()
 
-
-def test_produce_camera_honors_the_explicit_light_wood_background(tmp_path: Path) -> None:
-    """The CLI and Python select the same light wood without changing paper framing."""
+def test_produce_rejects_the_camera_pass(tmp_path: Path) -> None:
+    """Produce is always flat; the camera pass is fast-food only."""
     layout = LayoutConfig.produce()
-    default_wood = ReceiptGenerator(ReceiptConfig(layout=layout, photo=PhotoConfig())).generate(
-        seed=22
-    )
-    light_wood = ReceiptGenerator(
-        ReceiptConfig(layout=layout, photo=PhotoConfig(background="light-wood"))
-    ).generate(seed=22)
-    assert default_wood.data == light_wood.data
-    width, height = light_wood.image.size
-    assert default_wood.image.size == (width, height)
-    paper_center = (width // 2, height // 4, width // 2 + 12, 3 * height // 4)
-    assert default_wood.image.crop(paper_center).tobytes() == (
-        light_wood.image.crop(paper_center).tobytes()
-    )
-    assert default_wood.image.getpixel((0, 0)) != light_wood.image.getpixel((0, 0))
+    with pytest.raises(ValidationError, match="fast-food"):
+        ReceiptConfig(layout=layout, photo=PhotoConfig())
 
-    output = tmp_path / "light-wood.png"
-    assert (
-        main(
-            ["--layout", "produce", "--seed", "22", "--background", "light-wood", "-o", str(output)]
-        )
-        == 0
-    )
-    with Image.open(output) as cli_image:
-        assert cli_image.tobytes() == light_wood.image.tobytes()
+    output = tmp_path / "produce.png"
+    with pytest.raises(SystemExit) as error:
+        main(["--layout", "produce", "--seed", "22", "--photo", "-o", str(output)])
+    assert error.value.code == 2
 
 
 def test_produce_cli_pins_a_profile_and_writes_metadata(tmp_path: Path) -> None:

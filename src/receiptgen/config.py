@@ -56,13 +56,14 @@ class PhotoConfig(BaseModel):
     """Settings for the photo-realistic camera pass.
 
     The pass turns a flat rendered receipt into a phone-photo scene: colored
-    thermal paper, a bent page, a light-wood tabletop, a contact shadow, uneven
-    lighting, and JPEG grain. It is opt-in for the Israeli grocery and produce
-    templates and enabled by default for thermal, restaurant, and fast food.
+    thermal paper, a bent page, the bundled light-wood tabletop, a contact
+    shadow, uneven lighting, and JPEG grain. It is available only for the
+    English and Hebrew fast-food layouts. Every other preset renders flat with
+    scanner noise and rotation.
 
     Attributes:
         enabled: Apply the photo pass. Disabled leaves a flat rendered image.
-        background: The bundled light-wood tabletop.
+        background: The bundled light-wood tabletop, the only supported surface.
         scale: Upscale factor applied before bending; larger values look more
             like a high-resolution phone photo but cost more time.
         margin: Background margin around the receipt as a fraction of its size.
@@ -190,8 +191,10 @@ class ReceiptConfig(BaseModel):
         barcode_width: Rendered barcode width, clamped to the canvas width.
         noise: Scanner-noise settings.
         rotation: 2D and perspective rotation settings.
-        photo: Camera-pass settings. ``None`` enables it for thermal, restaurant,
-            and both fast-food layouts.
+        photo: Camera-pass settings. ``None`` enables it for both fast-food
+            layouts and leaves every other preset flat. Enabling it for any
+            other preset is rejected; the pass always uses the bundled
+            light-wood tabletop.
         fast_food: Appearance overrides for both fast-food layouts.
         semantic: Opt-in coherent merchant and transaction generation.
     """
@@ -300,6 +303,12 @@ class ReceiptConfig(BaseModel):
             self.language != "english" or self.direction != "ltr"
         ):
             raise ValueError("produce requires English left-to-right content")
+        if (
+            self.photo is not None
+            and self.photo.enabled
+            and self.layout.preset not in (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW)
+        ):
+            raise ValueError("the camera pass is only available for the fast-food layouts")
         return self
 
     def sample_layout(self, rng: random.Random) -> Layout:

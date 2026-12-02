@@ -153,14 +153,17 @@ def _build_parser() -> argparse.ArgumentParser:
         action=argparse.BooleanOptionalAction,
         default=None,
         help=(
-            "apply the photo-realistic camera pass; defaults to enabled for English "
-            "and fast-food layouts"
+            "apply the camera pass; only valid for the fast-food layouts, where "
+            "it is enabled by default"
         ),
     )
     parser.add_argument(
         "--background",
         choices=("light-wood",),
-        help="enable the photo pass with the bundled light-wood tabletop",
+        help=(
+            "enable the camera pass with the bundled light-wood tabletop; "
+            "only valid for the fast-food layouts"
+        ),
     )
     parser.add_argument(
         "--items",
@@ -296,7 +299,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run the command-line interface and return a process exit code."""
     parser = _build_parser()
     args = parser.parse_args(argv)
-    if args.layout not in ("fast-food", "fast-food-hebrew") and any(
+    fast_food_layout = args.layout in ("fast-food", "fast-food-hebrew")
+    if args.background is not None and not fast_food_layout:
+        parser.error("--background requires a fast-food layout")
+    if not fast_food_layout and any(
         (
             args.fast_food_font,
             args.stickers,

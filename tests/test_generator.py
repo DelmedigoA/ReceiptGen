@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 
 import numpy as np
+import pytest
 from PIL import Image
 
 from receiptgen import (
@@ -15,6 +16,7 @@ from receiptgen import (
     LayoutConfig,
     LayoutPreset,
     NoiseConfig,
+    PhotoConfig,
     ReceiptConfig,
     ReceiptGenerator,
     RotationConfig,
@@ -186,6 +188,7 @@ def test_default_layouts_vary_between_realistic_templates(
         LayoutPreset.LEGACY,
         LayoutPreset.CLASSIC,
     }
+    assert all(not receipt.photo for receipt in receipts)
     assert len({receipt.image.width for receipt in receipts}) > 1
     assert all(350 <= receipt.layout.width <= 448 for receipt in receipts)
 
@@ -205,6 +208,23 @@ def test_a_sampled_layout_can_be_reused(
     assert first.layout == second.layout == layout
     assert first.image.width == second.image.width == layout.width
     assert first.data != second.data
+
+
+def test_copied_config_cannot_enable_camera_for_classic() -> None:
+    """The generator checks the camera setting even if model copying skipped validation."""
+    config = ReceiptConfig(layout=LayoutConfig.classic()).model_copy(
+        update={"photo": PhotoConfig()}
+    )
+    with pytest.raises(ValueError, match="camera pass is only available for the fast-food"):
+        ReceiptGenerator(config).generate(seed=5)
+
+
+def test_camera_rejects_an_explicit_non_fast_food_layout() -> None:
+    """An explicit layout must be eligible for an explicitly enabled camera pass."""
+    config = ReceiptConfig(layout=LayoutConfig.fast_food(), photo=PhotoConfig())
+    layout = LayoutConfig.classic().sample(random.Random(5))
+    with pytest.raises(ValueError, match="camera pass is only available for the fast-food"):
+        ReceiptGenerator(config).generate(seed=5, layout=layout)
 
 
 def test_custom_layout_controls_geometry_and_sections(

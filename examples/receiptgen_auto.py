@@ -35,6 +35,7 @@ ITEM_RANGES = {
     LayoutPreset.RESTAURANT: (2, 8),
 }
 CAPTURE_MODES = ("photo", "scan", "flat")
+DEFAULT_CAPTURE_MODES = ("scan", "flat")
 
 
 def auto_config(
@@ -45,7 +46,13 @@ def auto_config(
 ) -> ReceiptConfig:
     """Sample reproducible content and appearance settings for one receipt."""
     family = family or Random(f"{seed}:family").choice(tuple(LAYOUTS))
-    capture = capture or Random(f"{seed}:capture").choice(CAPTURE_MODES)
+    if capture is None:
+        capture_rng = Random(f"{seed}:capture")
+        capture = capture_rng.choice(CAPTURE_MODES)
+        if capture == "photo":
+            capture = capture_rng.choice(DEFAULT_CAPTURE_MODES)
+    if capture == "photo" and family is not LayoutPreset.FAST_FOOD:
+        raise ValueError("photo capture requires the fast-food family")
     photographed = capture == "photo"
     scanned = capture == "scan"
     count = Random(f"{seed}:item-count").randint(*ITEM_RANGES[family])
@@ -115,6 +122,8 @@ def main() -> None:
     args = parser.parse_args()
     if args.count < 1 or (args.seed is not None and args.seed < 0):
         parser.error("count must be positive and seed must be nonnegative")
+    if args.capture == "photo" and args.family is not LayoutPreset.FAST_FOOD:
+        parser.error("--capture photo requires --family fast-food")
 
     base_seed = args.seed if args.seed is not None else secrets.randbits(32)
     args.out.mkdir(parents=True, exist_ok=True)

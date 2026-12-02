@@ -18,7 +18,9 @@ Turn a receipt-photo dataset into a new, reproducible ReceiptGen template:
 1. Look at real receipts and identify a layout family worth copying.
 2. Measure its anatomy, typography, and paper/photo artifacts.
 3. Implement the template without changing existing seeded output.
-4. Add a photo pass only when the reference images are photographs.
+4. Keep the default flat with scanner noise and rotation. The camera pass is
+   only available for the fast-food family and reuses the bundled light-wood
+   tabletop. Do not add a new surface.
 5. Prove the result with tests, a contact sheet, and a documentation image.
 
 ## Source dataset
@@ -162,6 +164,10 @@ For every candidate layout, write down what you actually see:
 Then compare with `text`. If the label and the pixels disagree, trust the
 pixels. Gemini frequently misses quantity lines, tax, and payment rows.
 
+The only bundled surface is the fast-food light-wood tabletop. Do not copy a
+reference's tabletop or add scene props; every other family stays flat by
+default.
+
 ### 3. Measure proportions
 
 Use pixels, not guesses:
@@ -206,7 +212,7 @@ section tuple, resources, and tests.
 | Primitives | `src/receiptgen/canvas.py` | Add only reusable text/rule/barcode helpers |
 | Resources | `src/receiptgen/resources/<language>/` | `fonts/*.ttf`, `products/names.txt`, `stores/names.txt` |
 | Photo pass | `src/receiptgen/photo.py` | Paper color, bend, shadows, lighting, JPEG finish |
-| Backgrounds | `src/receiptgen/backgrounds.py` | Bundled light-wood tabletop |
+| Backgrounds | `src/receiptgen/backgrounds.py` | Bundled light-wood tabletop; the only surface, with no procedural backgrounds |
 | Settings | `src/receiptgen/config.py` | `PhotoConfig`, layout overrides |
 | CLI | `src/receiptgen/cli.py` | Preset choice, language defaults, photo flags |
 | Tests | `tests/` | Layout, content, rendering, photo, CLI |
@@ -231,20 +237,23 @@ section tuple, resources, and tests.
 
 ## Photo-realism checklist
 
-Use the photo pass when the reference is a phone photo, not a scan.
+Only the fast-food family uses the camera pass. Every other family renders flat
+with scanner noise and rotation. Reuse the bundled light-wood tabletop in
+fast-food; never add a new surface or scene props.
 
 - [ ] Paper is warm off-white, not pure white.
 - [ ] Ink is dark brown/grey and fades in bands.
 - [ ] The page bends; edges are not perfectly straight.
 - [ ] A contact shadow sits under the paper; a softer cast shadow falls away.
 - [ ] Lighting is uneven across the sheet, with a highlight and a vignette.
-- [ ] The tabletop has scale, grain, and a few blurred props near the edges.
+- [ ] The scene uses the bundled light-wood tabletop, with no new surface or props.
 - [ ] Fold creases cross the print without breaking legibility.
 - [ ] The final image has mild blur, grain, and JPEG compression.
 - [ ] Text remains readable after all effects.
 
-Do not stack scanner noise and the photo pass. `ReceiptGenerator` already skips
-noise and separate rotation when `photo=True`.
+Do not stack scanner noise and the photo pass. For fast-food, `ReceiptGenerator`
+applies scanner noise to the receipt inside the camera pass and skips the
+separate rotation.
 
 ## Verification
 
@@ -269,6 +278,8 @@ Check that:
 
 - New preset, sections, resources, renderer, CLI, and tests exist.
 - Existing tests pass without updating expected seeded output.
+- Non-fast-food presets render flat by default; no new background or tabletop
+  is added.
 - `README.md` documents the preset and links an example image/JSON.
 - The original and candidate are shown together for review. After approval,
   `assets/imitations/<family>/` contains the original, render, and replay bundle.

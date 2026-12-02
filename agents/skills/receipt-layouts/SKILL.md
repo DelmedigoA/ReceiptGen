@@ -31,9 +31,11 @@ and ask how the user wants to review the result before changing the renderer.
    Check that real content can fit each column and that the footer stays on
    the page for both short and long orders. Toggle decorations independently
    if the family supports it. Add back print, folds, shadows, lighting, and
-   compression after the layout aligns. Keep camera and separate rotation
-   from compounding. For fast-food, the default scanner noise applies to the
-   receipt inside the camera pass.
+   compression after the layout aligns, but only for the fast-food family. Every
+   other family stays flat with scanner noise and rotation. Reuse the bundled
+   light-wood tabletop; do not add a new surface. Keep camera and separate
+   rotation from compounding. For fast-food, the default scanner noise applies
+   to the receipt inside the camera pass.
 4. Keep a single comparison seed and fixed settings while adjusting one
    detail at a time. Show the original beside every candidate. Resize both
    using one uniform scale per image so the measured paper widths match.
@@ -55,10 +57,13 @@ and ask how the user wants to review the result before changing the renderer.
 ## Specify component variation
 
 Describe the reference as components future layouts can reuse. Include paper
-geometry, print zones, reverse print, decorations, surface, camera pose, and
-lighting when present. Mark each component fixed, subtly varied, or broadly
-varied. Record what stays recognizable, which choices are common, which are
-rare, and which combinations require other components. For example, keep the
+geometry, print zones, reverse print, decorations, camera pose, and lighting
+when present. The surface is fixed to the bundled light-wood tabletop and is
+only used by the fast-food family. Do not propose another tabletop or scene
+props. Mark
+each component fixed, subtly varied, or broadly varied. Record what stays
+recognizable, which choices are common, which are rare, and which combinations
+require other components. For example, keep the
 pickup number and totals readable, give camera rolls a bias toward upright,
 and let edge text vary in placement, wording, and ink.
 
@@ -128,8 +133,9 @@ set so a later renderer revision can evolve independently.
 The fast-food reference is train row 20 (zero-based) of
 `docjay131/receipts-ocr-dataset`, cached at `/tmp/receipts-ocr/all/020.jpg`.
 Recover the row using the [dataset instructions](../../AGENTS.md#access) if
-needed. The seed-22 candidate uses the bundled Share Tech Mono font and
-native tabletop photo, and is reproducible with the command above. The
+needed. The seed-22 candidate uses the bundled Share Tech Mono font and the
+bundled light-wood tabletop, the only supported surface, and is reproducible
+with the command above. The
 pickup number and indented combo modifiers are structural. Use
 `--fast-food-font`, `--stickers`, `--edge-print`, and `--items` to
 exercise independent options. For count, use an integer or an inclusive range.

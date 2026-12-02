@@ -1,8 +1,11 @@
-"""Generate US thermal receipt photos with the ReceiptGen Python SDK.
+"""Generate US thermal receipts with the ReceiptGen Python SDK.
+
+Thermal receipts are always flat; the camera pass is only available for the
+fast-food layouts.
 
 Examples:
     uv run python examples/generate_thermal.py --count 4 --seed 2
-    uv run python examples/generate_thermal.py --flat --jpeg --out output/flat
+    uv run python examples/generate_thermal.py --jpeg --out output/flat
 
 For a vision-model extraction walkthrough, see docs/pydantic-ai-extraction.md.
 """
@@ -15,14 +18,13 @@ from pathlib import Path
 from receiptgen import (
     LayoutConfig,
     NoiseConfig,
-    PhotoConfig,
     ReceiptConfig,
     ReceiptGenerator,
     RotationConfig,
 )
 
 
-def thermal_config(*, photo: bool = True) -> ReceiptConfig:
+def thermal_config() -> ReceiptConfig:
     """Return a reproducible English/US thermal receipt configuration."""
     return ReceiptConfig(
         layout=LayoutConfig.thermal(),
@@ -35,7 +37,6 @@ def thermal_config(*, photo: bool = True) -> ReceiptConfig:
         vat_rate=0.0825,
         noise=NoiseConfig(enabled=False),
         rotation=RotationConfig(enabled=False),
-        photo=PhotoConfig(enabled=photo),
     )
 
 
@@ -61,11 +62,6 @@ def main() -> None:
         help="base seed; consecutive receipts use seed, seed+1, ... (default: 0)",
     )
     parser.add_argument(
-        "--flat",
-        action="store_true",
-        help="disable the camera pass and keep a flat receipt",
-    )
-    parser.add_argument(
         "--jpeg",
         action="store_true",
         help="save JPEG files instead of PNG",
@@ -75,7 +71,7 @@ def main() -> None:
     if args.count < 1:
         parser.error("--count must be at least 1")
 
-    config = thermal_config(photo=not args.flat)
+    config = thermal_config()
     generator = ReceiptGenerator(config, seed=args.seed)
     args.out.mkdir(parents=True, exist_ok=True)
 
@@ -96,7 +92,7 @@ def main() -> None:
         print(
             f"{path}  {receipt.image.width}x{receipt.image.height}  "
             f"{len(receipt.data.items)} items  ${receipt.data.total:.2f}  "
-            f"seed={receipt.seed}  {'photo' if receipt.photo else 'flat'}"
+            f"seed={receipt.seed}  flat"
         )
 
 

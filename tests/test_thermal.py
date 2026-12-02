@@ -6,6 +6,8 @@ import random
 import re
 
 import numpy as np
+import pytest
+from pydantic import ValidationError
 
 from receiptgen import (
     THERMAL_SECTIONS,
@@ -73,21 +75,25 @@ def test_thermal_items_include_grocery_pricing_styles() -> None:
     assert all(item.total == round(item.quantity * item.unit_price, 2) for item in items)
 
 
-def test_thermal_photo_pass_is_enabled_by_default() -> None:
-    """The thermal template opts into the camera pass when photo is unset."""
-    config = _thermal_config(photo=None)
+def test_thermal_defaults_to_flat_with_noise_and_rotation() -> None:
+    """The thermal template always renders flat with noise and rotation."""
+    config = ReceiptConfig(layout=LayoutConfig.thermal())
 
     receipt = ReceiptGenerator(config, seed=1).generate()
 
-    assert receipt.photo is True
-    assert receipt.noisy is False
-    assert receipt.rotated is False
-    assert receipt.image.mode == "RGB"
-    assert receipt.image.width > receipt.layout.width
+    assert receipt.photo is False
+    assert receipt.noisy is True
+    assert receipt.rotated is True
 
 
-def test_thermal_photo_pass_can_be_disabled() -> None:
-    """Explicitly disabling the camera pass keeps a flat grayscale receipt."""
+def test_thermal_rejects_the_camera_pass() -> None:
+    """The camera pass is only available for the fast-food layouts."""
+    with pytest.raises(ValidationError, match="fast-food"):
+        _thermal_config(photo=PhotoConfig())
+
+
+def test_thermal_explicitly_flat_photo_config_is_accepted() -> None:
+    """A disabled camera config is allowed and keeps a flat grayscale receipt."""
     receipt = ReceiptGenerator(_thermal_config(photo=PhotoConfig(enabled=False)), seed=1).generate()
 
     assert receipt.photo is False
