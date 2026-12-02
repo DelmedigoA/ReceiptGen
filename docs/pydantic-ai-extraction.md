@@ -180,7 +180,8 @@ uv run --with pydantic-ai --with python-dotenv \
 ```
 
 The photo pass adds perspective, folds, shadows, and uneven lighting, so it is
-a better test of a model that will see phone photos in production.
+a better test of a model that will see phone photos in production. It always
+uses the single bundled light-wood tabletop; there are no other surfaces.
 
 ## Notes and guardrails
 

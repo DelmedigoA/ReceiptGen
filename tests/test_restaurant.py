@@ -16,10 +16,12 @@ from receiptgen.layout import RANDOM_PRESETS, RESTAURANT_SECTIONS, LayoutConfig,
 
 
 def test_restaurant_photo_preserves_the_full_order() -> None:
-    """A camera setting changes visuals while preserving data and geometry."""
+    """The camera pass is opt-in and preserves data and geometry."""
     layout = LayoutConfig.restaurant()
-    photographed = ReceiptGenerator(ReceiptConfig(layout=layout)).generate(seed=6)
-    repeated = ReceiptGenerator(ReceiptConfig(layout=layout)).generate(seed=6)
+    photographed = ReceiptGenerator(ReceiptConfig(layout=layout, photo=PhotoConfig())).generate(
+        seed=6
+    )
+    repeated = ReceiptGenerator(ReceiptConfig(layout=layout, photo=PhotoConfig())).generate(seed=6)
     flat = ReceiptGenerator(
         ReceiptConfig(
             layout=layout,
@@ -28,6 +30,7 @@ def test_restaurant_photo_preserves_the_full_order() -> None:
             rotation=RotationConfig(enabled=False),
         )
     ).generate(seed=6)
+    default = ReceiptGenerator(ReceiptConfig(layout=layout)).generate(seed=6)
 
     assert RANDOM_PRESETS == (LayoutPreset.LEGACY, LayoutPreset.CLASSIC)
     assert flat.layout.sections == RESTAURANT_SECTIONS
@@ -36,6 +39,7 @@ def test_restaurant_photo_preserves_the_full_order() -> None:
     assert photographed.image.tobytes() == repeated.image.tobytes()
     assert photographed.photo and not photographed.noisy and not photographed.rotated
     assert not flat.photo
+    assert not default.photo and default.noisy and default.rotated
 
 
 @pytest.mark.parametrize("item_count", [2, 6, 35])

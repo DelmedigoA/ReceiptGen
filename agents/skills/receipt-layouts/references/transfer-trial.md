@@ -46,8 +46,8 @@ The revised and first drafts had byte-identical order JSON and matching
 complete receipt data from a fresh locked environment. Across twelve
 consecutive seeds the new family produced two to six line items and checks
 from five fictional merchants. Three unseeded runs produced distinct orders.
-Changing the tabletop or disabling the camera pass preserved structured
-order data at a fixed seed. The isolated checkout passed all 138 tests.
+Disabling the camera pass preserved structured order data at a fixed seed. The
+isolated checkout passed all 138 tests.
 
 The [approved bundle](../../../../assets/imitations/restaurant/README.md)
 includes the independent preset's source, replay settings, and instructions

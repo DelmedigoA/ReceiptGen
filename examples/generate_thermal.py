@@ -1,8 +1,11 @@
-"""Generate US thermal receipt photos with the ReceiptGen Python SDK.
+"""Generate US thermal receipts with the ReceiptGen Python SDK.
+
+Receipts are flat by default. Pass ``--photo`` to opt into the camera pass on
+the bundled light-wood tabletop.
 
 Examples:
     uv run python examples/generate_thermal.py --count 4 --seed 2
-    uv run python examples/generate_thermal.py --flat --jpeg --out output/flat
+    uv run python examples/generate_thermal.py --photo --jpeg --out output/photos
 
 For a vision-model extraction walkthrough, see docs/pydantic-ai-extraction.md.
 """
@@ -22,7 +25,7 @@ from receiptgen import (
 )
 
 
-def thermal_config(*, photo: bool = True) -> ReceiptConfig:
+def thermal_config(*, photo: bool = False) -> ReceiptConfig:
     """Return a reproducible English/US thermal receipt configuration."""
     return ReceiptConfig(
         layout=LayoutConfig.thermal(),
@@ -61,9 +64,9 @@ def main() -> None:
         help="base seed; consecutive receipts use seed, seed+1, ... (default: 0)",
     )
     parser.add_argument(
-        "--flat",
+        "--photo",
         action="store_true",
-        help="disable the camera pass and keep a flat receipt",
+        help="enable the camera pass on the bundled light-wood tabletop",
     )
     parser.add_argument(
         "--jpeg",
@@ -75,7 +78,7 @@ def main() -> None:
     if args.count < 1:
         parser.error("--count must be at least 1")
 
-    config = thermal_config(photo=not args.flat)
+    config = thermal_config(photo=args.photo)
     generator = ReceiptGenerator(config, seed=args.seed)
     args.out.mkdir(parents=True, exist_ok=True)
 

@@ -181,8 +181,8 @@ def test_produce_appearance_overrides_keep_data_and_replay() -> None:
     assert photo.image.tobytes() == camera.generate(seed=22).image.tobytes()
 
 
-def test_produce_camera_honors_the_explicit_light_wood_background(tmp_path: Path) -> None:
-    """The CLI and Python select the same light wood without changing paper framing."""
+def test_produce_camera_uses_the_only_bundled_tabletop(tmp_path: Path) -> None:
+    """Produce photos use the same light-wood surface as every camera pass."""
     layout = LayoutConfig.produce()
     default_wood = ReceiptGenerator(ReceiptConfig(layout=layout, photo=PhotoConfig())).generate(
         seed=22
@@ -191,13 +191,8 @@ def test_produce_camera_honors_the_explicit_light_wood_background(tmp_path: Path
         ReceiptConfig(layout=layout, photo=PhotoConfig(background="light-wood"))
     ).generate(seed=22)
     assert default_wood.data == light_wood.data
-    width, height = light_wood.image.size
-    assert default_wood.image.size == (width, height)
-    paper_center = (width // 2, height // 4, width // 2 + 12, 3 * height // 4)
-    assert default_wood.image.crop(paper_center).tobytes() == (
-        light_wood.image.crop(paper_center).tobytes()
-    )
-    assert default_wood.image.getpixel((0, 0)) != light_wood.image.getpixel((0, 0))
+    assert default_wood.image.size == light_wood.image.size
+    assert default_wood.image.tobytes() == light_wood.image.tobytes()
 
     output = tmp_path / "light-wood.png"
     assert (

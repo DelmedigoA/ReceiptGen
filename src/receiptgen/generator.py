@@ -277,8 +277,12 @@ class ReceiptGenerator:
             )
         elif restaurant:
             decorate = None
-            overrides = photo_config.model_dump(exclude_unset=True) if photo_config else {}
-            photo_config = _RESTAURANT_PHOTO.model_copy(update=overrides)
+            if photo_config is None:
+                photo_config = _RESTAURANT_PHOTO.model_copy(update={"enabled": False})
+            else:
+                photo_config = _RESTAURANT_PHOTO.model_copy(
+                    update=photo_config.model_dump(exclude_unset=True)
+                )
         elif produce and photo_config is not None:
             decorate = None
             photo_config = _PRODUCE_PHOTO.model_copy(
@@ -287,7 +291,8 @@ class ReceiptGenerator:
         else:
             decorate = None
             if photo_config is None:
-                photo_config = PhotoConfig(enabled=layout.preset is LayoutPreset.THERMAL)
+                # Only the fast-food presets use the bundled tabletop by default.
+                photo_config = PhotoConfig(enabled=False)
         photo = photo_config.enabled
 
         noise = self.config.noise

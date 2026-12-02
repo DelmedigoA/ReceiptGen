@@ -3,7 +3,9 @@
 The McDonald's-style fast-food preset pairs a fictional storefront and order
 with the recognizable pickup number, paper printing, and camera treatment.
 The examples below began with the user's local flat reference,
-`notebooks/hi.png`, and their choice to review and iterate together.
+`notebooks/hi.png`, and their choice to review and iterate together. The
+light-wood tabletop is the only bundled surface; keep it fixed to this family.
+Other receipt families render flat by default.
 
 ## Reviewing the middle bend
 

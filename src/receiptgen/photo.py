@@ -24,7 +24,7 @@ from typing import NamedTuple
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from .backgrounds import load_tabletop, make_worn_tabletop, smooth_noise
+from .backgrounds import load_tabletop, smooth_noise
 from .config import FastFoodVariation, PhotoConfig
 from .fast_food_art import FOLD_HEIGHT
 from .rotation import perspective_coefficients
@@ -417,18 +417,13 @@ def _composite(
         # Frame the paper proportionally even when the number of items changes.
         background_width = width + 2 * max(2, round(width * config.margin * 1.8))
         background_height = height + 2 * max(2, round(height * config.margin * 0.22))
-        surface_size = (max(2, round(1024 * background_width / background_height)), 1024)
-        background = (
-            load_tabletop().resize(surface_size, Image.Resampling.LANCZOS)
-            if "background" in config.model_fields_set
-            else make_worn_tabletop(surface_size, surface_rng or rng)
-        )
-    else:
-        if frame_aspect is not None:
-            background_height = height + max(2, round(height * margin * 0.36))
-            background_width = max(background_width, round(background_height * frame_aspect))
-        background = load_tabletop()
-    if surface_rng is not None and not produce_frame:
+    elif frame_aspect is not None:
+        background_height = height + max(2, round(height * margin * 0.36))
+        background_width = max(background_width, round(background_height * frame_aspect))
+
+    # The light-wood photograph is the only bundled surface.
+    background = load_tabletop()
+    if surface_rng is not None:
         zoom = surface_rng.uniform(1.10, 1.42)
         crop_width, crop_height = background.width / zoom, background.height / zoom
         left = surface_rng.uniform(0, background.width - crop_width)
@@ -594,7 +589,8 @@ def apply_photo(
 
     Args:
         image: Rendered receipt, usually grayscale.
-        config: Photo settings. Defaults to enabled with an automatic surface.
+        config: Photo settings. Defaults to enabled on the bundled light-wood
+            tabletop, the only supported surface.
         seed: Seed for the camera pass. When omitted, ``config.seed`` is used
             if set, otherwise fresh randomness is used.
 
@@ -701,11 +697,7 @@ def _apply_photo(
     lit_paper = _light(bent.convert("RGB"), stage_rng("light"), config, neutral=tight_portrait)
     bent = _finish(lit_paper, stage_rng("finish"), config)
     bent.putalpha(alpha)
-    surface_rng = None
-    if produce_frame:
-        surface_rng = stage_rng("tabletop")
-    elif "background" in variations:
-        surface_rng = random.Random(f"{seed}:background")
+    surface_rng = random.Random(f"{seed}:background") if "background" in variations else None
     return _composite(
         bent,
         stage_rng("framing"),

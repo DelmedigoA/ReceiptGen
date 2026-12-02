@@ -186,6 +186,7 @@ def test_default_layouts_vary_between_realistic_templates(
         LayoutPreset.LEGACY,
         LayoutPreset.CLASSIC,
     }
+    assert all(not receipt.photo for receipt in receipts)
     assert len({receipt.image.width for receipt in receipts}) > 1
     assert all(350 <= receipt.layout.width <= 448 for receipt in receipts)
 

@@ -35,6 +35,7 @@ ITEM_RANGES = {
     LayoutPreset.RESTAURANT: (2, 8),
 }
 CAPTURE_MODES = ("photo", "scan", "flat")
+DEFAULT_CAPTURE_MODES = ("scan", "flat")
 
 
 def auto_config(
@@ -45,7 +46,7 @@ def auto_config(
 ) -> ReceiptConfig:
     """Sample reproducible content and appearance settings for one receipt."""
     family = family or Random(f"{seed}:family").choice(tuple(LAYOUTS))
-    capture = capture or Random(f"{seed}:capture").choice(CAPTURE_MODES)
+    capture = capture or Random(f"{seed}:capture").choice(DEFAULT_CAPTURE_MODES)
     photographed = capture == "photo"
     scanned = capture == "scan"
     count = Random(f"{seed}:item-count").randint(*ITEM_RANGES[family])

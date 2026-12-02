@@ -56,13 +56,14 @@ class PhotoConfig(BaseModel):
     """Settings for the photo-realistic camera pass.
 
     The pass turns a flat rendered receipt into a phone-photo scene: colored
-    thermal paper, a bent page, a light-wood tabletop, a contact shadow, uneven
-    lighting, and JPEG grain. It is opt-in for the Israeli grocery and produce
-    templates and enabled by default for thermal, restaurant, and fast food.
+    thermal paper, a bent page, the bundled light-wood tabletop, a contact
+    shadow, uneven lighting, and JPEG grain. It is enabled by default only for
+    the English and Hebrew fast-food layouts. Every other preset renders flat
+    with scanner noise and rotation unless the pass is explicitly enabled.
 
     Attributes:
         enabled: Apply the photo pass. Disabled leaves a flat rendered image.
-        background: The bundled light-wood tabletop.
+        background: The bundled light-wood tabletop, the only supported surface.
         scale: Upscale factor applied before bending; larger values look more
             like a high-resolution phone photo but cost more time.
         margin: Background margin around the receipt as a fraction of its size.
@@ -190,8 +191,9 @@ class ReceiptConfig(BaseModel):
         barcode_width: Rendered barcode width, clamped to the canvas width.
         noise: Scanner-noise settings.
         rotation: 2D and perspective rotation settings.
-        photo: Camera-pass settings. ``None`` enables it for thermal, restaurant,
-            and both fast-food layouts.
+        photo: Camera-pass settings. ``None`` enables it for both fast-food
+            layouts and leaves every other preset flat. The camera pass always
+            uses the bundled light-wood tabletop.
         fast_food: Appearance overrides for both fast-food layouts.
         semantic: Opt-in coherent merchant and transaction generation.
     """

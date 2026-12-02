@@ -98,6 +98,16 @@ Use `hebrew` or `english` for grocery names, `hebrew/fast_food` or
 `english/fast_food` for fast food, and `english/restaurant` for restaurant
 checks. Semantic and produce receipts draw their menus from merchant profiles.
 
+## Capture defaults
+
+Receipts render flat by default with scanner noise and rotation. The English
+and Hebrew fast-food presets are the only layouts that use the bundled
+light-wood tabletop by default. Other presets opt into the camera pass only with
+`--photo` or `PhotoConfig(enabled=True)`, and that pass reuses the same
+light-wood tabletop. There are no procedural or alternate backgrounds. The
+fast-food camera path is unchanged, so existing fast-food seeds still render
+byte-for-byte.
+
 ## Generate a produce receipt
 
 `produce` is an opt-in English grocery preset with fruit and vegetables sold
@@ -108,35 +118,40 @@ items scanned.
 
 ```sh
 uv run --locked receiptgen --layout produce --seed 22 --json \
-  --photo --no-noise --no-rotation -o output/produce-photo.jpg
+  -o output/produce.png
 ```
 
-[Photo example](docs/examples/produce-photo.jpg) · [Matching JSON](docs/examples/produce-photo.json) · [Flat receipt](docs/examples/produce.png) · [Reference comparison](docs/examples/produce-comparison.jpg)
+[Flat receipt](docs/examples/produce.png) · [Matching JSON](docs/examples/produce.json) · [Reference comparison](docs/examples/produce-comparison.jpg)
 
-Use `--items` to set a line count or inclusive range, `--profile` to select one
-of the three fictional markets, and `--photo` for a camera render. In Python,
-select `ReceiptConfig(layout=LayoutConfig.produce())`.
+Use `--items` to set a line count or inclusive range and `--profile` to select
+one of the three fictional markets. Pass `--photo` to opt into the camera pass on
+the single light-wood tabletop. In Python, select
+`ReceiptConfig(layout=LayoutConfig.produce())`.
 
 ## Generate receipts in auto mode
 
 The [Python SDK example](examples/receiptgen_auto.py) samples one of five
-layouts, an item count, and a photo, scan, or flat capture mode for each
-receipt. It saves a JPEG, receipt JSON, and sampled settings. Omit the seed
+layouts, an item count, and a scan or flat capture mode for each receipt by
+default. It saves a JPEG, receipt JSON, and sampled settings. Omit the seed
 for a fresh batch.
 
 ```sh
 uv run python examples/receiptgen_auto.py --seed 22 --count 10 --out output/auto
 ```
 
-Use `--family restaurant --capture photo` to keep the restaurant layout and
-monospaced thermal-printer font while varying orders and camera settings. Photo
-mode uses the bundled light-wood tabletop from the fast-food preset. The
-`codex/backgrounds` branch has the procedural tabletop options. The
-[fast-food](assets/imitations/fast-food/) and
+Pass `--capture photo` to opt into the camera pass. Photo mode always uses the
+bundled light-wood tabletop from the fast-food preset; there are no other
+surfaces. Use `--family restaurant --capture photo` to keep the restaurant
+layout and monospaced thermal-printer font while varying orders and camera
+settings. The [fast-food](assets/imitations/fast-food/) and
 [restaurant](assets/imitations/restaurant/) imitation bundles include the
 original references, approved renders, and exact replay recipes.
 
 ## Vary a fast-food receipt
+
+The fast-food presets are the only layouts that use the bundled light-wood
+tabletop by default. Every other preset renders flat unless the camera pass is
+explicitly requested.
 
 ```sh
 uv run receiptgen --layout fast-food --seed 19 --count 8 --json \
@@ -163,9 +178,10 @@ work with `--no-photo`.
 
 ## Generate a Hebrew fast-food receipt
 
-The Hebrew fast-food preset keeps the same paper geometry, pickup number, and
-combo modifiers as the English fast-food receipt, but renders RTL Hebrew menu
-content, shekel totals, and localized counter, sale, and payment labels.
+The Hebrew fast-food preset keeps the same paper geometry, pickup number,
+bundled light-wood tabletop, and combo modifiers as the English fast-food
+receipt, but renders RTL Hebrew menu content, shekel totals, and localized
+counter, sale, and payment labels.
 
 ```sh
 uv run receiptgen --layout fast-food-hebrew --seed 22 --json \

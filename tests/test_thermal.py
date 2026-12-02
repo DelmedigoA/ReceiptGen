@@ -73,9 +73,20 @@ def test_thermal_items_include_grocery_pricing_styles() -> None:
     assert all(item.total == round(item.quantity * item.unit_price, 2) for item in items)
 
 
-def test_thermal_photo_pass_is_enabled_by_default() -> None:
-    """The thermal template opts into the camera pass when photo is unset."""
-    config = _thermal_config(photo=None)
+def test_thermal_defaults_to_flat_with_noise_and_rotation() -> None:
+    """The thermal template stays flat unless the camera pass is requested."""
+    config = ReceiptConfig(layout=LayoutConfig.thermal())
+
+    receipt = ReceiptGenerator(config, seed=1).generate()
+
+    assert receipt.photo is False
+    assert receipt.noisy is True
+    assert receipt.rotated is True
+
+
+def test_thermal_photo_pass_is_opt_in() -> None:
+    """Explicitly enabling the camera pass uses the bundled tabletop."""
+    config = _thermal_config(photo=PhotoConfig())
 
     receipt = ReceiptGenerator(config, seed=1).generate()
 

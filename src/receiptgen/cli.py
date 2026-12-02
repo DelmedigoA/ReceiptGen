@@ -153,14 +153,14 @@ def _build_parser() -> argparse.ArgumentParser:
         action=argparse.BooleanOptionalAction,
         default=None,
         help=(
-            "apply the photo-realistic camera pass; defaults to enabled for English "
-            "and fast-food layouts"
+            "apply the photo-realistic camera pass; defaults to enabled only for "
+            "the fast-food layouts"
         ),
     )
     parser.add_argument(
         "--background",
         choices=("light-wood",),
-        help="enable the photo pass with the bundled light-wood tabletop",
+        help="enable the photo pass with the bundled light-wood tabletop, the only surface",
     )
     parser.add_argument(
         "--items",
