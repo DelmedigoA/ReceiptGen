@@ -9,7 +9,8 @@ from functools import partial
 from .catalog import Catalog, FontBook
 from .config import PhotoConfig, ReceiptConfig
 from .fast_food_art import decorate_fast_food
-from .layout import Layout, LayoutPreset, Section
+from .infinite import render_infinite
+from .layout import InfiniteLayout, Layout, LayoutPreset, Section
 from .models import GeneratedReceipt
 from .noise import apply_noise
 from .photo import _apply_photo
@@ -110,6 +111,16 @@ class ReceiptGenerator:
         catalog_language = self.config.language
         self._custom_fonts = fonts is not None
         preset = self.config.layout.preset
+        self._base_seed = secrets.randbelow(_MAX_SEED + 1) if seed is None else seed
+        self._counter = 0
+        if preset is LayoutPreset.INFINITE:
+            if catalog is not None:
+                raise ValueError(
+                    "infinite layouts use the selected transaction's bundled catalogue"
+                )
+            self._catalog = None
+            self._infinite_fonts = fonts
+            return
         if preset is LayoutPreset.FAST_FOOD and catalog_language == "english":
             catalog_language = "english/fast_food"
             if fonts is None:
@@ -156,8 +167,6 @@ class ReceiptGenerator:
                 max_product_name_length=self.config.max_product_name_length,
             )
         self._fonts = fonts or FontBook.load(self.config.language)
-        self._base_seed = secrets.randbelow(_MAX_SEED + 1) if seed is None else seed
-        self._counter = 0
 
     def sample_layout(self, seed: int | None = None) -> Layout:
         """Sample one reusable layout without generating a receipt."""
@@ -186,6 +195,17 @@ class ReceiptGenerator:
 
         rng = random.Random(seed)
         layout = layout or self.config.sample_layout(rng)
+        if (
+            self.config.layout.preset is LayoutPreset.INFINITE
+            or layout.preset is LayoutPreset.INFINITE
+        ):
+            if self.config.layout.preset is not LayoutPreset.INFINITE or not isinstance(
+                layout, InfiniteLayout
+            ):
+                raise ValueError(
+                    "an infinite layout and infinite configuration are required together"
+                )
+            return self._generate_infinite(layout, seed)
         produce = layout.preset is LayoutPreset.PRODUCE
         if produce != (self.config.layout.preset is LayoutPreset.PRODUCE):
             raise ValueError(
@@ -305,6 +325,35 @@ class ReceiptGenerator:
             noisy=noisy,
             rotated=rotated,
             photo=photo,
+        )
+
+    def _generate_infinite(self, layout: InfiniteLayout, seed: int) -> GeneratedReceipt:
+        """Render an infinite layout and apply the standard flat capture effects."""
+        if self.config.photo is not None and self.config.photo.enabled:
+            raise ValueError("the camera pass is only available for the fast-food layouts")
+        if self.config.layout.infinite_language not in (None, layout.language):
+            raise ValueError("the sampled layout does not match the pinned language")
+        # Copying a Pydantic model can bypass its validators.
+        layout = InfiniteLayout.model_validate(layout.model_dump())
+        data, image = render_infinite(self.config, layout, seed, fonts=self._infinite_fonts)
+        noise = self.config.noise
+        rotation = self.config.rotation
+        if noise.enabled:
+            noise_seed = noise.seed if noise.seed is not None else seed ^ _NOISE_SEED_MASK
+            image = apply_noise(image, noise, seed=noise_seed)
+        if rotation.enabled:
+            rotation_seed = (
+                rotation.seed if rotation.seed is not None else seed ^ _ROTATION_SEED_MASK
+            )
+            image = apply_rotation(image, rotation, seed=rotation_seed)
+        return GeneratedReceipt(
+            image=image,
+            data=data,
+            seed=seed,
+            layout=layout,
+            noisy=noise.enabled,
+            rotated=rotation.enabled,
+            settings=self.config,
         )
 
 

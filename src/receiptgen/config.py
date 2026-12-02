@@ -7,7 +7,7 @@ from typing import Literal, Self, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .layout import Layout, LayoutConfig, LayoutPreset
+from .layout import INFINITE_MIN_WIDTH, INFINITE_WIDTH_RANGE, Layout, LayoutConfig, LayoutPreset
 
 
 class NoiseConfig(BaseModel):
@@ -303,6 +303,15 @@ class ReceiptConfig(BaseModel):
             self.language != "english" or self.direction != "ltr"
         ):
             raise ValueError("produce requires English left-to-right content")
+        if self.layout.preset is LayoutPreset.INFINITE:
+            width_range = self.layout.width or INFINITE_WIDTH_RANGE
+            maximum_width = self.width if self.width is not None else width_range.maximum
+            if maximum_width < INFINITE_MIN_WIDTH:
+                raise ValueError(f"infinite layout width must be at least {INFINITE_MIN_WIDTH} px")
+            if self.text_size is not None and 10 * self.text_size > maximum_width:
+                raise ValueError("infinite layout text size is too large for the allowed width")
+            if self.semantic is not None and self.semantic.profile_id is not None:
+                raise ValueError("infinite layouts select a merchant profile for each transaction")
         if (
             self.photo is not None
             and self.photo.enabled

@@ -10,6 +10,7 @@ from typing import Literal
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer
 
+from .config import ReceiptConfig
 from .layout import Layout
 
 _RGB_FORMATS = frozenset({"JPEG", "PDF"})
@@ -179,6 +180,7 @@ class GeneratedReceipt:
     noisy: bool = False
     rotated: bool = False
     photo: bool = False
+    settings: ReceiptConfig | None = None
 
     def save(self, path: str | Path, *, format: str | None = None) -> Path:
         """Write the image and return the created path.
@@ -214,6 +216,8 @@ class GeneratedReceipt:
             "layout": self.layout.model_dump(mode="json"),
             **self.data.as_dict(),
         }
+        if self.settings is not None:
+            payload["settings"] = self.settings.model_dump(mode="json", exclude_unset=True)
         target.write_text(
             json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
