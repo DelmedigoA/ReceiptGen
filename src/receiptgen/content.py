@@ -28,7 +28,14 @@ from .identifiers import (
     random_us_phone,
 )
 from .layout import LayoutPreset
-from .models import GratuitySuggestion, ItemModifier, LineItem, ReceiptData, RestaurantCheck
+from .models import (
+    GratuitySuggestion,
+    ItemModifier,
+    LineItem,
+    ReceiptData,
+    RestaurantCheck,
+    TableServiceCheck,
+)
 
 
 def build_receipt_data(
@@ -57,6 +64,8 @@ def build_receipt_data(
         raise ValueError(f"{preset.value} requires a product and store catalogue")
     if preset is LayoutPreset.RESTAURANT:
         return _restaurant_data(config, catalog, rng)
+    if preset is LayoutPreset.TABLE_SERVICE:
+        return _table_service_data(config, catalog, seed=seed, rng=rng)
 
     fake = Faker(config.faker_locale)
     fake.seed_instance(rng.getrandbits(32))
@@ -181,6 +190,128 @@ def _restaurant_data(config: ReceiptConfig, catalog: Catalog, rng: random.Random
             server=rng.choice(("Ellis M", "Iris K", "Jules T", "Mara V", "Rowan P")),
             table=f"{table}{rng.randint(1, 24)}",
             suggested_gratuity=tuple(suggestions),
+        ),
+    )
+
+
+def _table_service_data(
+    config: ReceiptConfig, catalog: Catalog, *, seed: int | None, rng: random.Random
+) -> ReceiptData:
+    """Build a fictional discounted dining transaction from seed-derived streams."""
+    if seed is None:
+        seed = rng.getrandbits(32)
+    identity_rng = random.Random(f"{seed}:table-service:identity")
+    basket_rng = random.Random(f"{seed}:table-service:basket")
+    transaction_rng = random.Random(f"{seed}:table-service:transaction")
+    date_rng = random.Random(f"{seed}:table-service:date")
+    hebrew = config.language == "hebrew"
+
+    if hebrew:
+        store = catalog.random_store(identity_rng)
+        address = f"רחוב אחד העם {identity_rng.randint(10, 89)}\nתל אביב - יפו"
+        phone = (
+            f"03-{identity_rng.randrange(100, 1000):03d}-{identity_rng.randrange(1000, 10000):04d}"
+        )
+        month = date_rng.randint(1, 12)
+        day = date_rng.randint(1, 28)
+        year = date_rng.randint(2025, 2026)
+        date = f"{day:02d}/{month:02d}/{year}"
+    else:
+        store = identity_rng.choice(
+            ("SAFFRON TABLE", "JUNIPER & MINT", "CLOVE HOUSE", "KITCHEN 29", "THE FIG ROOM")
+        )
+        street_number = identity_rng.randint(100, 899)
+        address = f"{street_number} Orchard Street\nNew York, NY 10012"
+        phone = f"(646) 555-{identity_rng.randrange(1000, 10000):04d}"
+        month = date_rng.randint(1, 12)
+        day = date_rng.randint(1, 28)
+        year = date_rng.randint(2025, 2026)
+        date = f"{month}/{day}/{year % 100:02d}"
+
+    count = basket_rng.randint(config.min_items, config.max_items)
+    items_list: list[LineItem] = []
+    for name in catalog.sample_products(basket_rng, count):
+        if hebrew:
+            if any(term in name for term in ("לימונדה", "תה נענע")):
+                cents = basket_rng.randrange(1200, 2201, 100)
+            elif any(term in name for term in ("לחם", "פוקאצ׳ה")):
+                cents = basket_rng.randrange(1800, 3001, 100)
+            elif any(term in name for term in ("סלט", "חציל", "כרובית")):
+                cents = basket_rng.randrange(3200, 4901, 100)
+            elif any(term in name for term in ("מלבי", "ברולה", "מוס שוקולד")):
+                cents = basket_rng.randrange(2800, 4301, 100)
+            else:
+                cents = basket_rng.randrange(5400, 8901, 100)
+        else:
+            cents = basket_rng.randrange(395, 3001, 5)
+        items_list.append(
+            LineItem(
+                code=random_product_code(basket_rng),
+                name=name,
+                quantity=1,
+                unit_price=cents / 100,
+                total=cents / 100,
+                weighed=False,
+            )
+        )
+    items = tuple(items_list)
+    subtotal = sum((Decimal(str(item.total)) for item in items), Decimal(0))
+    discount_rate = 15 if hebrew else 50
+    discount = (subtotal * discount_rate / 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    taxable = subtotal - discount
+    if hebrew:
+        tax = (
+            taxable * Decimal(str(config.vat_rate)) / (1 + Decimal(str(config.vat_rate)))
+        ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        total = taxable
+    else:
+        tax = (taxable * Decimal(str(config.vat_rate))).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+        total = taxable + tax
+    invoice = str(transaction_rng.randint(1000, 9999))
+    base_time = random_time(transaction_rng)
+    hour, minute = map(int, base_time.split(":"))
+    time = (
+        f"{hour % 12 or 12}:{minute:02d}:{transaction_rng.randrange(60):02d} "
+        f"{'AM' if hour < 12 else 'PM'}"
+        if not hebrew
+        else f"{hour:02d}:{minute:02d}:{transaction_rng.randrange(60):02d}"
+    )
+    return ReceiptData(
+        store=store,
+        date=date,
+        time=time,
+        receipt_id=invoice,
+        branch="1",
+        checkout="1",
+        phone=phone,
+        fax=(
+            f"03-{identity_rng.randrange(100, 1000):03d}-{identity_rng.randrange(1000, 10000):04d}"
+            if hebrew
+            else f"(646) 555-{identity_rng.randrange(1000, 10000):04d}"
+        ),
+        address=address,
+        email="orders@saffrontable.example",
+        domain="saffrontable.example",
+        items=items,
+        subtotal=float(subtotal),
+        vat_rate=config.vat_rate,
+        vat=float(tax),
+        total=float(total),
+        barcode=random_barcode(transaction_rng),
+        table_service=TableServiceCheck(
+            server=transaction_rng.choice(("מירה", "נועה", "יעל", "תמר"))
+            if hebrew
+            else transaction_rng.choice(("Mira", "Rowan", "Jules", "Mara")),
+            table=f"T{transaction_rng.randint(1, 8)}",
+            order_number=transaction_rng.randint(1, 24),
+            guests=transaction_rng.randint(1, 5),
+            invoice=invoice,
+            discount_rate=discount_rate,
+            discount=float(discount),
+            saved=float(discount),
+            vat_included=hebrew,
         ),
     )
 

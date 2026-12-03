@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 import secrets
 from functools import partial
+from pathlib import Path
 
 from .catalog import Catalog, FontBook
 from .config import PhotoConfig, ReceiptConfig
@@ -143,6 +144,17 @@ class ReceiptGenerator:
             catalog_language = "english/restaurant"
             if fonts is None:
                 fonts = FontBook(paths=(language_dir("english") / _TILL_CHECK_MONO,))
+        if preset is LayoutPreset.TABLE_SERVICE:
+            catalog_language = (
+                "english/restaurant"
+                if self.config.language == "english"
+                else "hebrew/table_service"
+            )
+            if fonts is None:
+                font_path = self.config.table_service_font or str(
+                    language_dir("hebrew") / "fonts/gishabd.ttf"
+                )
+                fonts = FontBook(paths=(Path(font_path),))
         if preset is LayoutPreset.PRODUCE:
             from .profiles import profiles_for_preset
 
@@ -211,6 +223,12 @@ class ReceiptGenerator:
             raise ValueError(
                 "a produce layout and produce generator configuration are required together"
             )
+        table_service = layout.preset is LayoutPreset.TABLE_SERVICE
+        if table_service != (self.config.layout.preset is LayoutPreset.TABLE_SERVICE):
+            raise ValueError(
+                "a table-service layout and table-service generator configuration are "
+                "required together"
+            )
         fast_food = layout.preset in (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW)
         photo_config = self.config.photo
         if not fast_food and photo_config is not None and photo_config.enabled:
@@ -241,6 +259,8 @@ class ReceiptGenerator:
                     f"font {font!r} is not available for {layout.preset.value}; "
                     f"choose one of: {', '.join(candidates)}"
                 )
+        elif table_service:
+            font_path = self._fonts.choose(random.Random(f"{seed}:table-service:font"))
         elif produce:
             font_path = self._fonts.choose(random.Random(f"{seed}:produce:font"))
         else:

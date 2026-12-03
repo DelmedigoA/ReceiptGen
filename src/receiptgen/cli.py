@@ -110,12 +110,14 @@ def _build_parser() -> argparse.ArgumentParser:
             "fast-food",
             "fast-food-hebrew",
             "restaurant",
+            "table-service",
             "produce",
             "infinite",
         ),
         default="random",
         help=(
-            "receipt layout (thermal, fast-food, fast-food-hebrew, restaurant, and produce "
+            "receipt layout (thermal, fast-food, fast-food-hebrew, restaurant, "
+            "table-service, and produce "
             "use their own locale defaults)"
         ),
     )
@@ -123,7 +125,15 @@ def _build_parser() -> argparse.ArgumentParser:
         "--language",
         choices=("english", "hebrew"),
         default=None,
-        help="pin the language for --layout infinite (default: seed-selected per receipt)",
+        help=(
+            "pin the language for --layout infinite, or select a table-service language "
+            "(default: seed-selected per receipt for infinite)"
+        ),
+    )
+    parser.add_argument(
+        "--table-service-font",
+        type=Path,
+        help="explicit font file for a table-service receipt (default: Gisha Bold)",
     )
     parser.add_argument(
         "--shuffle-sections",
@@ -134,7 +144,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--noise",
         action=argparse.BooleanOptionalAction,
-        default=True,
+        default=None,
         help="apply scanner noise (default: enabled)",
     )
     parser.add_argument(
@@ -152,7 +162,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--rotation",
         action=argparse.BooleanOptionalAction,
-        default=True,
+        default=None,
         help="apply 2D/3D page rotation (default: enabled)",
     )
     parser.add_argument(
@@ -308,8 +318,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     fast_food_layout = args.layout in ("fast-food", "fast-food-hebrew")
     infinite_layout = args.layout == "infinite"
-    if args.language is not None and not infinite_layout:
-        parser.error("--language requires --layout infinite")
+    table_service_layout = args.layout == "table-service"
+    if args.language is not None and not (infinite_layout or table_service_layout):
+        parser.error("--language requires --layout infinite or --layout table-service")
+    if args.table_service_font is not None and not table_service_layout:
+        parser.error("--table-service-font requires --layout table-service")
     if infinite_layout and args.shuffle_sections:
         parser.error("--shuffle-sections cannot be combined with --layout infinite")
     if infinite_layout and args.photo is True:
@@ -336,11 +349,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     output_format, out_is_file = _resolve_format(args.out, args.format, args.count, parser)
 
     try:
+        noise_enabled = args.noise if args.noise is not None else args.layout != "table-service"
+        rotation_enabled = (
+            args.rotation if args.rotation is not None else args.layout != "table-service"
+        )
         noise = NoiseConfig(
-            enabled=args.noise, probability=args.noise_probability, scope=args.noise_scope
+            enabled=noise_enabled, probability=args.noise_probability, scope=args.noise_scope
         )
         rotation = RotationConfig(
-            enabled=args.rotation,
+            enabled=rotation_enabled,
             max_angle=args.max_angle,
             perspective_probability=args.perspective_probability,
         )
@@ -352,6 +369,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "fast-food": LayoutConfig.fast_food(),
             "fast-food-hebrew": LayoutConfig.fast_food_hebrew(),
             "restaurant": LayoutConfig.restaurant(),
+            "table-service": LayoutConfig.table_service(),
             "produce": LayoutConfig.produce(),
             "infinite": LayoutConfig.infinite(language=args.language),
         }[args.layout]
@@ -370,6 +388,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "min_items": 4,
                 "vat_rate": 0.0825,
             }
+        if args.layout == "table-service":
+            content_settings["language"] = args.language or "english"
+            content_settings["table_service_font"] = (
+                str(args.table_service_font) if args.table_service_font is not None else None
+            )
         if args.items is not None:
             content_settings["min_items"], content_settings["max_items"] = args.items
         toggles = {None: True, "on": True, "off": False, "auto": "auto"}

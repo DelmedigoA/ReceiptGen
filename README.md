@@ -230,3 +230,22 @@ face explicitly; English fast-food faces are rejected for this preset. The same
 `--vary-fast-food`, `--stickers`, `--edge-print`, and `--items` options apply.
 
 [before and after examples](docs/examples/fast-food-hebrew/) use seed 22.
+
+## Generate a table-service restaurant check
+
+`table-service` is an opt-in, flat restaurant receipt with a circular leaf
+mark, table and guest details, item rows, a lunch discount, and a savings line.
+English uses US sales tax after the discount; Hebrew uses shekel amounts and
+shows the VAT already included in the discounted total. Both use the bundled
+Gisha Bold font by default, with `--table-service-font` for an explicit font
+file. The layout is flat by default.
+
+```sh
+uv run --locked receiptgen --layout table-service --language english --seed 22 --no-photo --no-noise --no-rotation --json -o english-generated.png
+uv run --locked receiptgen --layout table-service --language hebrew --seed 22 --no-photo --no-noise --no-rotation --json -o hebrew.png
+```
+
+Examples: [approved English design](docs/examples/table-service/english.png) and [metadata](docs/examples/table-service/english.json); [generated English](docs/examples/table-service/english-generated.png) and [metadata](docs/examples/table-service/english-generated.json); [generated Hebrew](docs/examples/table-service/hebrew.png) and [metadata](docs/examples/table-service/hebrew.json).
+In Python, use `ReceiptConfig(layout=LayoutConfig.table_service(), language="hebrew")`.
+The [approved reference and replay bundle](assets/imitations/table-service/) preserve the original visual study.
+

@@ -196,6 +196,7 @@ class ReceiptConfig(BaseModel):
             other preset is rejected; the pass always uses the bundled
             light-wood tabletop.
         fast_food: Appearance overrides for both fast-food layouts.
+        table_service_font: Explicit typeface for the table-service layout.
         semantic: Opt-in coherent merchant and transaction generation.
     """
 
@@ -216,6 +217,7 @@ class ReceiptConfig(BaseModel):
     noise: NoiseConfig = Field(default_factory=NoiseConfig)
     rotation: RotationConfig = Field(default_factory=RotationConfig)
     photo: PhotoConfig | None = None
+    table_service_font: str | None = None
     fast_food: FastFoodConfig = Field(default_factory=FastFoodConfig)
     semantic: SemanticConfig | None = None
 
@@ -282,6 +284,26 @@ class ReceiptConfig(BaseModel):
                 "vat_rate": 0.0775,
                 **values,
             }
+
+        if preset == LayoutPreset.TABLE_SERVICE:
+            language = values.get("language", "english")
+            hebrew = language == "hebrew"
+            defaults: dict[str, object] = {
+                "language": language,
+                "faker_locale": "he_IL" if hebrew else "en_US",
+                "direction": "rtl" if hebrew else "ltr",
+                "max_product_name_length": 30,
+                "min_items": 3,
+                "max_items": 3,
+                "vat_rate": 0.18 if hebrew else 0.0885,
+            }
+            if values.get("noise") is None:
+                defaults["noise"] = {"enabled": False}
+            if values.get("rotation") is None:
+                defaults["rotation"] = {"enabled": False}
+            if values.get("photo") is None:
+                defaults["photo"] = {"enabled": False}
+            return {**defaults, **values}
         if preset == LayoutPreset.PRODUCE:
             return {
                 "language": "english",
@@ -318,6 +340,16 @@ class ReceiptConfig(BaseModel):
             and self.layout.preset not in (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW)
         ):
             raise ValueError("the camera pass is only available for the fast-food layouts")
+        if self.layout.preset is LayoutPreset.TABLE_SERVICE and (
+            (self.language, self.direction) not in (("english", "ltr"), ("hebrew", "rtl"))
+        ):
+            raise ValueError("table-service requires English LTR or Hebrew RTL content")
+        if (
+            self.layout.preset is LayoutPreset.TABLE_SERVICE
+            and self.semantic is not None
+            and self.semantic.enabled
+        ):
+            raise ValueError("table-service does not use semantic merchant profiles")
         return self
 
     def sample_layout(self, rng: random.Random) -> Layout:

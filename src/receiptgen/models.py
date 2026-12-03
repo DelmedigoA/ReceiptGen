@@ -4,11 +4,19 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Literal
 
 from PIL import Image
-from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
 
 from .config import ReceiptConfig
 from .layout import Layout
@@ -88,6 +96,22 @@ class RestaurantCheck(BaseModel):
     suggested_gratuity: tuple[GratuitySuggestion, ...]
 
 
+class TableServiceCheck(BaseModel):
+    """Dining-room and discount details for a paid restaurant receipt."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    server: str
+    table: str
+    order_number: int = Field(ge=1)
+    guests: int = Field(ge=1)
+    invoice: str
+    discount_rate: int = Field(ge=1, le=100)
+    discount: float = Field(ge=0)
+    saved: float = Field(ge=0)
+    vat_included: bool = False
+
+
 class ProduceCheckout(BaseModel):
     """The market hours and cash reconciliation printed on a produce receipt."""
 
@@ -125,6 +149,7 @@ class ReceiptData(BaseModel):
         payment_method: Tender printed on the receipt, such as ``VISA``.
         order_number: Customer-facing pickup number on fast-food receipts.
         restaurant: Table-service details for restaurant checks.
+        table_service: Table, invoice, discount, and savings for discounted checks.
         produce: Market hours and cash checkout details for produce receipts.
     """
 
@@ -150,6 +175,41 @@ class ReceiptData(BaseModel):
     payment_method: str | None = None
     order_number: str | None = None
     restaurant: RestaurantCheck | None = None
+    table_service: TableServiceCheck | None = None
+
+    @model_validator(mode="after")
+    def _validate_table_service_totals(self) -> ReceiptData:
+        """Keep a discounted dining total consistent with its printed rows."""
+        if self.table_service is None:
+            return self
+        cents = Decimal("0.01")
+        subtotal = sum((Decimal(str(item.total)) for item in self.items), Decimal(0))
+        discount = (subtotal * self.table_service.discount_rate / 100).quantize(
+            cents, rounding=ROUND_HALF_UP
+        )
+        taxable = subtotal - discount
+        if self.table_service.vat_included:
+            total = taxable
+            tax = (
+                total * Decimal(str(self.vat_rate)) / (1 + Decimal(str(self.vat_rate)))
+            ).quantize(cents, rounding=ROUND_HALF_UP)
+        else:
+            tax = (taxable * Decimal(str(self.vat_rate))).quantize(cents, rounding=ROUND_HALF_UP)
+            total = taxable + tax
+        actual = tuple(
+            Decimal(str(value))
+            for value in (
+                self.subtotal,
+                self.table_service.discount,
+                self.table_service.saved,
+                self.vat,
+                self.total,
+            )
+        )
+        if actual != (subtotal, discount, discount, tax, total):
+            raise ValueError("table-service subtotal, discount, tax, and total must reconcile")
+        return self
+
     produce: ProduceCheckout | None = None
 
     @model_serializer(mode="wrap")
@@ -160,6 +220,8 @@ class ReceiptData(BaseModel):
             data.pop("order_number", None)
         if self.restaurant is None:
             data.pop("restaurant", None)
+        if self.table_service is None:
+            data.pop("table_service", None)
         if self.produce is None:
             data.pop("produce", None)
         return data

@@ -16,6 +16,7 @@ from .models import ReceiptData
 from .produce import ProduceRenderer
 from .renderer import ReceiptRenderer
 from .restaurant import RestaurantRenderer
+from .table_service import TableServiceRenderer
 
 
 class Receipt:
@@ -55,7 +56,11 @@ class Receipt:
             height=layout.height,
             font_path=font_path,
             direction=config.direction,
-            ink={LayoutPreset.RESTAURANT: 55, LayoutPreset.PRODUCE: 32}.get(layout.preset, BLACK),
+            ink={
+                LayoutPreset.RESTAURANT: 55,
+                LayoutPreset.TABLE_SERVICE: 35,
+                LayoutPreset.PRODUCE: 32,
+            }.get(layout.preset, BLACK),
             horizontal_scale={
                 LayoutPreset.FAST_FOOD: 0.75,
                 LayoutPreset.FAST_FOOD_HEBREW: 0.82,
@@ -84,6 +89,8 @@ class Receipt:
         )
         if self._layout.preset is LayoutPreset.RESTAURANT:
             RestaurantRenderer(data, self._layout, self._canvas).render()
+        elif self._layout.preset is LayoutPreset.TABLE_SERVICE:
+            TableServiceRenderer(data, self._layout, self._canvas).render()
         elif self._layout.preset is LayoutPreset.PRODUCE:
             ProduceRenderer(data, self._layout, self._canvas).render()
         else:

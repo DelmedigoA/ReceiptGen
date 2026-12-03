@@ -1,0 +1,37 @@
+{
+  "merchant": "SAFFRON TABLE",
+  "address": [
+    "218 Orchard St",
+    "New York, NY 10012"
+  ],
+  "phone": "(646) 555-0142",
+  "fax": "(646) 555-0168",
+  "table": "T1",
+  "order": 2,
+  "guests": 2,
+  "invoice": 2143,
+  "date": "4/15/16 12:03:14 PM",
+  "server": "Mira",
+  "items": [
+    {
+      "quantity": 1,
+      "name": "Vegetable Biryani",
+      "price": 12.95
+    },
+    {
+      "quantity": 1,
+      "name": "Spinach Kofta",
+      "price": 12.95
+    },
+    {
+      "quantity": 1,
+      "name": "Garlic Naan",
+      "price": 3.95
+    }
+  ],
+  "subtotal": 29.85,
+  "discount_rate": 0.5,
+  "discount": 14.93,
+  "tax": 1.32,
+  "total": 16.24
+}
