@@ -27,7 +27,7 @@ def test_cli_default_generates_receipt_and_metadata(tmp_path: Path) -> None:
     assert payload["layout"]["preset"] == "retail"
     assert payload["noisy"] is False
     assert payload["rotated"] is False
-    assert payload["wrinkles"] is True
+    assert payload["wrinkles"] is False
     assert payload["background"] is False
     assert payload["image"] == target.name
     with Image.open(target) as image:
@@ -46,7 +46,6 @@ def test_cli_can_enable_document_effects(tmp_path: Path) -> None:
                 "--seed",
                 "22",
                 "--noise",
-                "--rotation",
                 "--json",
                 "--quiet",
                 "-o",
@@ -71,7 +70,7 @@ def test_cli_can_disable_wrinkles_and_enable_background(tmp_path: Path) -> None:
                 "retail",
                 "--seed",
                 "22",
-                "--no-wrinkles",
+                "--no-noise",
                 "--background",
                 "--json",
                 "--quiet",

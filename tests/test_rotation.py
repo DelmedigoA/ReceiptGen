@@ -112,8 +112,11 @@ def test_generator_can_enable_rotation(
     """Explicit rotation transforms the page and records the setting."""
     config = ReceiptConfig(
         layout=LayoutConfig.retail(),
-        noise=NoiseConfig(enabled=False),
-        rotation=RotationConfig(enabled=True, max_angle=4.0, seed=7),
+        noise=NoiseConfig(
+            enabled=True,
+            rotation=RotationConfig(enabled=True, max_angle=4.0, seed=7),
+            seed=7,
+        ),
     )
     receipt = ReceiptGenerator(config, seed=4, catalog=catalog, fonts=fonts).generate()
     assert receipt.rotated is True

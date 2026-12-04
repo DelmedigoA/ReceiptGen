@@ -208,7 +208,6 @@ def test_infinite_cli_writes_concrete_design(tmp_path: Path) -> None:
                 "--seed",
                 "24",
                 "--no-noise",
-                "--no-rotation",
                 "--json",
                 "--quiet",
                 "-o",

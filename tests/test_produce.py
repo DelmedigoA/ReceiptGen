@@ -21,7 +21,6 @@ from receiptgen.rendering.canvas import Canvas
 _FLAT = {
     "noise": NoiseConfig(enabled=False),
     "rotation": RotationConfig(enabled=False),
-    "wrinkles": False,
 }
 
 
@@ -188,7 +187,6 @@ def test_produce_cli_pins_a_profile_and_writes_metadata(tmp_path: Path) -> None:
                 "--seed",
                 "22",
                 "--no-noise",
-                "--no-rotation",
                 "--json",
                 "--quiet",
                 "-o",

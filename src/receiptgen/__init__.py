@@ -10,7 +10,15 @@ Example:
 
 from __future__ import annotations
 
-from .config import FastFoodConfig, NoiseConfig, ReceiptConfig, RotationConfig
+from .config import (
+    CameraConfig,
+    CameraNoiseConfig,
+    FastFoodConfig,
+    NoiseConfig,
+    ReceiptConfig,
+    RotationConfig,
+    WrinkleConfig,
+)
 from .data.catalog import Catalog, FontBook
 from .generator import ReceiptGenerator, generate_receipt
 from .layout import (
@@ -34,6 +42,8 @@ __all__ = [
     "FAST_FOOD_SECTIONS",
     "KIOSK_SECTIONS",
     "RANDOM_PRESETS",
+    "CameraConfig",
+    "CameraNoiseConfig",
     "Catalog",
     "FastFoodConfig",
     "FontBook",
@@ -52,6 +62,7 @@ __all__ = [
     "ReceiptGenerator",
     "RotationConfig",
     "Section",
+    "WrinkleConfig",
     "__version__",
     "apply_noise",
     "apply_rotation",

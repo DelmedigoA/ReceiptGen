@@ -18,7 +18,13 @@ from typing import Annotated, Literal
 from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
-from receiptgen import LayoutConfig, NoiseConfig, ReceiptConfig, RotationConfig
+from receiptgen import (
+    CameraConfig,
+    CameraNoiseConfig,
+    LayoutConfig,
+    NoiseConfig,
+    ReceiptConfig,
+)
 from receiptgen.generator import generate_receipt
 from receiptgen.layout import LayoutPreset
 
@@ -64,9 +70,10 @@ def render_receipt(
     seed: Annotated[int, Query(ge=0, le=_MAX_SEED)] = 22,
     noise: bool = False,
     background: bool = False,
+    camera_noise: bool = False,
     representation: Literal["image", "json"] = "image",
 ) -> Response:
-    """Render a receipt with optional noise and the approved wood background."""
+    """Render a receipt with optional noise, wrinkles, angle, and wood background."""
     try:
         layout = (
             LayoutConfig.infinite()
@@ -76,8 +83,10 @@ def render_receipt(
         config = ReceiptConfig(
             layout=layout,
             noise=NoiseConfig(enabled=noise, seed=seed if noise else None),
-            rotation=RotationConfig(enabled=False),
-            background=background,
+            camera=CameraConfig(
+                enabled=background,
+                noise=CameraNoiseConfig(enabled=camera_noise),
+            ),
         )
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error

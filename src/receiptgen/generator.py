@@ -17,7 +17,7 @@ from .models import GeneratedReceipt
 from .receipt import Receipt
 from .rendering.background import apply_wood_background
 from .rendering.fast_food_art import decorate_fast_food_print
-from .rendering.noise import apply_noise
+from .rendering.noise import apply_camera_noise, apply_noise
 from .rendering.rotation import apply_rotation
 from .rendering.wrinkles import apply_wrinkles
 
@@ -173,6 +173,7 @@ class ReceiptGenerator:
         image = receipt.image
 
         fast_food_decorator = None
+        camera_enabled = config.camera.enabled or config.background
         if layout.preset is LayoutPreset.FAST_FOOD:
             fast_food_decorator = partial(
                 decorate_fast_food_print,
@@ -181,21 +182,32 @@ class ReceiptGenerator:
                 back_print=config.fast_food.back_print,
                 edge_print=config.fast_food.edge_print,
             )
-            if not config.background:
+            if not camera_enabled:
                 image = fast_food_decorator(image)
-        if config.wrinkles:
+        if config.noise.enabled and config.noise.wrinkles.enabled:
             image = apply_wrinkles(image, seed=seed ^ _WRINKLES_SEED_MASK)
 
         noise_seed = config.noise.seed if config.noise.seed is not None else seed ^ _NOISE_SEED_MASK
         if config.noise.enabled:
             image = apply_noise(image, config.noise, seed=noise_seed)
         rotation_seed = (
-            config.rotation.seed if config.rotation.seed is not None else seed ^ _ROTATION_SEED_MASK
+            config.noise.rotation.seed
+            if config.noise.rotation.seed is not None
+            else seed ^ _ROTATION_SEED_MASK
         )
-        if config.rotation.enabled:
-            image = apply_rotation(image, config.rotation, seed=rotation_seed)
-        if config.background:
+        if config.noise.enabled and config.noise.rotation.enabled:
+            image = apply_rotation(image, config.noise.rotation, seed=rotation_seed)
+        if camera_enabled:
             image = apply_wood_background(image, seed=seed, decorate=fast_food_decorator)
+            if config.camera.noise.enabled:
+                camera_seed = (
+                    config.camera.noise.seed
+                    if config.camera.noise.seed is not None
+                    else seed ^ _NOISE_SEED_MASK
+                )
+                image = apply_camera_noise(
+                    image, strength=config.camera.noise.strength, seed=camera_seed
+                )
 
         return GeneratedReceipt(
             image=image,
@@ -203,9 +215,9 @@ class ReceiptGenerator:
             seed=seed,
             layout=layout,
             noisy=config.noise.enabled,
-            rotated=config.rotation.enabled,
-            wrinkles=config.wrinkles,
-            background=config.background,
+            rotated=config.noise.enabled and config.noise.rotation.enabled,
+            wrinkles=config.noise.enabled and config.noise.wrinkles.enabled,
+            background=camera_enabled,
             settings=(
                 config
                 if any(
@@ -279,10 +291,10 @@ class ReceiptGenerator:
             fonts=self._fonts if self._custom_fonts else None,
             font_path=font_path,
         )
-        if config.wrinkles:
+        if config.noise.enabled and config.noise.wrinkles.enabled:
             image = apply_wrinkles(image, seed=seed ^ _WRINKLES_SEED_MASK)
         noisy = config.noise.enabled
-        rotated = config.rotation.enabled
+        rotated = noisy and config.noise.rotation.enabled
         if noisy:
             noise_seed = (
                 config.noise.seed if config.noise.seed is not None else seed ^ _NOISE_SEED_MASK
@@ -290,13 +302,23 @@ class ReceiptGenerator:
             image = apply_noise(image, config.noise, seed=noise_seed)
         if rotated:
             rotation_seed = (
-                config.rotation.seed
-                if config.rotation.seed is not None
+                config.noise.rotation.seed
+                if config.noise.rotation.seed is not None
                 else seed ^ _ROTATION_SEED_MASK
             )
-            image = apply_rotation(image, config.rotation, seed=rotation_seed)
-        if config.background:
+            image = apply_rotation(image, config.noise.rotation, seed=rotation_seed)
+        camera_enabled = config.camera.enabled or config.background
+        if camera_enabled:
             image = apply_wood_background(image, seed=seed)
+            if config.camera.noise.enabled:
+                camera_seed = (
+                    config.camera.noise.seed
+                    if config.camera.noise.seed is not None
+                    else seed ^ _NOISE_SEED_MASK
+                )
+                image = apply_camera_noise(
+                    image, strength=config.camera.noise.strength, seed=camera_seed
+                )
         return GeneratedReceipt(
             image=image,
             data=data,
@@ -304,8 +326,8 @@ class ReceiptGenerator:
             layout=layout,
             noisy=noisy,
             rotated=rotated,
-            wrinkles=config.wrinkles,
-            background=config.background,
+            wrinkles=config.noise.enabled and config.noise.wrinkles.enabled,
+            background=camera_enabled,
             settings=config,
         )
 

@@ -44,7 +44,6 @@ def test_restaurant_grows_and_reconciles(item_count: int) -> None:
         max_items=item_count,
         noise=NoiseConfig(enabled=False),
         rotation=RotationConfig(enabled=False),
-        wrinkles=False,
     )
     receipt = ReceiptGenerator(config).generate(seed=6)
     data = receipt.data
@@ -85,7 +84,6 @@ def test_restaurant_cli_writes_metadata(tmp_path: Path) -> None:
                 "--items",
                 "3",
                 "--no-noise",
-                "--no-rotation",
                 "--json",
                 "-o",
                 str(output),

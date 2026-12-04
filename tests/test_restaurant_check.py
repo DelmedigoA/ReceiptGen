@@ -127,7 +127,6 @@ def test_paid_check_cli_defaults_to_clean_and_writes_metadata(tmp_path: Path) ->
                 "104",
                 "--items",
                 "6",
-                "--no-rotation",
                 "--json",
                 "--quiet",
                 "-o",

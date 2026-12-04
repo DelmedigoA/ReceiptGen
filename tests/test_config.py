@@ -7,7 +7,7 @@ import random
 import pytest
 from pydantic import ValidationError
 
-from receiptgen import LayoutConfig, NoiseConfig, ReceiptConfig, RotationConfig
+from receiptgen import CameraConfig, LayoutConfig, NoiseConfig, ReceiptConfig, RotationConfig
 
 
 def test_defaults_are_randomized_clean_english_documents() -> None:
@@ -21,6 +21,9 @@ def test_defaults_are_randomized_clean_english_documents() -> None:
     assert config.faker_locale == "en_US"
     assert config.noise == NoiseConfig(enabled=False)
     assert config.rotation == RotationConfig(enabled=False)
+    assert config.camera == CameraConfig()
+    assert config.noise.rotation.enabled is True
+    assert config.noise.wrinkles.enabled is True
 
 
 def test_explicit_layout_overrides_are_applied() -> None:

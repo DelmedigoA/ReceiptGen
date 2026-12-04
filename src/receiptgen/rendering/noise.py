@@ -121,3 +121,15 @@ def apply_noise(
     pipeline_seed = None if seed is None else (seed % _MAX_CV_SEED) or 1
     pipeline = _build_pipeline(config, rng, seed=pipeline_seed)
     return Image.fromarray(pipeline(np.asarray(image)))
+
+
+def apply_camera_noise(
+    image: Image.Image, *, strength: float, seed: int | None = None
+) -> Image.Image:
+    """Add seeded sensor noise to the complete camera image."""
+    if strength <= 0:
+        return image
+    source = np.asarray(image.convert("RGB"), dtype=np.float32)
+    rng = np.random.default_rng(seed)
+    noisy = np.clip(source + rng.normal(0.0, strength * 255, source.shape), 0, 255)
+    return Image.fromarray(noisy.astype(np.uint8), mode="RGB")

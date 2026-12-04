@@ -14,15 +14,15 @@ uv sync
 
 ```sh
 uv run receiptgen --help
-uv run receiptgen --layout retail --seed 24 --no-noise --no-rotation \
+uv run receiptgen --layout retail --seed 24 --no-noise \
   --json -o output/receipt.png
 ```
 
-The generator returns a clean, unrotated receipt by default. Enable document
-noise or rotation only when needed:
+The generator returns a clean, unrotated receipt by default. One `NoiseConfig`
+controls scanner noise, wrinkles, and receipt rotation:
 
 ```sh
-uv run receiptgen --layout retail --seed 24 --noise --rotation \
+uv run receiptgen --layout retail --seed 24 --noise \
   --json -o output/receipt.png
 ```
 
@@ -32,26 +32,35 @@ supported image format. `--json` writes the matching metadata beside the image.
 ## Python
 
 ```python
-from receiptgen import LayoutConfig, NoiseConfig, ReceiptConfig, generate_receipt
+from receiptgen import (
+    CameraConfig,
+    CameraNoiseConfig,
+    LayoutConfig,
+    NoiseConfig,
+    ReceiptConfig,
+    RotationConfig,
+    WrinkleConfig,
+    generate_receipt,
+)
 
 config = ReceiptConfig(
     layout=LayoutConfig.retail(),
     noise=NoiseConfig(enabled=False),
+    camera=CameraConfig(enabled=False),
 )
 receipt = generate_receipt(config, seed=24)
 receipt.image  # a Pillow image; display it in a notebook or save it yourself
 receipt.data  # matching structured receipt data
 ```
 
-`NoiseConfig` and rotation are independently configurable. They are disabled
-by default so the basic SDK path produces an unrotated, noise-free document.
-Paper wrinkles are enabled by default and stay on the receipt itself. The web
-catalog can optionally place any layout on the single approved light-wood
-tabletop; no other background or general camera controls are included.
+`NoiseConfig` contains nested `RotationConfig` and `WrinkleConfig` settings.
+Its parent switch is off by default, so the basic SDK path is clean. Camera
+framing and camera-level noise are grouped in `CameraConfig`; its nested
+`CameraNoiseConfig` is off by default, even when camera treatment is enabled.
 
-Set `ReceiptConfig(background=True)` to compose that tabletop in the Python
-SDK, or pass `--background` to the CLI. Use `ReceiptConfig(wrinkles=False)` or
-`--no-wrinkles` to disable the paper finish.
+Set `CameraConfig(enabled=True)` to compose the approved tabletop. Add
+`CameraNoiseConfig(enabled=True)` inside it to enable camera-level noise. The
+catalog also lets users open a larger receipt preview by clicking its image.
 
 ## Layouts
 
@@ -62,9 +71,8 @@ produce, BBQ, fuel, pharmacy, warehouse, and the `infinite` meta-layout. The
 layout registry is the source of truth; list layouts with
 `uv run receiptgen --help` or browse them in the [layout catalog](website/README.md).
 
-Each layout generates a complete receipt through the same API. Noise, rotation,
-and perspective remain opt-in document-level augmentations. Paper wrinkles are
-independent of the optional catalog background.
+Each layout generates a complete receipt through the same API. Document effects
+and camera effects use separate grouped configurations.
 
 ## Package structure
 

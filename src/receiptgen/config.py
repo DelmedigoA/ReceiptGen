@@ -19,20 +19,8 @@ from .layout import (
 )
 
 
-class NoiseConfig(BaseModel):
-    """Settings for document-level scanner texture and ink variation."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    enabled: bool = False
-    scope: Literal["receipt", "image"] = "receipt"
-    probability: float = Field(default=0.4, ge=0.0, le=1.0)
-    letterpress_probability: float = Field(default=0.9, ge=0.0, le=1.0)
-    seed: int | None = None
-
-
 class RotationConfig(BaseModel):
-    """Settings for optional document rotation and perspective transforms."""
+    """Settings for document rotation and perspective transforms."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -41,6 +29,47 @@ class RotationConfig(BaseModel):
     perspective_probability: float = Field(default=0.35, ge=0.0, le=1.0)
     max_perspective: float = Field(default=0.03, ge=0.0, le=0.15)
     seed: int | None = None
+
+
+class WrinkleConfig(BaseModel):
+    """Settings for paper wrinkle shading."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    enabled: bool = True
+
+
+class NoiseConfig(BaseModel):
+    """Settings for document scanner texture, wrinkles, and geometry."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    enabled: bool = False
+    scope: Literal["receipt", "image"] = "receipt"
+    probability: float = Field(default=0.4, ge=0.0, le=1.0)
+    letterpress_probability: float = Field(default=0.9, ge=0.0, le=1.0)
+    seed: int | None = None
+    rotation: RotationConfig = Field(default_factory=lambda: RotationConfig(enabled=True))
+    wrinkles: WrinkleConfig = Field(default_factory=WrinkleConfig)
+
+
+class CameraNoiseConfig(BaseModel):
+    """Settings for noise added to the complete camera image."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    enabled: bool = False
+    strength: float = Field(default=0.02, ge=0.0, le=0.2)
+    seed: int | None = None
+
+
+class CameraConfig(BaseModel):
+    """Settings for optional camera framing and camera-level noise."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    enabled: bool = False
+    noise: CameraNoiseConfig = Field(default_factory=CameraNoiseConfig)
 
 
 FastFoodVariation = Literal["length", "columns", "pickup-spacing"]
@@ -242,8 +271,9 @@ class ReceiptConfig(BaseModel):
     vat_rate: float = Field(default=0.0825, ge=0.0, lt=1.0)
     barcode_width: int = Field(default=300, ge=1)
     noise: NoiseConfig = Field(default_factory=NoiseConfig)
+    camera: CameraConfig = Field(default_factory=CameraConfig)
+    # Compatibility settings retained for existing callers during this refactor.
     rotation: RotationConfig = Field(default_factory=RotationConfig)
-    wrinkles: bool = True
     background: bool = False
     table_service_font: Path | None = None
     fast_food: FastFoodConfig = Field(default_factory=FastFoodConfig)
@@ -258,6 +288,17 @@ class ReceiptConfig(BaseModel):
         """Apply family settings while allowing callers to override each value."""
         if not isinstance(values, dict):
             return values
+        legacy_rotation = values.get("rotation")
+        if legacy_rotation is not None:
+            noise = values.get("noise")
+            if isinstance(noise, NoiseConfig):
+                values["noise"] = noise.model_copy(update={"rotation": legacy_rotation})
+            elif isinstance(noise, dict):
+                noise = dict(noise)
+                noise.setdefault("rotation", legacy_rotation)
+                values["noise"] = noise
+            else:
+                values["noise"] = {"rotation": legacy_rotation}
         layout = values.get("layout")
         preset = (
             layout.get("preset") if isinstance(layout, dict) else getattr(layout, "preset", None)

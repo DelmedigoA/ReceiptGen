@@ -110,7 +110,6 @@ def test_fast_food_cli_writes_order_and_modifiers_to_json(tmp_path: Path) -> Non
             "--items",
             "14",
             "--no-noise",
-            "--no-rotation",
             "--json",
             "--out",
             str(output),

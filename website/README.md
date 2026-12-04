@@ -2,7 +2,8 @@
 
 The site keeps the ReceiptGen introduction and printer preview on `/`. Browse
 all registered layouts at `/catalog/index.html`; each card can toggle scanner
-noise, add the shared wood background, and regenerate its receipt with an
+document noise (scanner effects, wrinkles, and angle), add the shared wood
+camera treatment, optionally add camera-level noise, and regenerate its receipt with an
 independent seed.
 
 ## Run locally

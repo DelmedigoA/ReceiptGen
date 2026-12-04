@@ -12,6 +12,8 @@ from .config import (
     DEFAULT_FAST_FOOD_VARIATIONS,
     FAST_FOOD_FONTS,
     FAST_FOOD_VARIATIONS,
+    CameraConfig,
+    CameraNoiseConfig,
     FastFoodConfig,
     NoiseConfig,
     ReceiptConfig,
@@ -77,11 +79,11 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--noise", action=argparse.BooleanOptionalAction, default=None)
     parser.add_argument("--noise-scope", choices=("receipt", "image"), default="receipt")
     parser.add_argument("--noise-probability", type=_probability, default=0.4)
-    parser.add_argument("--rotation", action=argparse.BooleanOptionalAction, default=None)
     parser.add_argument("--max-angle", type=float, default=1.5)
     parser.add_argument("--perspective-probability", type=_probability, default=0.35)
-    parser.add_argument("--wrinkles", action=argparse.BooleanOptionalAction, default=None)
     parser.add_argument("--background", action=argparse.BooleanOptionalAction, default=None)
+    parser.add_argument("--camera-noise", action=argparse.BooleanOptionalAction, default=None)
+    parser.add_argument("--camera-noise-strength", type=float, default=0.02)
     parser.add_argument("--fast-food-font", choices=FAST_FOOD_FONTS)
     parser.add_argument("--vary-fast-food", nargs="+", choices=FAST_FOOD_VARIATIONS)
     parser.add_argument("--no-fast-food-variation", action="store_true")
@@ -202,16 +204,28 @@ def main(argv: Sequence[str] | None = None) -> int:
                 scope=args.noise_scope,
                 probability=args.noise_probability,
             )
-        if args.rotation is not None:
-            settings["rotation"] = RotationConfig(
-                enabled=args.rotation,
-                max_angle=args.max_angle,
-                perspective_probability=args.perspective_probability,
+        if args.max_angle != 1.5 or args.perspective_probability != 0.35:
+            noise = settings.get("noise", NoiseConfig())
+            settings["noise"] = noise.model_copy(
+                update={
+                    "rotation": RotationConfig(
+                        enabled=True,
+                        max_angle=args.max_angle,
+                        perspective_probability=args.perspective_probability,
+                    )
+                }
             )
-        if args.wrinkles is not None:
-            settings["wrinkles"] = args.wrinkles
         if args.background is not None:
-            settings["background"] = args.background
+            camera_noise = args.camera_noise if args.camera_noise is not None else False
+            settings["camera"] = CameraConfig(
+                enabled=args.background,
+                noise=CameraNoiseConfig(
+                    enabled=camera_noise,
+                    strength=args.camera_noise_strength,
+                ),
+            )
+        elif args.camera_noise:
+            parser.error("--camera-noise requires --background")
         if args.restaurant_font is not None:
             settings["restaurant_font"] = args.restaurant_font
         if args.produce_font is not None:

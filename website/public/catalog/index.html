@@ -29,6 +29,11 @@
       input { accent-color: #17212f; }
       button { width: 30px; height: 30px; padding: 0; border: 1px solid #cbd5e1; border-radius: 6px; background: white; color: #17212f; font: inherit; font-size: 1.1rem; cursor: pointer; }
       button:hover { background: #f1f5f9; }
+      .preview img { cursor: zoom-in; }
+      dialog { width: min(92vw, 760px); max-height: 92vh; padding: 16px; border: 1px solid #cbd5e1; border-radius: 12px; background: white; }
+      dialog::backdrop { background: rgb(15 23 42 / 72%); }
+      dialog img { display: block; max-width: 100%; max-height: calc(92vh - 60px); margin: auto; object-fit: contain; }
+      dialog button { display: block; margin: 0 0 12px auto; width: auto; padding: 3px 10px; font-size: .9rem; }
       button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
       #status { padding: 30px 0; color: #64748b; }
       @media (max-width: 480px) { header { padding-top: 20px; } #layouts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .preview { min-height: 220px; padding: 8px; } .preview img { height: 196px; } .meta { padding: 8px; } .controls { gap: 5px; font-size: .76rem; } }
@@ -37,22 +42,33 @@
   <body>
     <header>
       <h1><a href="/">ReceiptGen</a> / Receipt layouts</h1>
-      <p>Choose a layout, add noise or the wood background, or generate a new seed.</p>
+      <p>Choose a layout, add document noise or the wood camera treatment, or generate a new seed.</p>
     </header>
     <main>
       <p id="status" role="status">Loading layouts…</p>
       <section id="layouts" aria-label="Receipt layouts"></section>
+    <dialog id="zoom" aria-label="Receipt preview"><button type="button" id="close-zoom">Close</button><img alt="Larger receipt preview" /></dialog>
     </main>
     <script type="module">
       const root = document.querySelector("#layouts");
       const status = document.querySelector("#status");
+      const zoom = document.querySelector("#zoom");
+      const zoomImage = zoom.querySelector("img");
+      document.querySelector("#close-zoom").addEventListener("click", () => zoom.close());
+      zoom.addEventListener("click", (event) => {
+        if (event.target === zoom) zoom.close();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && zoom.open) zoom.close();
+      });
       const maxSeed = 2 ** 32 - 1;
 
-      function receiptUrl(layout, seed, noise, background) {
+      function receiptUrl(layout, seed, noise, background, cameraNoise) {
         const query = new URLSearchParams({
           seed: String(seed),
           noise: noise ? "true" : "false",
           background: background ? "true" : "false",
+          camera_noise: cameraNoise ? "true" : "false",
         });
         return `/api/receipts/${encodeURIComponent(layout)}?${query}`;
       }
@@ -66,6 +82,12 @@
         image.alt = `${layout.name} receipt preview`;
         image.loading = "lazy";
         image.src = receiptUrl(layout.id, seed, false, false);
+        image.title = "Open a larger receipt preview";
+        image.addEventListener("click", () => {
+          zoomImage.src = image.src;
+          zoomImage.alt = `${layout.name} receipt, larger preview`;
+          zoom.showModal();
+        });
         preview.append(image);
 
         const meta = document.createElement("div");
@@ -88,6 +110,13 @@
         background.type = "checkbox";
         background.setAttribute("aria-label", `Add background to ${layout.name}`);
         backgroundLabel.append(background, "Add background");
+        const cameraNoiseLabel = document.createElement("label");
+        cameraNoiseLabel.className = "background-control";
+        const cameraNoise = document.createElement("input");
+        cameraNoise.type = "checkbox";
+        cameraNoise.disabled = true;
+        cameraNoise.setAttribute("aria-label", `Add camera noise to ${layout.name}`);
+        cameraNoiseLabel.append(cameraNoise, "Camera noise");
         const next = document.createElement("button");
         next.type = "button";
         next.textContent = ">";
@@ -95,16 +124,21 @@
 
         let currentSeed = seed;
         const update = () => {
-          image.src = receiptUrl(layout.id, currentSeed, noise.checked, background.checked);
+          image.src = receiptUrl(layout.id, currentSeed, noise.checked, background.checked, cameraNoise.checked);
           seedLabel.textContent = `Seed ${currentSeed}`;
         };
         noise.addEventListener("change", update);
-        background.addEventListener("change", update);
+        background.addEventListener("change", () => {
+          cameraNoise.disabled = !background.checked;
+          if (!background.checked) cameraNoise.checked = false;
+          update();
+        });
+        cameraNoise.addEventListener("change", update);
         next.addEventListener("click", () => {
           currentSeed = crypto.getRandomValues(new Uint32Array(1))[0] % maxSeed;
           update();
         });
-        controls.append(seedLabel, label, next, backgroundLabel);
+        controls.append(seedLabel, label, next, backgroundLabel, cameraNoiseLabel);
         meta.append(title, controls);
         card.append(preview, meta);
         return card;

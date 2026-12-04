@@ -37,7 +37,7 @@ def test_every_registered_layout_generates_a_document(preset: LayoutPreset) -> N
     assert receipt.data.items
     assert receipt.noisy is False
     assert receipt.rotated is False
-    assert receipt.wrinkles is True
+    assert receipt.wrinkles is False
     assert receipt.background is False
 
 
@@ -66,7 +66,7 @@ def test_default_sdk_generation_is_noise_free_and_unrotated() -> None:
     assert receipt.layout.preset in RANDOM_PRESETS
     assert receipt.noisy is False
     assert receipt.rotated is False
-    assert receipt.wrinkles is True
+    assert receipt.wrinkles is False
     assert receipt.background is False
     assert receipt.image.mode == "L"
 
