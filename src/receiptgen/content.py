@@ -8,10 +8,12 @@ items that are printed.
 from __future__ import annotations
 
 import random
+from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from faker import Faker
 
+from . import cafe_note, closed_bill, grocery_vat, split_seat
 from .catalog import Catalog
 from .config import ReceiptConfig
 from .identifiers import (
@@ -28,7 +30,21 @@ from .identifiers import (
     random_us_phone,
 )
 from .layout import LayoutPreset
-from .models import GratuitySuggestion, ItemModifier, LineItem, ReceiptData, RestaurantCheck
+from .models import (
+    GratuitySuggestion,
+    ItemModifier,
+    LineItem,
+    ReceiptData,
+    RestaurantCheck,
+    SettledTicketDetails,
+)
+
+_RECEIPT_BUILDERS = {
+    LayoutPreset.SPLIT_SEAT: split_seat.build_data,
+    LayoutPreset.GROCERY_VAT: grocery_vat.build_data,
+    LayoutPreset.CAFE_NOTE: cafe_note.build_data,
+    LayoutPreset.CLOSED_BILL: closed_bill.build_data,
+}
 
 
 def build_receipt_data(
@@ -41,9 +57,11 @@ def build_receipt_data(
 ) -> ReceiptData:
     """Generate every value needed to draw one receipt.
 
-    The ``seed`` keyword is used by the semantic path. Legacy generation keeps
-    its original random draw order.
+    The semantic and bilingual layouts use ``seed`` for independent streams.
+    Legacy generation keeps its original random draw order.
     """
+    if builder := _RECEIPT_BUILDERS.get(preset):
+        return builder(config, seed=seed if seed is not None else rng.getrandbits(32))
     if preset is LayoutPreset.PRODUCE or (config.semantic is not None and config.semantic.enabled):
         from .semantics import build_semantic_data
 
@@ -57,6 +75,8 @@ def build_receipt_data(
         raise ValueError(f"{preset.value} requires a product and store catalogue")
     if preset is LayoutPreset.RESTAURANT:
         return _restaurant_data(config, catalog, rng)
+    if preset is LayoutPreset.SETTLED_TICKET:
+        return _settled_ticket_data(config, catalog, seed=seed, rng=rng)
 
     fake = Faker(config.faker_locale)
     fake.seed_instance(rng.getrandbits(32))
@@ -181,6 +201,116 @@ def _restaurant_data(config: ReceiptConfig, catalog: Catalog, rng: random.Random
             server=rng.choice(("Ellis M", "Iris K", "Jules T", "Mara V", "Rowan P")),
             table=f"{table}{rng.randint(1, 24)}",
             suggested_gratuity=tuple(suggestions),
+        ),
+    )
+
+
+def _settled_ticket_data(
+    config: ReceiptConfig, catalog: Catalog, *, seed: int | None, rng: random.Random
+) -> ReceiptData:
+    """Build a fictional, cash-settled phone order with replayable components."""
+    if seed is None:
+        seed = rng.getrandbits(32)
+    identity_rng = random.Random(f"{seed}:settled-ticket:identity")
+    basket_rng = random.Random(f"{seed}:settled-ticket:basket")
+    transaction_rng = random.Random(f"{seed}:settled-ticket:transaction")
+    clock_rng = random.Random(f"{seed}:settled-ticket:clock")
+    hebrew = config.language == "hebrew"
+
+    if hebrew:
+        store = catalog.random_store(identity_rng)
+        address = f"רחוב האורן {identity_rng.randint(10, 89)}\nתל אביב"
+        phone = (
+            f"03-{identity_rng.randrange(100, 1000):03d}-{identity_rng.randrange(1000, 10000):04d}"
+        )
+        servers = ("מירה", "נועה", "יעל", "תמר", "דנה")
+        customer_names = ("יעל כהן", "נועה לוי", "דנה מזרחי", "מיכל רז", "ליה ברק")
+    else:
+        store = catalog.random_store(identity_rng).upper()
+        address = f"{identity_rng.randint(100, 899)} Orchard Street\nNew York, NY 10012"
+        phone = f"(646) 555-{identity_rng.randrange(1000, 10000):04d}"
+        servers = ("Alex", "Mara", "Jules", "Rowan", "Iris")
+        customer_names = ("RILEY", "JORDAN", "CASEY", "TAYLOR", "MORGAN")
+
+    count = basket_rng.randint(config.min_items, config.max_items)
+    items_list: list[LineItem] = []
+    for name in catalog.sample_products(basket_rng, count):
+        cents = basket_rng.randrange(249, 3201, 5)
+        items_list.append(
+            LineItem(
+                code=random_product_code(basket_rng),
+                name=name if hebrew else name.title(),
+                quantity=1,
+                unit_price=cents / 100,
+                total=cents / 100,
+                weighed=False,
+            )
+        )
+    items = tuple(items_list)
+    subtotal = sum((Decimal(str(item.total)) for item in items), Decimal(0))
+    tax = (subtotal * Decimal(str(config.vat_rate))).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+    total = subtotal + tax
+
+    start = datetime(
+        clock_rng.randint(2017, 2025),
+        clock_rng.randint(1, 12),
+        clock_rng.randint(1, 28),
+        clock_rng.randint(10, 20),
+        clock_rng.randrange(60),
+        clock_rng.randrange(60),
+    )
+    settled = start + timedelta(minutes=clock_rng.randint(8, 34), seconds=clock_rng.randrange(60))
+    if hebrew:
+        created_at = start.strftime("%d/%m/%Y %H:%M:%S")
+        settled_at = settled.strftime("%d/%m/%Y %H:%M:%S")
+        printed_date = settled.strftime("%d/%m/%Y")
+        time = settled.strftime("%H:%M:%S")
+    else:
+        created_at = start.strftime("%m/%d/%Y %I:%M:%S %p")
+        settled_at = settled.strftime("%m/%d/%Y %I:%M:%S %p")
+        printed_date = settled.strftime("%m/%d/%Y")
+        time = settled.strftime("%I:%M:%S %p")
+
+    paid_cents = (int(total * 100) // 500 + 1) * 500
+    paid = Decimal(paid_cents) / 100
+    change = paid - total
+    order_number = str(transaction_rng.randint(100_000, 999_999))
+    ticket_number = transaction_rng.randint(1, 99)
+    station = transaction_rng.randint(1, 4)
+    store_domain = "".join(char.lower() for char in store if char.isascii() and char.isalnum())
+    domain = f"{store_domain or 'dining'}.example"
+
+    return ReceiptData(
+        store=store,
+        date=printed_date,
+        time=time,
+        receipt_id=order_number,
+        branch=str(station),
+        checkout=str(station),
+        phone=phone,
+        fax=phone,
+        address=address,
+        email=f"hello@{domain}",
+        domain=domain,
+        items=items,
+        subtotal=float(subtotal),
+        vat_rate=config.vat_rate,
+        vat=float(tax),
+        total=float(total),
+        barcode=random_barcode(transaction_rng),
+        settled_ticket=SettledTicketDetails(
+            server=transaction_rng.choice(servers),
+            station=station,
+            order_number=order_number,
+            customer_name=transaction_rng.choice(customer_names),
+            guests=transaction_rng.randint(1, 4),
+            ticket_number=ticket_number,
+            created_at=created_at,
+            settled_at=settled_at,
+            cash_tendered=float(paid),
+            change=float(change),
         ),
     )
 

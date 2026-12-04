@@ -4,13 +4,24 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Literal
 
 from PIL import Image
-from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
 
+from .cafe_note import CafeNoteDetails
+from .closed_bill import ClosedBillDetails
 from .config import ReceiptConfig
+from .grocery_vat import GroceryVatDetails
 from .layout import Layout
 
 _RGB_FORMATS = frozenset({"JPEG", "PDF"})
@@ -39,7 +50,7 @@ class LineItem(BaseModel):
             unit-priced rows.
         modifiers: Child rows printed separately with their own optional charges.
         category: Produce or staple classification used by the produce preset.
-        weight_unit: Explicit weight unit recorded by the produce preset.
+        weight_unit: Explicit weight unit recorded by weight-aware presets.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -53,7 +64,7 @@ class LineItem(BaseModel):
     weighed_price: float | None = Field(default=None, ge=0)
     modifiers: tuple[ItemModifier, ...] = ()
     category: Literal["produce", "staple"] | None = None
-    weight_unit: Literal["lb"] | None = None
+    weight_unit: Literal["lb", "kg"] | None = None
 
     @model_serializer(mode="wrap")
     def _serialize(self, handler: SerializerFunctionWrapHandler):  # noqa: ANN202
@@ -85,6 +96,47 @@ class RestaurantCheck(BaseModel):
 
     server: str
     table: str
+    suggested_gratuity: tuple[GratuitySuggestion, ...]
+
+
+class SettledTicketDetails(BaseModel):
+    """Order, ticket, and cash details printed on a settled restaurant ticket."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    server: str
+    station: int = Field(ge=1)
+    order_number: str
+    customer_name: str
+    guests: int = Field(ge=1)
+    ticket_number: int = Field(ge=1)
+    created_at: str
+    settled_at: str
+    cash_tendered: float = Field(ge=0)
+    change: float = Field(ge=0)
+
+
+class SplitSeat(BaseModel):
+    """One numbered seat and the amounts of its consecutive items."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    number: int = Field(ge=1)
+    item_count: int = Field(ge=1)
+    subtotal: float = Field(ge=0)
+    tax: float = Field(ge=0)
+    total: float = Field(ge=0)
+
+
+class SplitSeatDetails(BaseModel):
+    """Dining-room fields and seat totals for an unpaid check in USD."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    currency: Literal["USD"] = "USD"
+    server: str
+    table: str
+    seats: tuple[SplitSeat, ...] = Field(min_length=1)
     suggested_gratuity: tuple[GratuitySuggestion, ...]
 
 
@@ -125,6 +177,11 @@ class ReceiptData(BaseModel):
         payment_method: Tender printed on the receipt, such as ``VISA``.
         order_number: Customer-facing pickup number on fast-food receipts.
         restaurant: Table-service details for restaurant checks.
+        settled_ticket: Server, order, ticket, and payment details for a settled ticket.
+        split_seat: Seat breakdown and gratuity suggestions for a restaurant check.
+        grocery_vat: Item pack sizes, tax classes, and VAT invoice details.
+        cafe_note: French café transaction and included VAT details.
+        closed_bill: Cash tender, change, and closing details for a crêperie bill.
         produce: Market hours and cash checkout details for produce receipts.
     """
 
@@ -150,7 +207,50 @@ class ReceiptData(BaseModel):
     payment_method: str | None = None
     order_number: str | None = None
     restaurant: RestaurantCheck | None = None
+    settled_ticket: SettledTicketDetails | None = None
+    split_seat: SplitSeatDetails | None = None
+    grocery_vat: GroceryVatDetails | None = None
+    cafe_note: CafeNoteDetails | None = None
+    closed_bill: ClosedBillDetails | None = None
     produce: ProduceCheckout | None = None
+
+    @model_validator(mode="after")
+    def _validate_settled_ticket_totals(self) -> ReceiptData:
+        """Keep the printed item, tax, total, and cash values consistent."""
+        if self.settled_ticket is None:
+            return self
+        cents = Decimal("0.01")
+        subtotal = sum((Decimal(str(item.total)) for item in self.items), Decimal(0))
+        tax = (subtotal * Decimal(str(self.vat_rate))).quantize(cents, rounding=ROUND_HALF_UP)
+        total = subtotal + tax
+        paid = Decimal(str(self.settled_ticket.cash_tendered))
+        change = Decimal(str(self.settled_ticket.change))
+        actual = tuple(
+            Decimal(str(value)).quantize(cents) for value in (self.subtotal, self.vat, self.total)
+        )
+        if actual != (subtotal, tax, total):
+            raise ValueError("settled-ticket subtotal, tax, and total must reconcile")
+        if (paid - change).quantize(cents) != total:
+            raise ValueError("settled-ticket cash tender and change must reconcile with total")
+        return self
+
+    @model_validator(mode="after")
+    def _validate_closed_bill_totals(self) -> ReceiptData:
+        """Require whole-rupiah amounts and a balanced cash transaction."""
+        if self.closed_bill is None:
+            return self
+        rows = tuple(Decimal(str(item.total)) for item in self.items)
+        subtotal = Decimal(str(self.subtotal))
+        total = Decimal(str(self.total))
+        tendered = Decimal(str(self.closed_bill.cash_tendered))
+        change = Decimal(str(self.closed_bill.change))
+        if any(amount != amount.to_integral_value() for amount in (*rows, tendered, change)):
+            raise ValueError("closed-bill amounts must be whole rupiah")
+        if subtotal != sum(rows) or total != subtotal or self.vat != 0 or self.vat_rate != 0:
+            raise ValueError("closed-bill item charges must match the tax-free total")
+        if tendered - change != total:
+            raise ValueError("closed-bill cash tender and change must reconcile with total")
+        return self
 
     @model_serializer(mode="wrap")
     def _serialize(self, handler: SerializerFunctionWrapHandler):  # noqa: ANN202
@@ -160,6 +260,11 @@ class ReceiptData(BaseModel):
             data.pop("order_number", None)
         if self.restaurant is None:
             data.pop("restaurant", None)
+        if self.settled_ticket is None:
+            data.pop("settled_ticket", None)
+        for key in ("split_seat", "grocery_vat", "cafe_note", "closed_bill"):
+            if data.get(key) is None:
+                data.pop(key, None)
         if self.produce is None:
             data.pop("produce", None)
         return data

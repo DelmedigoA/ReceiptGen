@@ -7,15 +7,30 @@ from pathlib import Path
 
 from PIL import Image
 
+from .cafe_note import CafeNoteRenderer
 from .canvas import BLACK, Canvas
 from .catalog import Catalog
+from .closed_bill import ClosedBillRenderer
 from .config import ReceiptConfig
 from .content import build_receipt_data
+from .grocery_vat import GroceryVatRenderer
 from .layout import Layout, LayoutPreset
 from .models import ReceiptData
 from .produce import ProduceRenderer
 from .renderer import ReceiptRenderer
 from .restaurant import RestaurantRenderer
+from .settled_ticket import SettledTicketRenderer
+from .split_seat import SplitSeatRenderer
+
+_PRESET_RENDERERS = {
+    LayoutPreset.CAFE_NOTE: CafeNoteRenderer,
+    LayoutPreset.CLOSED_BILL: ClosedBillRenderer,
+    LayoutPreset.GROCERY_VAT: GroceryVatRenderer,
+    LayoutPreset.PRODUCE: ProduceRenderer,
+    LayoutPreset.RESTAURANT: RestaurantRenderer,
+    LayoutPreset.SETTLED_TICKET: SettledTicketRenderer,
+    LayoutPreset.SPLIT_SEAT: SplitSeatRenderer,
+}
 
 
 class Receipt:
@@ -55,12 +70,23 @@ class Receipt:
             height=layout.height,
             font_path=font_path,
             direction=config.direction,
-            ink={LayoutPreset.RESTAURANT: 55, LayoutPreset.PRODUCE: 32}.get(layout.preset, BLACK),
+            ink={
+                LayoutPreset.RESTAURANT: 55,
+                LayoutPreset.PRODUCE: 32,
+                LayoutPreset.SETTLED_TICKET: 45,
+                LayoutPreset.CAFE_NOTE: 28,
+                LayoutPreset.CLOSED_BILL: 36,
+                LayoutPreset.GROCERY_VAT: 36,
+                LayoutPreset.SPLIT_SEAT: 44,
+            }.get(layout.preset, BLACK),
             horizontal_scale={
                 LayoutPreset.FAST_FOOD: 0.75,
                 LayoutPreset.FAST_FOOD_HEBREW: 0.82,
                 LayoutPreset.RESTAURANT: 0.64,
                 LayoutPreset.PRODUCE: 0.83,
+                LayoutPreset.SETTLED_TICKET: 0.64 if config.language == "english" else 0.78,
+                LayoutPreset.CAFE_NOTE: 0.78 if config.language == "english" else 0.9,
+                LayoutPreset.SPLIT_SEAT: 0.86 if config.language == "english" else 0.95,
             }.get(layout.preset, 1.0),
         )
         self._data: ReceiptData | None = None
@@ -82,10 +108,8 @@ class Receipt:
             self._layout.preset,
             seed=self._seed,
         )
-        if self._layout.preset is LayoutPreset.RESTAURANT:
-            RestaurantRenderer(data, self._layout, self._canvas).render()
-        elif self._layout.preset is LayoutPreset.PRODUCE:
-            ProduceRenderer(data, self._layout, self._canvas).render()
+        if renderer := _PRESET_RENDERERS.get(self._layout.preset):
+            renderer(data, self._layout, self._canvas).render()
         else:
             ReceiptRenderer(
                 data,

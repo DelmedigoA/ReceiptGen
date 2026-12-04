@@ -48,8 +48,29 @@ class LayoutPreset(StrEnum):
     FAST_FOOD = "fast-food"
     FAST_FOOD_HEBREW = "fast-food-hebrew"
     RESTAURANT = "restaurant"
+    SETTLED_TICKET = "settled-ticket"
+    SPLIT_SEAT = "split-seat"
+    GROCERY_VAT = "grocery-vat"
+    CAFE_NOTE = "cafe-note"
+    CLOSED_BILL = "closed-bill"
     PRODUCE = "produce"
     INFINITE = "infinite"
+
+
+BILINGUAL_RECEIPT_PRESETS: Final = (
+    LayoutPreset.SETTLED_TICKET,
+    LayoutPreset.SPLIT_SEAT,
+    LayoutPreset.GROCERY_VAT,
+    LayoutPreset.CAFE_NOTE,
+    LayoutPreset.CLOSED_BILL,
+)
+
+CAMERA_PRESETS: Final = (
+    LayoutPreset.FAST_FOOD,
+    LayoutPreset.FAST_FOOD_HEBREW,
+    LayoutPreset.SETTLED_TICKET,
+    LayoutPreset.CLOSED_BILL,
+)
 
 
 #: Section order used by the original notebook and published dataset.
@@ -123,6 +144,34 @@ RESTAURANT_SECTIONS: Final[tuple[Section, ...]] = (
     Section.SUMMARY,
     Section.PAYMENT,
     Section.GRATUITY,
+)
+
+#: Section order used by a settled restaurant ticket.
+SETTLED_TICKET_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.ORDER_NUMBER,
+    Section.SEPARATOR,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.FOOTER,
+)
+
+_CHECKOUT_SECTIONS: Final = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.FOOTER,
+)
+_CHECK_SECTIONS: Final = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.FOOTER,
 )
 
 #: Section order for a produce-market checkout with transaction details at the foot.
@@ -342,6 +391,36 @@ _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
         text_size_divisor=IntRange.exact(20),
         sections=RESTAURANT_SECTIONS,
     ),
+    LayoutPreset.SETTLED_TICKET: _PresetDefaults(
+        width=IntRange.exact(420),
+        height=IntRange.exact(620),
+        text_size_divisor=IntRange.exact(24),
+        sections=SETTLED_TICKET_SECTIONS,
+    ),
+    LayoutPreset.SPLIT_SEAT: _PresetDefaults(
+        width=IntRange.exact(500),
+        height=IntRange.exact(1040),
+        text_size_divisor=IntRange.exact(27),
+        sections=_CHECK_SECTIONS,
+    ),
+    LayoutPreset.GROCERY_VAT: _PresetDefaults(
+        width=IntRange.exact(398),
+        height=IntRange.exact(920),
+        text_size_divisor=IntRange.exact(21),
+        sections=_CHECKOUT_SECTIONS,
+    ),
+    LayoutPreset.CAFE_NOTE: _PresetDefaults(
+        width=IntRange.exact(504),
+        height=IntRange.exact(750),
+        text_size_divisor=IntRange.exact(26),
+        sections=_CHECK_SECTIONS,
+    ),
+    LayoutPreset.CLOSED_BILL: _PresetDefaults(
+        width=IntRange.exact(620),
+        height=IntRange.exact(800),
+        text_size_divisor=IntRange.exact(24),
+        sections=_CHECKOUT_SECTIONS,
+    ),
     LayoutPreset.PRODUCE: _PresetDefaults(
         width=IntRange(minimum=380, maximum=420),
         height=IntRange.exact(950),
@@ -465,6 +544,31 @@ class LayoutConfig(BaseModel):
     def restaurant(cls) -> Self:
         """Return the English/US table-service restaurant check."""
         return cls(preset=LayoutPreset.RESTAURANT)
+
+    @classmethod
+    def settled_ticket(cls) -> Self:
+        """Return the bilingual settled restaurant-ticket layout."""
+        return cls(preset=LayoutPreset.SETTLED_TICKET)
+
+    @classmethod
+    def split_seat(cls) -> Self:
+        """Return a restaurant check itemized by guest seat."""
+        return cls(preset=LayoutPreset.SPLIT_SEAT)
+
+    @classmethod
+    def grocery_vat(cls) -> Self:
+        """Return the grocery receipt with a separate VAT invoice table."""
+        return cls(preset=LayoutPreset.GROCERY_VAT)
+
+    @classmethod
+    def cafe_note(cls) -> Self:
+        """Return the compact French café check."""
+        return cls(preset=LayoutPreset.CAFE_NOTE)
+
+    @classmethod
+    def closed_bill(cls) -> Self:
+        """Return the Indonesian cash-paid crêperie bill."""
+        return cls(preset=LayoutPreset.CLOSED_BILL)
 
     @classmethod
     def produce(cls) -> Self:

@@ -128,6 +128,8 @@ class Canvas:
         font_size: int,
         fill: int | None = None,
         x_offset: int = 0,
+        bold: bool = False,
+        direction: str | None = None,
     ) -> None:
         """Draw one line at the cursor and record its measured height.
 
@@ -139,7 +141,7 @@ class Canvas:
         font = self._font(font_size)
         gap = self.width - font.getlength(text) * self._horizontal_scale
         x = int(gap / x_factor) + x_offset
-        self.text_at(text, x=x, font_size=font_size, fill=fill)
+        self.text_at(text, x=x, font_size=font_size, fill=fill, bold=bold, direction=direction)
 
     def text_at(
         self,
@@ -149,6 +151,7 @@ class Canvas:
         font_size: int,
         fill: int | None = None,
         direction: str | None = None,
+        bold: bool = False,
     ) -> None:
         """Draw one line at an explicit horizontal position.
 
@@ -161,11 +164,14 @@ class Canvas:
         """
         font = self._font(font_size)
         text_direction = direction or self.direction
+        stroke_width = 1 if bold else 0
         line_height = text_height(font, text)
         self._ensure_height(self.y + line_height + 1)
 
         if self._horizontal_scale != 1.0:
-            left, top, right, bottom = font.getbbox(text, direction=text_direction)
+            left, top, right, bottom = font.getbbox(
+                text, direction=text_direction, stroke_width=stroke_width
+            )
             if right > left and bottom > top:
                 mask = Image.new("L", (right - left, bottom - top))
                 ImageDraw.Draw(mask).text(
@@ -174,6 +180,7 @@ class Canvas:
                     fill=255,
                     font=font,
                     direction=text_direction,
+                    stroke_width=stroke_width,
                 )
                 mask = mask.resize(
                     (max(1, round(mask.width * self._horizontal_scale)), mask.height),
@@ -190,6 +197,7 @@ class Canvas:
             fill=self.ink if fill is None else fill,
             font=font,
             direction=text_direction,
+            stroke_width=stroke_width,
         )
         self._line_height = line_height
 
@@ -208,11 +216,13 @@ class Canvas:
         font_size: int,
         pad: int = 0,
         fill: int | None = None,
+        bold: bool = False,
+        direction: str | None = None,
     ) -> None:
         """Draw one line flush right, leaving ``pad`` pixels of margin."""
         font = self._font(font_size)
         x = max(0, int(self.width - font.getlength(text) * self._horizontal_scale - pad))
-        self.text_at(text, x=x, font_size=font_size, fill=fill)
+        self.text_at(text, x=x, font_size=font_size, fill=fill, bold=bold, direction=direction)
 
     def center_mask(self, mask: Image.Image) -> None:
         """Stamp a centered grayscale ink mask at the current row."""
