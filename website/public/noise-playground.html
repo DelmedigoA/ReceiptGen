@@ -52,7 +52,9 @@
           <button id="load-saved" type="button">Load saved</button>
           <button id="save-settings" type="button">Save settings</button>
           <button id="randomize" type="button">Randomize</button>
+          <button id="disable-all" type="button">Disable all</button>
         </div>
+        <input id="settings-file" type="file" accept="application/json,.json" hidden />
         <div id="settings"></div>
       </section>
       <aside>
@@ -69,6 +71,7 @@
       const apply = document.querySelector("#apply");
       const seedLabel = document.querySelector("#seed-label");
       const status = document.querySelector("#status");
+      const settingsFile = document.querySelector("#settings-file");
       let definitions = {};
       let loadDefaults = {};
       let currentNoiseSeed = 7;
@@ -209,24 +212,67 @@
       }
 
       document.querySelector("#load-defaults").addEventListener("click", () => loadSettings(loadDefaults, "Default settings loaded. Apply them to render."));
-      document.querySelector("#save-settings").addEventListener("click", () => {
-        localStorage.setItem("receiptgen-noise-settings", JSON.stringify(collectSettings()));
-        status.textContent = "Settings saved in this browser.";
+      document.querySelector("#save-settings").addEventListener("click", async () => {
+        const contents = JSON.stringify(collectSettings(), null, 2);
+        try {
+          if (window.showSaveFilePicker) {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: "ReceiptGen Noise Settings.json",
+              types: [{ description: "JSON settings", accept: { "application/json": [".json"] } }],
+            });
+            const writable = await handle.createWritable();
+            await writable.write(contents);
+            await writable.close();
+          } else {
+            const file = new Blob([contents], { type: "application/json" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(file);
+            link.download = "ReceiptGen Noise Settings.json";
+            link.click();
+            URL.revokeObjectURL(link.href);
+          }
+          status.textContent = "Settings saved to a JSON file.";
+        } catch (error) {
+          status.textContent = error.name === "AbortError" ? "Save cancelled." : `Could not save settings: ${error}`;
+        }
       });
-      document.querySelector("#load-saved").addEventListener("click", () => {
-        const saved = localStorage.getItem("receiptgen-noise-settings");
-        if (!saved) { status.textContent = "No saved settings in this browser yet."; return; }
-        try { loadSettings(JSON.parse(saved), "Saved settings loaded. Apply them to render."); }
-        catch { status.textContent = "Saved settings could not be read."; }
+      document.querySelector("#load-saved").addEventListener("click", async () => {
+        try {
+          let text;
+          if (window.showOpenFilePicker) {
+            const [handle] = await window.showOpenFilePicker({
+              multiple: false,
+              types: [{ description: "ReceiptGen settings", accept: { "application/json": [".json"] } }],
+            });
+            text = await (await handle.getFile()).text();
+          } else {
+            settingsFile.value = "";
+            settingsFile.click();
+            return;
+          }
+          const saved = JSON.parse(text);
+          loadSettings(saved, "Settings loaded from file. Apply them to render.");
+        } catch (error) {
+          status.textContent = error.name === "AbortError" ? "Load cancelled." : `Could not load settings: ${error}`;
+        }
+      });
+      settingsFile.addEventListener("change", async () => {
+        const file = settingsFile.files?.[0];
+        if (!file) return;
+        try { loadSettings(JSON.parse(await file.text()), "Settings loaded from file. Apply them to render."); }
+        catch { status.textContent = "The selected file is not valid ReceiptGen settings JSON."; }
       });
       document.querySelector("#randomize").addEventListener("click", () => {
         for (const control of controls.values()) {
           control.enabled.checked = Math.random() < 0.5;
-          control.chance.value = Math.random().toFixed(2);
+          control.chance.value = String(Math.round(Math.random() * 100) / 100);
           control.chanceText.textContent = Number(control.chance.value).toFixed(2);
-          for (const editor of Object.values(control.parameters)) editor.randomize?.();
         }
-        status.textContent = "Settings randomized. Apply them to render.";
+        status.textContent = "Effect switches and probabilities randomized; parameter ranges preserved. Apply them to render.";
+      });
+      document.querySelector("#disable-all").addEventListener("click", () => {
+        for (const control of controls.values()) control.enabled.checked = false;
+        status.textContent = "All effects disabled. Apply them to render the clean receipt.";
       });
 
       async function applySettings(advanceSeed = false) {
