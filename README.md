@@ -70,6 +70,7 @@ table service, paid restaurant check, retail, UK canteen, big box, kiosk,
 produce, BBQ, fuel, pharmacy, warehouse, and the `infinite` meta-layout. The
 layout registry is the source of truth; list layouts with
 `uv run receiptgen --help` or browse them in the [layout catalog](website/README.md).
+Tune every Augraphy noise setting for one receipt in the [HTML noise playground](website/public/noise-playground.html).
 
 Each layout generates a complete receipt through the same API. Document effects
 and camera effects use separate grouped configurations.

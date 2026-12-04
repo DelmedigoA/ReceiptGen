@@ -6,6 +6,9 @@ document noise (scanner effects, wrinkles, and angle), add the shared wood
 camera treatment, optionally add camera-level noise, and regenerate its receipt with an
 independent seed.
 
+Open `/noise-playground.html` for a single-receipt page with editable settings
+for each Augraphy noise effect and one Apply button.
+
 ## Run locally
 
 Start the catalog API from the repository root:

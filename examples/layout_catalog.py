@@ -15,6 +15,7 @@ from pathlib import Path
 from threading import Lock
 from typing import Annotated, Literal
 
+from examples.noise_playground import DEFAULT_EFFECTS, render_noise_playground
 from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
@@ -29,6 +30,9 @@ from receiptgen.generator import generate_receipt
 from receiptgen.layout import LayoutPreset
 
 _CATALOG = Path(__file__).resolve().parents[1] / "website" / "public" / "catalog" / "index.html"
+_NOISE_PLAYGROUND = (
+    Path(__file__).resolve().parents[1] / "website" / "public" / "noise-playground.html"
+)
 _MAX_SEED = 2**32 - 1
 _RENDER_LOCK = Lock()
 
@@ -46,6 +50,31 @@ def home() -> RedirectResponse:
 def catalog() -> FileResponse:
     """Serve the same catalog page used by the website's separate route."""
     return FileResponse(_CATALOG, media_type="text/html")
+
+
+@app.get("/noise-playground", response_class=FileResponse)
+@app.get("/noise-playground.html", response_class=FileResponse)
+def noise_playground() -> FileResponse:
+    """Serve the one-receipt noise settings UI."""
+    return FileResponse(_NOISE_PLAYGROUND, media_type="text/html")
+
+
+@app.get("/api/noise-playground/settings")
+def noise_playground_settings() -> dict[str, object]:
+    """Return defaults for every editable noise effect."""
+    return DEFAULT_EFFECTS
+
+
+@app.post("/api/noise-playground/render")
+def render_noise_playground_image(settings: dict[str, object]) -> Response:
+    """Render one receipt with browser-edited noise settings."""
+    try:
+        image = render_noise_playground(settings)
+    except (TypeError, ValueError, KeyError) as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    with BytesIO() as output:
+        image.save(output, format="PNG")
+        return Response(output.getvalue(), media_type="image/png")
 
 
 @app.get("/api/layouts")
