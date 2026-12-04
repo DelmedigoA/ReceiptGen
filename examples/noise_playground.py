@@ -5,7 +5,24 @@ from __future__ import annotations
 import random
 
 import numpy as np
-from augraphy import DirtyDrum, Letterpress, NoiseTexturize, NoisyLines, Scribbles
+from augraphy import (
+    BindingsAndFasteners,
+    BleedThrough,
+    DirtyDrum,
+    Folding,
+    Gamma,
+    InkColorSwap,
+    InkMottling,
+    InkShifter,
+    Letterpress,
+    LightingGradient,
+    Markup,
+    NoiseTexturize,
+    NoisyLines,
+    PageBorder,
+    Scribbles,
+    ShadowCast,
+)
 from augraphy.base.augmentationpipeline import AugraphyPipeline
 from PIL import Image
 
@@ -13,7 +30,7 @@ from receiptgen import LayoutConfig, NoiseConfig, ReceiptConfig, generate_receip
 
 DEFAULT_EFFECTS: dict[str, dict[str, object]] = {
     "NoiseTexturize": {
-        "enabled": True,
+        "enabled": False,
         "probability": 0.34,
         "parameters": {
             "sigma_range": [1, 2],
@@ -23,7 +40,7 @@ DEFAULT_EFFECTS: dict[str, dict[str, object]] = {
         },
     },
     "Scribbles": {
-        "enabled": True,
+        "enabled": False,
         "probability": 0.5,
         "parameters": {
             "scribbles_type": "random",
@@ -43,7 +60,7 @@ DEFAULT_EFFECTS: dict[str, dict[str, object]] = {
         },
     },
     "NoisyLines": {
-        "enabled": True,
+        "enabled": False,
         "probability": 0.4,
         "parameters": {
             "noisy_lines_location": "random",
@@ -57,7 +74,7 @@ DEFAULT_EFFECTS: dict[str, dict[str, object]] = {
         },
     },
     "DirtyDrum": {
-        "enabled": True,
+        "enabled": False,
         "probability": 0.4,
         "parameters": {
             "line_width_range": [5, 10],
@@ -69,7 +86,7 @@ DEFAULT_EFFECTS: dict[str, dict[str, object]] = {
         },
     },
     "Letterpress": {
-        "enabled": True,
+        "enabled": False,
         "probability": 0.9,
         "parameters": {
             "n_samples": [50, 100],
@@ -79,14 +96,150 @@ DEFAULT_EFFECTS: dict[str, dict[str, object]] = {
             "blur": 0.1,
         },
     },
+    "Folding": {
+        "enabled": False,
+        "probability": 0.2,
+        "parameters": {
+            "fold_x": None,
+            "fold_deviation": [0, 0],
+            "fold_count": 2,
+            "fold_noise": 0.01,
+            "fold_angle_range": [0, 0],
+            "gradient_width": [0.1, 0.2],
+            "gradient_height": [0.01, 0.02],
+            "backdrop_color": [0, 0, 0],
+        },
+    },
+    "Binding and fasteners": {
+        "enabled": False,
+        "probability": 0.2,
+        "parameters": {
+            "overlay_types": "random",
+            "foreground": None,
+            "effect_type": "random",
+            "width_range": "random",
+            "height_range": "random",
+            "angle_range": [-30, 30],
+            "ntimes": [2, 6],
+            "nscales": [1.0, 1.5],
+            "edge": "random",
+            "edge_offset": [5, 20],
+            "use_figshare_library": 0,
+        },
+    },
+    "Bleed through": {
+        "enabled": False,
+        "probability": 0.2,
+        "parameters": {
+            "intensity_range": [0.1, 0.9],
+            "color_range": [0, 224],
+            "ksize": [17, 17],
+            "sigmaX": 1,
+            "alpha": 0.2,
+            "offsets": [20, 20],
+        },
+    },
+    "Gamma": {"enabled": False, "probability": 0.2, "parameters": {"gamma_range": [0.5, 1.5]}},
+    "Ink color swap": {
+        "enabled": False,
+        "probability": 0.2,
+        "parameters": {
+            "ink_swap_color": "random",
+            "ink_swap_sequence_number_range": [5, 10],
+            "ink_swap_min_width_range": [2, 3],
+            "ink_swap_max_width_range": [100, 120],
+            "ink_swap_min_height_range": [2, 3],
+            "ink_swap_max_height_range": [100, 120],
+            "ink_swap_min_area_range": [10, 20],
+            "ink_swap_max_area_range": [400, 500],
+        },
+    },
+    "Ink mottling": {
+        "enabled": False,
+        "probability": 0.2,
+        "parameters": {
+            "ink_mottling_alpha_range": [0.2, 0.3],
+            "ink_mottling_noise_scale_range": [2, 2],
+            "ink_mottling_gaussian_kernel_range": [3, 5],
+        },
+    },
+    "Ink shifter": {
+        "enabled": False,
+        "probability": 0.2,
+        "parameters": {
+            "text_shift_scale_range": [18, 27],
+            "text_shift_factor_range": [1, 4],
+            "text_fade_range": [0, 2],
+            "blur_kernel_size": [5, 5],
+            "blur_sigma": 0,
+            "noise_type": "random",
+        },
+    },
+    "Lighting gradient": {
+        "enabled": False,
+        "probability": 0.2,
+        "parameters": {
+            "light_position": None,
+            "direction": None,
+            "max_brightness": 255,
+            "min_brightness": 0,
+            "mode": "gaussian",
+            "linear_decay_rate": None,
+            "transparency": None,
+            "numba_jit": 1,
+        },
+    },
+    "Markup": {
+        "enabled": False,
+        "probability": 0.2,
+        "parameters": {
+            "num_lines_range": [2, 7],
+            "markup_length_range": [0.5, 1],
+            "markup_thickness_range": [1, 3],
+            "markup_type": "random",
+            "markup_ink": "random",
+            "markup_color": "random",
+            "large_word_mode": "random",
+            "single_word_mode": False,
+            "repetitions": 1,
+        },
+    },
+    "Page border": {
+        "enabled": False,
+        "probability": 0.2,
+        "parameters": {
+            "page_border_width_height": "random",
+            "page_border_color": [0, 0, 0],
+            "page_border_background_color": [0, 0, 0],
+            "page_border_use_cache_images": 0,
+            "page_border_trim_sides": [0, 0, 0, 0],
+            "page_numbers": "random",
+            "page_rotate_angle_in_order": 1,
+            "page_rotation_angle_range": [-3, 3],
+            "curve_frequency": [0, 1],
+            "curve_height": [2, 4],
+            "curve_length_one_side": [50, 100],
+            "same_page_border": 1,
+            "numba_jit": 1,
+        },
+    },
+    "Shadow cast": {
+        "enabled": False,
+        "probability": 0.2,
+        "parameters": {
+            "shadow_side": "random",
+            "shadow_vertices_range": [1, 20],
+            "shadow_width_range": [0.3, 0.8],
+            "shadow_height_range": [0.3, 0.8],
+            "shadow_color": [0, 0, 0],
+            "shadow_opacity_range": [0.2, 0.9],
+            "shadow_iterations_range": [1, 2],
+            "shadow_blur_kernel_range": [101, 301],
+        },
+    },
 }
 
-_TUPLE_KEYS = {
-    "noise_value",
-    "noisy_lines_color",
-    "ksize",
-    "scribbles_skeletonize_iterations",
-}
+_LIST_ARGUMENTS = {"scribbles_brightness_change"}
 
 
 def _effects_from_payload(payload: dict[str, object]) -> dict[str, dict[str, object]]:
@@ -103,9 +256,7 @@ def _effects_from_payload(payload: dict[str, object]) -> dict[str, dict[str, obj
         for key, value in parameters.items():
             if key not in clean_parameters:
                 raise ValueError(f"Unknown {name} parameter: {key}")
-            if key.endswith("_range") or key in _TUPLE_KEYS:
-                if not isinstance(value, list) or len(value) not in (2, 3):
-                    raise ValueError(f"{name}.{key} must be a numeric list")
+            if isinstance(value, list) and key not in _LIST_ARGUMENTS:
                 value = tuple(value)
             clean_parameters[key] = value
         effects[name] = {
@@ -146,5 +297,22 @@ def render_noise_playground(payload: dict[str, object], *, seed: int = 7) -> Ima
         ),
         Letterpress(**effects["Letterpress"]["parameters"], p=chance("Letterpress")),
     ]
+    additional = {
+        "Folding": Folding,
+        "Binding and fasteners": BindingsAndFasteners,
+        "Bleed through": BleedThrough,
+        "Gamma": Gamma,
+        "Ink color swap": InkColorSwap,
+        "Ink mottling": InkMottling,
+        "Ink shifter": InkShifter,
+        "Lighting gradient": LightingGradient,
+        "Markup": Markup,
+        "Page border": PageBorder,
+        "Shadow cast": ShadowCast,
+    }
+    ink_phase.extend(
+        augmentation(**effects[name]["parameters"], p=chance(name))
+        for name, augmentation in additional.items()
+    )
     pipeline = AugraphyPipeline(ink_phase=ink_phase, random_seed=(seed % (2**31 - 1)) or 1)
     return Image.fromarray(pipeline(np.asarray(receipt.image.convert("RGB"))))

@@ -69,7 +69,10 @@ def noise_playground_settings() -> dict[str, object]:
 def render_noise_playground_image(settings: dict[str, object]) -> Response:
     """Render one receipt with browser-edited noise settings."""
     try:
-        image = render_noise_playground(settings)
+        seed = int(settings.get("seed", 7))
+        if not 0 <= seed <= _MAX_SEED:
+            raise ValueError(f"Seed must be between 0 and {_MAX_SEED}")
+        image = render_noise_playground(settings, seed=seed)
     except (TypeError, ValueError, KeyError) as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     with BytesIO() as output:

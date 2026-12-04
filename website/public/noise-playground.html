@@ -31,6 +31,7 @@
       aside h2 { margin: 0 0 10px; font-size: 1rem; }
       #preview { display: block; width: 100%; max-height: calc(100vh - 150px); object-fit: contain; background: #f1f5f9; }
       #apply { width: 100%; margin: 14px 0 0; padding: 11px; border: 0; border-radius: 7px; background: #17212f; color: white; font: inherit; font-weight: 600; cursor: pointer; }
+      #seed-row { margin-top: 12px; color: #475569; font-size: .88rem; }
       #apply:disabled { opacity: .55; cursor: wait; }
       #status { min-height: 1.4em; color: #64748b; font-size: .85rem; }
       :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
@@ -47,7 +48,8 @@
       <aside>
         <h2>Receipt preview</h2>
         <img id="preview" alt="Receipt preview" />
-        <button id="apply" type="button">Apply settings</button>
+        <div id="seed-row"><span id="seed-label">Seed 7</span></div>
+        <button id="apply" type="button">Apply changes</button>
         <p id="status" role="status"></p>
       </aside>
     </main>
@@ -55,14 +57,23 @@
       const root = document.querySelector("#settings");
       const preview = document.querySelector("#preview");
       const apply = document.querySelector("#apply");
+      const seedLabel = document.querySelector("#seed-label");
       const status = document.querySelector("#status");
       let definitions = {};
+      let currentSeed = 7;
       const controls = new Map();
 
       function parameterControl(key, value) {
         const label = document.createElement("label");
         label.className = "parameter";
         label.textContent = key;
+        if (value === null) {
+          const input = document.createElement("input");
+          input.type = "text";
+          input.placeholder = "optional";
+          label.append(input);
+          return { label, read: () => input.value.trim() === "" ? null : input.value };
+        }
         if (Array.isArray(value)) {
           const group = document.createElement("span");
           group.className = "array";
@@ -142,10 +153,15 @@
           for (const [key, editor] of Object.entries(control.parameters)) parameters[key] = editor.read();
           settings[name] = { enabled: control.enabled.checked, probability: Number(control.chance.value), parameters };
         }
+        settings.seed = currentSeed;
         return settings;
       }
 
-      async function applySettings() {
+      async function applySettings(advanceSeed = false) {
+        if (advanceSeed) {
+          currentSeed = (currentSeed + 1) % (2 ** 32);
+          seedLabel.textContent = `Seed ${currentSeed}`;
+        }
         apply.disabled = true;
         status.textContent = "Rendering receipt…";
         try {
@@ -167,7 +183,7 @@
         }
       }
 
-      apply.addEventListener("click", applySettings);
+      apply.addEventListener("click", () => applySettings(true));
       try {
         const response = await fetch("/api/noise-playground/settings");
         if (!response.ok) throw new Error(`Settings request returned ${response.status}`);
