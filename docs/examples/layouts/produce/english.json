@@ -1,0 +1,194 @@
+{
+  "seed": 2204,
+  "noisy": false,
+  "rotated": false,
+  "image": "english.png",
+  "layout": {
+    "preset": "produce",
+    "width": 383,
+    "height": 950,
+    "text_size": 18,
+    "sections": [
+      "store",
+      "details",
+      "items",
+      "summary",
+      "payment",
+      "receipt_id",
+      "footer"
+    ]
+  },
+  "store": "Cedar Row Market",
+  "date": "12-26-2024",
+  "receipt_id": "41530",
+  "branch": "031",
+  "checkout": "02",
+  "phone": "(503) 555-0124",
+  "fax": "(503) 555-0124",
+  "address": "360 Cedar Row\nJuniper Glen  OR  97701",
+  "email": "hello@cedarrowmarket.example",
+  "domain": "cedarrowmarket.example",
+  "items": [
+    {
+      "code": "7673201648069",
+      "name": "LENTILS GREEN DRY 1 LB",
+      "quantity": 3.0,
+      "unit_price": 2.79,
+      "total": 8.37,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "staple"
+    },
+    {
+      "code": "7147649485216",
+      "name": "R-CARROTS LOOSE",
+      "quantity": 1.54,
+      "unit_price": 1.49,
+      "total": 2.29,
+      "weighed": true,
+      "weighed_price": 1.49,
+      "category": "produce",
+      "weight_unit": "lb"
+    },
+    {
+      "code": "7029781796216",
+      "name": "R-BASIL FRESH 2 OZ",
+      "quantity": 1.0,
+      "unit_price": 2.79,
+      "total": 2.79,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "produce"
+    },
+    {
+      "code": "7068656406595",
+      "name": "A-AVOCADO HASS EACH",
+      "quantity": 1.0,
+      "unit_price": 1.69,
+      "total": 1.69,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "produce"
+    },
+    {
+      "code": "7182319580498",
+      "name": "PEARS BARTLETT GREEN",
+      "quantity": 2.43,
+      "unit_price": 2.69,
+      "total": 6.54,
+      "weighed": true,
+      "weighed_price": 2.69,
+      "category": "produce",
+      "weight_unit": "lb"
+    },
+    {
+      "code": "7508208771977",
+      "name": "R-ROMAINE HEARTS 3 CT",
+      "quantity": 1.0,
+      "unit_price": 3.69,
+      "total": 3.69,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "produce"
+    },
+    {
+      "code": "7509694718227",
+      "name": "BEANS BLACK NO SALT 15 OZ",
+      "quantity": 3.0,
+      "unit_price": 1.49,
+      "total": 4.47,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "staple"
+    },
+    {
+      "code": "7200794924413",
+      "name": "A-APPLE GALA LOOSE",
+      "quantity": 1.48,
+      "unit_price": 2.49,
+      "total": 3.69,
+      "weighed": true,
+      "weighed_price": 2.49,
+      "category": "produce",
+      "weight_unit": "lb"
+    },
+    {
+      "code": "7885366119827",
+      "name": "GRAPEFRUIT RUBY RED",
+      "quantity": 1.31,
+      "unit_price": 2.09,
+      "total": 2.74,
+      "weighed": true,
+      "weighed_price": 2.09,
+      "category": "produce",
+      "weight_unit": "lb"
+    },
+    {
+      "code": "7492416351615",
+      "name": "ORANGES NAVEL LOOSE",
+      "quantity": 1.1,
+      "unit_price": 1.99,
+      "total": 2.19,
+      "weighed": true,
+      "weighed_price": 1.99,
+      "category": "produce",
+      "weight_unit": "lb"
+    },
+    {
+      "code": "7487302370093",
+      "name": "R-CUCUMBER ENGLISH EACH",
+      "quantity": 1.0,
+      "unit_price": 1.89,
+      "total": 1.89,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "produce"
+    },
+    {
+      "code": "7419319953079",
+      "name": "PEANUT BUTTER CRMY SALTED",
+      "quantity": 1.0,
+      "unit_price": 4.89,
+      "total": 4.89,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "staple"
+    },
+    {
+      "code": "7794327998756",
+      "name": "RASPBERRIES PKG 6 OZ",
+      "quantity": 3.0,
+      "unit_price": 4.19,
+      "total": 12.57,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "produce"
+    },
+    {
+      "code": "7434172285185",
+      "name": "POTATOES RUSSET LOOSE",
+      "quantity": 2.53,
+      "unit_price": 1.39,
+      "total": 3.52,
+      "weighed": true,
+      "weighed_price": 1.39,
+      "category": "produce",
+      "weight_unit": "lb"
+    }
+  ],
+  "subtotal": 61.33,
+  "vat_rate": 0.0,
+  "vat": 0.0,
+  "total": 61.33,
+  "barcode": "5394487258307422",
+  "time": "4:10PM",
+  "payment_method": "CASH",
+  "produce": {
+    "profile_id": "cedar-row-market",
+    "hours": "OPEN 9:00AM TO 9:00PM DAILY",
+    "item_count": 20,
+    "cashier": "Reed, Morgan",
+    "cash_tendered": 65.0,
+    "change": 3.67
+  }
+}

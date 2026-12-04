@@ -1,0 +1,66 @@
+{
+  "seed": 22,
+  "noisy": false,
+  "rotated": false,
+  "image": "fuel-english-flat.png",
+  "layout": {
+    "preset": "fuel",
+    "width": 368,
+    "height": 760,
+    "text_size": 23,
+    "sections": [
+      "store",
+      "details",
+      "date",
+      "items",
+      "summary",
+      "payment",
+      "footer"
+    ]
+  },
+  "store": "NORTHGATE",
+  "date": "01/13/2023",
+  "receipt_id": "1117521",
+  "branch": "8619",
+  "checkout": "8",
+  "phone": "(745) 706-9367",
+  "fax": "(745) 706-9367",
+  "address": "Ashford, NC 27203",
+  "email": "support@fuel.example",
+  "domain": "www.fuel.example",
+  "items": [
+    {
+      "code": "4882",
+      "name": "Premium",
+      "quantity": 10.8,
+      "unit_price": 4.084,
+      "total": 44.11,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 44.11,
+  "vat_rate": 0.0,
+  "vat": 0.0,
+  "total": 44.11,
+  "barcode": "663015651606",
+  "time": "18:24",
+  "payment_method": "DEBIT",
+  "fuel": {
+    "store_number": "977006",
+    "city": "Ashford",
+    "region": "NC",
+    "postal": "27203",
+    "pump": "12",
+    "grade": "Premium",
+    "gallons": 10.8,
+    "price_per_gallon": 4.084,
+    "card_last_four": "7017",
+    "terminal": "00445497836",
+    "approval": "5324B5",
+    "trans_type": "CAPTURE",
+    "entry_method": "SWIPE",
+    "points_earned": 499,
+    "points_balance": 38819
+  }
+}

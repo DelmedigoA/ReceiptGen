@@ -1,0 +1,88 @@
+{
+  "seed": 2204,
+  "noisy": false,
+  "rotated": false,
+  "image": "english.png",
+  "layout": {
+    "preset": "kiosk",
+    "width": 393,
+    "height": 1017,
+    "text_size": 14,
+    "sections": [
+      "order_number",
+      "store",
+      "receipt_id",
+      "items",
+      "summary",
+      "payment",
+      "card_slip",
+      "footer"
+    ]
+  },
+  "store": "PINE STREET BURGERS",
+  "date": "2026/08/09",
+  "receipt_id": "947631",
+  "branch": "2",
+  "checkout": "2",
+  "phone": "+65 6483 1830",
+  "fax": "+65 6483 1830",
+  "address": "19 Orchard Turn, #02-64, Singapore 482901",
+  "email": "hello@pinestreetburgers.example",
+  "domain": "www.pinestreetburgers.example",
+  "items": [
+    {
+      "code": "7397753029802",
+      "name": "Coleslaw",
+      "quantity": 1.32,
+      "unit_price": 5.24,
+      "total": 6.92,
+      "weighed": true,
+      "weighed_price": 0.68
+    },
+    {
+      "code": "7194587839294",
+      "name": "Fresh Lemonade",
+      "quantity": 1.14,
+      "unit_price": 5.18,
+      "total": 5.91,
+      "weighed": true,
+      "weighed_price": 0.99
+    },
+    {
+      "code": "7998583674855",
+      "name": "Breakfast Burrito",
+      "quantity": 1.6,
+      "unit_price": 8.72,
+      "total": 13.95,
+      "weighed": true,
+      "weighed_price": 0.41
+    },
+    {
+      "code": "7427136396761",
+      "name": "Honey Mustard Sauce",
+      "quantity": 1.75,
+      "unit_price": 1.55,
+      "total": 2.71,
+      "weighed": true,
+      "weighed_price": 0.21
+    }
+  ],
+  "subtotal": 29.49,
+  "vat_rate": 0.09,
+  "vat": 2.43,
+  "total": 29.49,
+  "barcode": "6660J1XS3U6D2JGDOP",
+  "time": "09:02:26",
+  "payment_method": "MASTERCARD",
+  "kiosk": {
+    "buzz_number": "180",
+    "order_type": "TO STAY",
+    "kiosk_ref": "61728434",
+    "card_brand": "MASTER",
+    "card_last4": "4043",
+    "approval": "F86110",
+    "merchant_id": "115354998408027",
+    "terminal_id": "40673463",
+    "transaction_type": "CreditCard Purchase"
+  }
+}

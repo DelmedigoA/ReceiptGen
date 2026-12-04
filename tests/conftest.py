@@ -17,7 +17,7 @@ from receiptgen import (
 
 @pytest.fixture(scope="session")
 def catalog() -> Catalog:
-    """Load the bundled Hebrew product and store catalogues once."""
+    """Load the bundled English product and store catalogues once."""
     return Catalog.load()
 
 
@@ -29,9 +29,9 @@ def fonts() -> FontBook:
 
 @pytest.fixture
 def clean_config() -> ReceiptConfig:
-    """A fixed classic layout with noise and rotation disabled."""
+    """A fixed retail layout with document effects disabled."""
     return ReceiptConfig(
-        layout=LayoutConfig.classic(),
+        layout=LayoutConfig.retail(),
         noise=NoiseConfig(enabled=False),
         rotation=RotationConfig(enabled=False),
     )

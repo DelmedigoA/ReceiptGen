@@ -1,0 +1,165 @@
+{
+  "seed": 2204,
+  "noisy": false,
+  "rotated": false,
+  "image": "english.png",
+  "layout": {
+    "preset": "split-seat",
+    "width": 500,
+    "height": 1040,
+    "text_size": 18,
+    "sections": [
+      "store",
+      "details",
+      "items",
+      "summary",
+      "footer"
+    ]
+  },
+  "store": "Clover Yard Kitchen",
+  "date": "11/28/2026",
+  "receipt_id": "44752",
+  "branch": "",
+  "checkout": "",
+  "phone": "(212) 555-0197",
+  "fax": "",
+  "address": "24 Clover Walk\nBrookfield, NY 10012",
+  "email": "",
+  "domain": "",
+  "items": [
+    {
+      "code": "0005",
+      "name": "Grilled Sandwich",
+      "quantity": 1.0,
+      "unit_price": 9.0,
+      "total": 9.0,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "0009",
+      "name": "Crispy Potatoes",
+      "quantity": 1.0,
+      "unit_price": 4.75,
+      "total": 4.75,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "0001",
+      "name": "Iced Tea",
+      "quantity": 1.0,
+      "unit_price": 2.5,
+      "total": 2.5,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "0007",
+      "name": "Sparkling Water",
+      "quantity": 1.0,
+      "unit_price": 2.25,
+      "total": 2.25,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "0006",
+      "name": "Mushroom Melt",
+      "quantity": 1.0,
+      "unit_price": 10.25,
+      "total": 10.25,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "0002",
+      "name": "Garden Flatbread",
+      "quantity": 1.0,
+      "unit_price": 12.0,
+      "total": 12.0,
+      "weighed": false,
+      "weighed_price": null,
+      "modifiers": [
+        {
+          "name": "Extra Cheese",
+          "total": 1.0
+        }
+      ]
+    },
+    {
+      "code": "0005",
+      "name": "Grilled Sandwich",
+      "quantity": 1.0,
+      "unit_price": 9.0,
+      "total": 9.0,
+      "weighed": false,
+      "weighed_price": null,
+      "modifiers": [
+        {
+          "name": "Extra Cheese",
+          "total": 1.0
+        }
+      ]
+    }
+  ],
+  "subtotal": 51.75,
+  "vat_rate": 0.07,
+  "vat": 3.62,
+  "total": 55.37,
+  "barcode": "",
+  "time": "11:58 AM",
+  "payment_method": null,
+  "split_seat": {
+    "currency": "USD",
+    "server": "Morgan",
+    "table": "23/2",
+    "seats": [
+      {
+        "number": 1,
+        "item_count": 2,
+        "subtotal": 13.75,
+        "tax": 0.96,
+        "total": 14.71
+      },
+      {
+        "number": 2,
+        "item_count": 2,
+        "subtotal": 4.75,
+        "tax": 0.33,
+        "total": 5.08
+      },
+      {
+        "number": 3,
+        "item_count": 2,
+        "subtotal": 23.25,
+        "tax": 1.63,
+        "total": 24.88
+      },
+      {
+        "number": 4,
+        "item_count": 1,
+        "subtotal": 10.0,
+        "tax": 0.7,
+        "total": 10.7
+      }
+    ],
+    "suggested_gratuity": [
+      {
+        "rate": 18,
+        "tip": 9.32,
+        "total": 64.69
+      },
+      {
+        "rate": 20,
+        "tip": 10.35,
+        "total": 65.72
+      },
+      {
+        "rate": 22,
+        "tip": 11.39,
+        "total": 66.76
+      }
+    ]
+  }
+}

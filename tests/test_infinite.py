@@ -8,7 +8,6 @@ from pathlib import Path
 import pytest
 
 from receiptgen import (
-    RANDOM_PRESETS,
     InfiniteLayout,
     LayoutConfig,
     LayoutPreset,
@@ -20,11 +19,10 @@ from receiptgen import (
 from receiptgen.cli import main
 
 
-@pytest.mark.parametrize("language", ["english", "hebrew"])
-def test_infinite_layout_language_pin_and_seed_replay(language: str) -> None:
-    """A pinned language yields a concrete, repeatable design and receipt."""
+def test_infinite_layout_seed_replay() -> None:
+    """A sampled design and its receipt replay from the same seed."""
     config = ReceiptConfig(
-        layout=LayoutConfig.infinite(language=language),
+        layout=LayoutConfig.infinite(),
         noise=NoiseConfig(enabled=False),
         rotation=RotationConfig(enabled=False),
     )
@@ -34,7 +32,6 @@ def test_infinite_layout_language_pin_and_seed_replay(language: str) -> None:
     repeated_layout = generator.sample_layout(seed=28)
     assert isinstance(first_layout, InfiniteLayout)
     assert first_layout == repeated_layout
-    assert first_layout.language == language
 
     first = generator.generate(seed=28, layout=first_layout)
     repeated = generator.generate(seed=28, layout=repeated_layout)
@@ -52,31 +49,19 @@ def test_infinite_layout_language_pin_and_seed_replay(language: str) -> None:
     )
     assert round(first.data.subtotal * 100) == subtotal_cents
     assert first.data.total == round(first.data.subtotal + first.data.vat, 2)
+    assert not first.noisy and not first.rotated
 
 
-def test_infinite_default_covers_supported_transaction_languages() -> None:
-    """A broad deterministic batch samples each supported transaction and language pair."""
-    config = ReceiptConfig(layout=LayoutConfig.infinite())
-    generator = ReceiptGenerator(config)
+def test_infinite_samples_all_supported_transaction_families() -> None:
+    """The meta-layout samples the three supported semantic transaction families."""
+    generator = ReceiptGenerator(ReceiptConfig(layout=LayoutConfig.infinite()))
+    families = {generator.sample_layout(seed=seed).transaction_preset for seed in range(512)}
 
-    pairs = {
-        (
-            generator.sample_layout(seed=seed).transaction_preset,
-            generator.sample_layout(seed=seed).language,
-        )
-        for seed in range(512)
+    assert families == {
+        LayoutPreset.FAST_FOOD,
+        LayoutPreset.RESTAURANT,
+        LayoutPreset.PRODUCE,
     }
-
-    assert pairs == {
-        (LayoutPreset.LEGACY, "hebrew"),
-        (LayoutPreset.CLASSIC, "hebrew"),
-        (LayoutPreset.THERMAL, "english"),
-        (LayoutPreset.FAST_FOOD, "english"),
-        (LayoutPreset.FAST_FOOD_HEBREW, "hebrew"),
-        (LayoutPreset.RESTAURANT, "english"),
-        (LayoutPreset.PRODUCE, "english"),
-    }
-    assert RANDOM_PRESETS == (LayoutPreset.LEGACY, LayoutPreset.CLASSIC)
 
 
 def test_infinite_sampling_varies_visual_components() -> None:
@@ -107,24 +92,24 @@ def test_infinite_width_range_respects_a_fixed_text_size() -> None:
 
 
 def test_infinite_sections_keep_required_order_and_optional_presence() -> None:
-    """Sampled designs always include core sections and gate transaction sections."""
+    """Sampled designs include required sections and compatible family details."""
     generator = ReceiptGenerator(ReceiptConfig(layout=LayoutConfig.infinite()))
     optional_section_sets: set[tuple[str, ...]] = set()
 
     for seed in range(64):
         layout = generator.sample_layout(seed=seed)
         section_names = tuple(section.value for section in layout.sections)
-        assert "store" in section_names
-        assert "items" in section_names
-        assert "summary" in section_names
+        assert {"store", "date", "receipt_id", "items", "summary", "payment"} <= set(section_names)
         assert section_names.index("store") < section_names.index("items")
         assert section_names.index("items") < section_names.index("summary")
         assert 300 <= layout.width <= 448
         assert layout.text_size >= 6
-        if layout.transaction_preset in (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW):
+        if layout.transaction_preset is LayoutPreset.FAST_FOOD:
             assert "order_number" in section_names
-        if layout.transaction_preset is LayoutPreset.RESTAURANT and "gratuity" in section_names:
-            assert "payment" in section_names
+        if layout.transaction_preset is LayoutPreset.RESTAURANT:
+            assert "details" in section_names
+        if "gratuity" in section_names:
+            assert layout.transaction_preset is LayoutPreset.RESTAURANT
         optional_section_sets.add(section_names)
 
     assert len(optional_section_sets) >= 8
@@ -132,7 +117,7 @@ def test_infinite_sections_keep_required_order_and_optional_presence() -> None:
 
 def test_infinite_layout_reuse_keeps_design_and_changes_transaction() -> None:
     """A serialized sampled layout keeps its choices while new seeds build new orders."""
-    generator = ReceiptGenerator(ReceiptConfig(layout=LayoutConfig.infinite(language="english")))
+    generator = ReceiptGenerator(ReceiptConfig(layout=LayoutConfig.infinite()))
     sampled = generator.sample_layout(seed=13)
     restored = InfiniteLayout.model_validate(sampled.model_dump(mode="json"))
 
@@ -149,7 +134,7 @@ def test_infinite_layout_reuse_keeps_design_and_changes_transaction() -> None:
 def test_infinite_sidecar_replays_the_complete_receipt(tmp_path: Path) -> None:
     """Saved settings, seed, and concrete layout reproduce image and transaction."""
     config = ReceiptConfig(
-        layout=LayoutConfig.infinite(language="english"),
+        layout=LayoutConfig.infinite(),
         min_items=4,
         max_items=6,
         noise=NoiseConfig(enabled=False),
@@ -165,10 +150,7 @@ def test_infinite_sidecar_replays_the_complete_receipt(tmp_path: Path) -> None:
     payload = json.loads(image_path.with_suffix(".json").read_text(encoding="utf-8"))
     saved_config = ReceiptConfig.model_validate(payload["settings"])
     saved_layout = InfiniteLayout.model_validate(payload["layout"])
-    replayed = ReceiptGenerator(saved_config).generate(
-        seed=payload["seed"],
-        layout=saved_layout,
-    )
+    replayed = ReceiptGenerator(saved_config).generate(seed=payload["seed"], layout=saved_layout)
 
     assert replayed.image.tobytes() == original.image.tobytes()
     assert replayed.data.as_dict() == original.data.as_dict()
@@ -184,8 +166,13 @@ def test_infinite_produce_and_restaurant_settlements_reconcile() -> None:
         )
     )
 
-    restaurant = generator.generate(seed=0)
-    assert restaurant.layout.transaction_preset is LayoutPreset.RESTAURANT
+    restaurant_layout = next(
+        layout
+        for sample_seed in range(100)
+        if (layout := generator.sample_layout(seed=sample_seed)).transaction_preset
+        is LayoutPreset.RESTAURANT
+    )
+    restaurant = generator.generate(seed=0, layout=restaurant_layout)
     assert restaurant.data.restaurant is not None
     assert restaurant.data.payment_method is None
     for suggestion in restaurant.data.restaurant.suggested_gratuity:
@@ -193,8 +180,13 @@ def test_infinite_produce_and_restaurant_settlements_reconcile() -> None:
         assert suggestion.tip == expected_tip
         assert suggestion.total == round(restaurant.data.total + suggestion.tip, 2)
 
-    produce = generator.generate(seed=1)
-    assert produce.layout.transaction_preset is LayoutPreset.PRODUCE
+    produce_layout = next(
+        layout
+        for sample_seed in range(100)
+        if (layout := generator.sample_layout(seed=sample_seed)).transaction_preset
+        is LayoutPreset.PRODUCE
+    )
+    produce = generator.generate(seed=1, layout=produce_layout)
     assert produce.data.produce is not None
     expected_item_count = sum(
         1 if item.weighed else int(item.quantity) for item in produce.data.items
@@ -205,19 +197,14 @@ def test_infinite_produce_and_restaurant_settlements_reconcile() -> None:
     assert produce.data.produce.change == expected_change
 
 
-@pytest.mark.parametrize("language", ["english", "hebrew"])
-def test_infinite_cli_can_pin_language_and_writes_concrete_design(
-    language: str, tmp_path: Path
-) -> None:
-    """The public CLI accepts infinite with a language pin and saves design metadata."""
+def test_infinite_cli_writes_concrete_design(tmp_path: Path) -> None:
+    """The public CLI saves an infinite receipt and its sampled design metadata."""
     target = tmp_path / "receipt.png"
     assert (
         main(
             [
                 "--layout",
                 "infinite",
-                "--language",
-                language,
                 "--seed",
                 "24",
                 "--no-noise",
@@ -233,54 +220,24 @@ def test_infinite_cli_can_pin_language_and_writes_concrete_design(
 
     payload = json.loads(target.with_suffix(".json").read_text(encoding="utf-8"))
     assert payload["layout"]["preset"] == "infinite"
-    assert payload["layout"]["language"] == language
-    assert payload["layout"]["transaction_preset"] != "infinite"
-
-
-def test_infinite_cli_default_mixes_languages(tmp_path: Path) -> None:
-    """A seeded default batch includes both languages and records each choice."""
-    output = tmp_path / "batch"
-    assert (
-        main(
-            [
-                "--layout",
-                "infinite",
-                "--seed",
-                "0",
-                "--count",
-                "32",
-                "--no-noise",
-                "--no-rotation",
-                "--json",
-                "--quiet",
-                "-o",
-                str(output),
-            ]
-        )
-        == 0
-    )
-
-    languages = {
-        json.loads(path.read_text(encoding="utf-8"))["layout"]["language"]
-        for path in output.glob("*.json")
+    assert payload["layout"]["transaction_preset"] in {
+        "fast-food",
+        "restaurant",
+        "produce",
     }
-    assert languages == {"english", "hebrew"}
 
 
 @pytest.mark.parametrize(
     "arguments",
     [
-        ["--language", "english", "--layout", "classic"],
         ["--layout", "infinite", "--shuffle-sections", "1"],
         ["--layout", "infinite", "--width", "250"],
         ["--layout", "infinite", "--fast-food-font", "courier"],
-        ["--layout", "infinite", "--background", "light-wood"],
-        ["--layout", "infinite", "--photo"],
         ["--layout", "infinite", "--semantic", "--profile", "market-1"],
     ],
 )
 def test_infinite_cli_rejects_incompatible_options(arguments: list[str], tmp_path: Path) -> None:
-    """Options that bypass seeded compatible section/layout choices fail clearly."""
+    """Options that bypass compatible section/layout choices fail clearly."""
     with pytest.raises(SystemExit) as error:
         main([*arguments, "--quiet", "-o", str(tmp_path / "receipt.png")])
 

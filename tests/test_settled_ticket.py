@@ -1,4 +1,4 @@
-"""Exercise the bilingual settled-ticket restaurant receipt."""
+"""Exercise the English settled-ticket restaurant receipt."""
 
 from __future__ import annotations
 
@@ -8,63 +8,45 @@ from pathlib import Path
 
 import pytest
 
-from receiptgen import ReceiptConfig, ReceiptGenerator
-from receiptgen.canvas import Canvas
+from receiptgen import RANDOM_PRESETS, LayoutConfig, ReceiptConfig, ReceiptGenerator
 from receiptgen.cli import main
-from receiptgen.config import NoiseConfig, PhotoConfig, RotationConfig
-from receiptgen.layout import RANDOM_PRESETS, LayoutConfig, LayoutPreset
+from receiptgen.layout import LayoutPreset
+from receiptgen.rendering.canvas import Canvas
 
 
-def _config(language: str) -> ReceiptConfig:
-    """Return a clean settled-ticket receipt in the requested language."""
-    return ReceiptConfig(
-        layout=LayoutConfig.settled_ticket(),
-        language=language,
-        min_items=2,
-        max_items=2,
-        photo=PhotoConfig(enabled=False),
-        noise=NoiseConfig(enabled=False),
-        rotation=RotationConfig(enabled=False),
-    )
+def _config() -> ReceiptConfig:
+    """Return a clean, fixed two-item settled ticket."""
+    return ReceiptConfig(layout=LayoutConfig.settled_ticket(), min_items=2, max_items=2)
 
 
-@pytest.mark.parametrize("language", ["english", "hebrew"])
-def test_settled_ticket_languages_render_reproducibly(language: str) -> None:
-    """Both supported languages render the same data and pixels on replay."""
-    first = ReceiptGenerator(_config(language)).generate(seed=208)
-    second = ReceiptGenerator(_config(language)).generate(seed=208)
+def test_settled_ticket_replays_and_reconciles() -> None:
+    """Seeded output and printed subtotal, tax, tender, and change agree."""
+    first = ReceiptGenerator(_config()).generate(seed=208)
+    second = ReceiptGenerator(_config()).generate(seed=208)
+    ticket = first.data.settled_ticket
 
     assert first.layout.preset is LayoutPreset.SETTLED_TICKET
     assert first.data.settled_ticket is not None
     assert first.image.size[0] > 0 and first.image.size[1] > 0
     assert first.data == second.data
     assert first.image.tobytes() == second.image.tobytes()
-    if language == "hebrew":
-        assert any("\u0590" <= char <= "\u05ff" for char in first.data.store)
-        assert any("\u0590" <= char <= "\u05ff" for char in first.data.settled_ticket.server)
-
-
-def test_settled_ticket_cash_and_totals_reconcile() -> None:
-    """Printed subtotal, tax, total, tender, and change agree to the cent."""
-    data = ReceiptGenerator(_config("english")).generate(seed=208).data
-    ticket = data.settled_ticket
+    assert first.noisy is False and first.rotated is False
     assert ticket is not None
 
     cent = Decimal("0.01")
-    subtotal = sum((Decimal(str(item.total)) for item in data.items), Decimal(0))
-    tax = (subtotal * Decimal(str(data.vat_rate))).quantize(cent, rounding=ROUND_HALF_UP)
+    subtotal = sum((Decimal(str(item.total)) for item in first.data.items), Decimal(0))
+    tax = (subtotal * Decimal(str(first.data.vat_rate))).quantize(cent, rounding=ROUND_HALF_UP)
     total = subtotal + tax
-
-    assert Decimal(str(data.subtotal)) == subtotal
-    assert Decimal(str(data.vat)) == tax
-    assert Decimal(str(data.total)) == total
+    assert Decimal(str(first.data.subtotal)) == subtotal
+    assert Decimal(str(first.data.vat)) == tax
+    assert Decimal(str(first.data.total)) == total
     assert Decimal(str(ticket.cash_tendered)) - total == Decimal(str(ticket.change))
     assert ticket.created_at and ticket.settled_at
     assert ticket.ticket_number >= 1
 
 
 def test_settled_ticket_server_and_station_are_bold(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The server and station row keeps the bold emphasis from the reference."""
+    """The server and station row keeps its bold emphasis."""
     original = Canvas.text_at
     bold_rows: dict[str, bool] = {}
 
@@ -91,38 +73,30 @@ def test_settled_ticket_server_and_station_are_bold(monkeypatch: pytest.MonkeyPa
         )
 
     monkeypatch.setattr(Canvas, "text_at", observe_text)
-    ReceiptGenerator(_config("english")).generate(seed=208)
-
+    ReceiptGenerator(_config()).generate(seed=208)
     assert len(bold_rows) >= 2
     assert all(bold_rows.values())
 
 
-def test_settled_ticket_stays_out_of_random_sampling() -> None:
-    """The new family is opt-in and does not alter random preset choices."""
-    assert RANDOM_PRESETS == (LayoutPreset.LEGACY, LayoutPreset.CLASSIC)
-    assert LayoutPreset.SETTLED_TICKET not in RANDOM_PRESETS
-    assert LayoutConfig().preset is not LayoutPreset.SETTLED_TICKET
+def test_settled_ticket_is_in_the_random_family_sampler() -> None:
+    """New English families participate in default family selection."""
+    assert LayoutPreset.SETTLED_TICKET in RANDOM_PRESETS
+    assert LayoutConfig().preset is None
 
 
-def test_settled_ticket_cli_writes_localized_metadata(tmp_path: Path) -> None:
-    """The CLI exposes the language option and saves ticket-specific details."""
+def test_settled_ticket_cli_writes_metadata(tmp_path: Path) -> None:
+    """The CLI saves ticket-specific details and their matching image."""
     target = tmp_path / "settled-ticket.png"
     assert (
         main(
             [
                 "--layout",
                 "settled-ticket",
-                "--language",
-                "hebrew",
                 "--seed",
                 "208",
                 "--items",
                 "2",
-                "--no-photo",
-                "--no-noise",
-                "--no-rotation",
                 "--json",
-                "--quiet",
                 "-o",
                 str(target),
             ]
@@ -132,7 +106,6 @@ def test_settled_ticket_cli_writes_localized_metadata(tmp_path: Path) -> None:
 
     metadata = json.loads(target.with_suffix(".json").read_text(encoding="utf-8"))
     assert metadata["layout"]["preset"] == "settled-ticket"
-    assert metadata["photo"] is False
     assert metadata["settled_ticket"]["station"] >= 1
     assert metadata["settled_ticket"]["ticket_number"] >= 1
     assert metadata["settled_ticket"]["cash_tendered"] - metadata["total"] == pytest.approx(

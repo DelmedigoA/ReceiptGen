@@ -2,7 +2,6 @@
   "seed": 104,
   "noisy": false,
   "rotated": false,
-  "photo": false,
   "image": "english.png",
   "layout": {
     "preset": "restaurant-check",

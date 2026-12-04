@@ -1,0 +1,115 @@
+{
+  "seed": 2204,
+  "noisy": false,
+  "rotated": false,
+  "image": "english.png",
+  "layout": {
+    "preset": "tea-bar",
+    "width": 530,
+    "height": 1105,
+    "text_size": 21,
+    "sections": [
+      "store",
+      "order_number",
+      "details",
+      "items",
+      "summary",
+      "payment",
+      "footer"
+    ]
+  },
+  "store": "MOSS LEAF TEA BAR",
+  "date": "05-Jun-2025",
+  "receipt_id": "10767",
+  "branch": "3",
+  "checkout": "3",
+  "phone": "+65 6000 8942",
+  "fax": "+65 6000 8942",
+  "address": "89 ORCHARD ROAD #01-23\nSINGAPORE 238839",
+  "email": "hello@mossleaf.example",
+  "domain": "mossleaf.example",
+  "items": [
+    {
+      "code": "7779970350098",
+      "name": "Tie Guan Yin Latte",
+      "quantity": 1.0,
+      "unit_price": 6.3,
+      "total": 6.3,
+      "weighed": false,
+      "weighed_price": null,
+      "modifiers": [
+        {
+          "name": "Sugar 75%",
+          "total": null
+        },
+        {
+          "name": "No Ice",
+          "total": null
+        }
+      ]
+    },
+    {
+      "code": "7602600537809",
+      "name": "Coconut Jasmine Tea",
+      "quantity": 1.0,
+      "unit_price": 6.0,
+      "total": 6.0,
+      "weighed": false,
+      "weighed_price": null,
+      "modifiers": [
+        {
+          "name": "Sugar 100%",
+          "total": null
+        },
+        {
+          "name": "Less Ice",
+          "total": null
+        }
+      ]
+    },
+    {
+      "code": "7894929766537",
+      "name": "Oolong Milk Tea",
+      "quantity": 1.0,
+      "unit_price": 6.4,
+      "total": 6.4,
+      "weighed": false,
+      "weighed_price": null,
+      "modifiers": [
+        {
+          "name": "Sugar 0%",
+          "total": null
+        },
+        {
+          "name": "Normal Ice",
+          "total": null
+        }
+      ]
+    }
+  ],
+  "subtotal": 18.7,
+  "vat_rate": 0.09,
+  "vat": 1.6,
+  "total": 19.36,
+  "barcode": "1823411037577782",
+  "time": "19:33:25",
+  "payment_method": "VISA",
+  "order_number": "740",
+  "tea_bar": {
+    "tax_id": "202412345K",
+    "queue_no": "740",
+    "order_type": "Take Away",
+    "terminal": "CQY_CQY_03",
+    "shift": 2,
+    "pax": 4,
+    "cashier": "CASHIER",
+    "discount_rate": 5,
+    "discount": 0.94,
+    "subtotal_after_discount": 17.76,
+    "timestamp": "05-06-25 19:33:25",
+    "footer": [
+      "Thank You For Visiting!",
+      "Have A Nice Day!"
+    ]
+  }
+}

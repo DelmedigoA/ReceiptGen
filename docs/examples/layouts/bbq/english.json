@@ -1,0 +1,77 @@
+{
+  "seed": 2204,
+  "noisy": false,
+  "rotated": false,
+  "image": "english.png",
+  "layout": {
+    "preset": "bbq",
+    "width": 400,
+    "height": 800,
+    "text_size": 12,
+    "sections": [
+      "store",
+      "details",
+      "receipt_id",
+      "separator",
+      "items",
+      "summary",
+      "payment",
+      "gratuity"
+    ]
+  },
+  "store": "JUNIPER MESA",
+  "date": "02/21/2024",
+  "receipt_id": "92892",
+  "branch": "982",
+  "checkout": "17",
+  "phone": "(202) 555-0190",
+  "fax": "(202) 555-0190",
+  "address": "14 Lantern Way, Alder Crossing",
+  "email": "orders@retail.example",
+  "domain": "retail.example",
+  "items": [
+    {
+      "code": "7306785007019",
+      "name": "GUAVA CHEESECAKE",
+      "quantity": 2.0,
+      "unit_price": 2.19,
+      "total": 4.38,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7436794608444",
+      "name": "ROASTED SQUASH",
+      "quantity": 4.0,
+      "unit_price": 33.58,
+      "total": 134.32,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7845466358361",
+      "name": "COCHINITA PIBIL",
+      "quantity": 3.0,
+      "unit_price": 16.32,
+      "total": 48.96,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7552617864222",
+      "name": "MUSHROOM TOSTADA",
+      "quantity": 1.0,
+      "unit_price": 6.23,
+      "total": 6.23,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 193.89,
+  "vat_rate": 0.0725,
+  "vat": 14.06,
+  "total": 207.95,
+  "barcode": "ATM70N6V-ZBQN20--8",
+  "time": "21:01:21",
+  "payment_method": "Cash"
+}

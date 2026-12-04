@@ -1,0 +1,71 @@
+{
+  "seed": 2204,
+  "noisy": false,
+  "rotated": false,
+  "image": "english.png",
+  "layout": {
+    "preset": "cafe-note",
+    "width": 504,
+    "height": 750,
+    "text_size": 19,
+    "sections": [
+      "store",
+      "details",
+      "items",
+      "summary",
+      "footer"
+    ]
+  },
+  "store": "BELLE RIVE",
+  "date": "11-08-2023",
+  "receipt_id": "96055",
+  "branch": "LYON",
+  "checkout": "4",
+  "phone": "04 00 75 41 21",
+  "fax": "04 00 75 41 21",
+  "address": "18 Rue des Ormes\n69002 Lyon",
+  "email": "hello@bellerive.example",
+  "domain": "bellerive.example",
+  "items": [
+    {
+      "code": "7164546319808",
+      "name": "LEMON TART",
+      "quantity": 1.0,
+      "unit_price": 5.5,
+      "total": 5.5,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7571128916725",
+      "name": "LEMONADE",
+      "quantity": 1.0,
+      "unit_price": 4.4,
+      "total": 4.4,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7928923331560",
+      "name": "SPARKLING WATER",
+      "quantity": 1.0,
+      "unit_price": 3.6,
+      "total": 3.6,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 12.27,
+  "vat_rate": 0.1,
+  "vat": 1.23,
+  "total": 13.5,
+  "barcode": "8100851388474949",
+  "time": "19:23",
+  "payment_method": null,
+  "cafe_note": {
+    "register_number": 4,
+    "currency": "EUR",
+    "service_included": true,
+    "prices_include_tax": true
+  }
+}

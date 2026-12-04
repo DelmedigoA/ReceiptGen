@@ -1,0 +1,263 @@
+{
+  "seed": 2204,
+  "noisy": false,
+  "rotated": false,
+  "image": "english.png",
+  "layout": {
+    "preset": "grocery-vat",
+    "width": 398,
+    "height": 920,
+    "text_size": 18,
+    "sections": [
+      "store",
+      "details",
+      "items",
+      "summary",
+      "payment",
+      "footer"
+    ]
+  },
+  "store": "Cedar & Grain",
+  "date": "21/11/2025",
+  "receipt_id": "1795",
+  "branch": "008",
+  "checkout": "008",
+  "phone": "+27 11 555 6368",
+  "fax": "",
+  "address": "63 Orchard Lane\nOakridge, 0000",
+  "email": "hello@cedargrain.example",
+  "domain": "cedargrain.example",
+  "items": [
+    {
+      "code": "777155",
+      "name": "BROWN BREAD",
+      "quantity": 1.0,
+      "unit_price": 23.98,
+      "total": 23.98,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "550414",
+      "name": "WORCESTER SAUCE",
+      "quantity": 1.0,
+      "unit_price": 18.4,
+      "total": 18.4,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "507853",
+      "name": "CARRIER BAG",
+      "quantity": 1.0,
+      "unit_price": 0.73,
+      "total": 0.73,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "520184",
+      "name": "PEACH HALVES",
+      "quantity": 1.0,
+      "unit_price": 40.38,
+      "total": 40.38,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "995919",
+      "name": "LONG GRAIN RICE",
+      "quantity": 1.0,
+      "unit_price": 13.16,
+      "total": 13.16,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "167208",
+      "name": "ORANGE JUICE",
+      "quantity": 1.0,
+      "unit_price": 31.83,
+      "total": 31.83,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "494639",
+      "name": "DARK CHOC BAR",
+      "quantity": 3.0,
+      "unit_price": 13.22,
+      "total": 39.66,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "491765",
+      "name": "ROLLED OATS",
+      "quantity": 4.0,
+      "unit_price": 15.63,
+      "total": 62.52,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "106364",
+      "name": "RED GRAPES TUB",
+      "quantity": 1.0,
+      "unit_price": 26.23,
+      "total": 26.23,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "477861",
+      "name": "COOKING SAUCE",
+      "quantity": 1.0,
+      "unit_price": 23.98,
+      "total": 23.98,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "737271",
+      "name": "TOMATOES",
+      "quantity": 1.707,
+      "unit_price": 10.59,
+      "total": 18.08,
+      "weighed": true,
+      "weighed_price": null,
+      "weight_unit": "kg"
+    },
+    {
+      "code": "338676",
+      "name": "CHEDDAR CHEESE",
+      "quantity": 1.0,
+      "unit_price": 41.29,
+      "total": 41.29,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "573034",
+      "name": "SMOOTH PEANUT BTTR",
+      "quantity": 1.0,
+      "unit_price": 28.56,
+      "total": 28.56,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 339.47,
+  "vat_rate": 0.15,
+  "vat": 29.33,
+  "total": 368.8,
+  "barcode": "1795",
+  "time": "17:45",
+  "payment_method": "CASH",
+  "grocery_vat": {
+    "currency": "ZAR",
+    "vat_number": "0010984772",
+    "slip_number": "1795",
+    "till_number": "008",
+    "cashier_id": "358",
+    "cashier": "RUTH",
+    "tendered": 370.0,
+    "change": 1.2,
+    "item_details": [
+      {
+        "pack_size": "700GR",
+        "tax_code": "*",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "125ML",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "24L",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "400GR",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "500GR",
+        "tax_code": "*",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "1L",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "85GR",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "750GR",
+        "tax_code": "*",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "TUB",
+        "tax_code": "*",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "400GR",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "1KG",
+        "tax_code": "*",
+        "weight_kg": 1.707,
+        "price_per_kg": 10.59
+      },
+      {
+        "pack_size": "250GR",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "270GR",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      }
+    ],
+    "vat_breakdown": [
+      {
+        "tax_code": "*",
+        "rate": 0.0,
+        "net": 143.97,
+        "vat": 0.0,
+        "gross": 143.97
+      },
+      {
+        "tax_code": "A",
+        "rate": 0.15,
+        "net": 195.5,
+        "vat": 29.33,
+        "gross": 224.83
+      }
+    ]
+  }
+}

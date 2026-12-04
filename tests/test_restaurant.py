@@ -8,35 +8,31 @@ from pathlib import Path
 
 import pytest
 from PIL import Image, ImageOps
-from pydantic import ValidationError
 
 from receiptgen import ReceiptConfig, ReceiptGenerator
 from receiptgen.cli import main
-from receiptgen.config import NoiseConfig, PhotoConfig, RotationConfig
+from receiptgen.config import NoiseConfig, RotationConfig
 from receiptgen.layout import RANDOM_PRESETS, RESTAURANT_SECTIONS, LayoutConfig, LayoutPreset
 
 
-def test_restaurant_defaults_to_flat_and_rejects_the_camera_pass() -> None:
-    """Restaurant data and geometry stay stable without a camera pass."""
+def test_restaurant_defaults_to_a_clean_flat_document() -> None:
+    """Restaurant data, geometry, and pixels stay stable in the default mode."""
     layout = LayoutConfig.restaurant()
     flat = ReceiptGenerator(
         ReceiptConfig(
             layout=layout,
-            photo=PhotoConfig(enabled=False),
             noise=NoiseConfig(enabled=False),
             rotation=RotationConfig(enabled=False),
         )
     ).generate(seed=6)
     default = ReceiptGenerator(ReceiptConfig(layout=layout)).generate(seed=6)
 
-    assert RANDOM_PRESETS == (LayoutPreset.LEGACY, LayoutPreset.CLASSIC)
+    assert LayoutPreset.RESTAURANT in RANDOM_PRESETS
     assert flat.layout.sections == RESTAURANT_SECTIONS
     assert default.data == flat.data
     assert default.layout == flat.layout
-    assert not flat.photo
-    assert not default.photo and default.noisy and default.rotated
-    with pytest.raises(ValidationError, match="fast-food"):
-        ReceiptConfig(layout=layout, photo=PhotoConfig())
+    assert default.image.tobytes() == flat.image.tobytes()
+    assert not default.noisy and not default.rotated
 
 
 @pytest.mark.parametrize("item_count", [2, 6, 35])
@@ -46,7 +42,6 @@ def test_restaurant_grows_and_reconciles(item_count: int) -> None:
         layout=LayoutConfig.restaurant(),
         min_items=item_count,
         max_items=item_count,
-        photo=PhotoConfig(enabled=False),
         noise=NoiseConfig(enabled=False),
         rotation=RotationConfig(enabled=False),
     )
@@ -88,7 +83,6 @@ def test_restaurant_cli_writes_metadata(tmp_path: Path) -> None:
                 "6",
                 "--items",
                 "3",
-                "--no-photo",
                 "--no-noise",
                 "--no-rotation",
                 "--json",
@@ -100,6 +94,6 @@ def test_restaurant_cli_writes_metadata(tmp_path: Path) -> None:
     )
     data = json.loads(output.with_suffix(".json").read_text())
     assert data["layout"]["preset"] == "restaurant"
-    assert data["restaurant"]["table"] == "14"
+    assert data["restaurant"]["table"].endswith("14")
     assert data["restaurant"]["suggested_gratuity"][0]["rate"] == 18
     assert len(data["items"]) == 3

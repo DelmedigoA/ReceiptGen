@@ -17,7 +17,6 @@ in matched-crops.png.
 - Subtotal, service charge, GST, and total payable. The example arithmetic is
   internally consistent: 34.00 + 3.40 + 3.37 = 40.77.
 - Merchant registration, address, email, and short footer.
-- Flat print is approved. Camera treatment, texture, and component variation
-  remain open for implementation.
+- Flat print is approved. Noise and document transforms remain opt-in.
 
 Reference provenance: user supplied attachment, reference.png.

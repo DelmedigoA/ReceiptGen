@@ -10,19 +10,16 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 INPUTS = ROOT / "assets/imitations/restaurant-check"
 OUTPUT = INPUTS / "comparison.png"
-FONT_PATH = ROOT / "src/receiptgen/resources/hebrew/fast_food/fonts/Assistant[wght].ttf"
+FONT_PATH = ROOT / "src/receiptgen/resources/english/restaurant/fonts/TillCheckMono-Regular.ttf"
 PAPER_WIDTH = 560
 
 _LEFT_EDGE = ((145, 5), (138, 200), (132, 400), (125, 600), (118, 800), (112, 999))
 _RIGHT_EDGE = ((535, 24), (545, 400), (560, 600), (582, 800), (610, 988))
 
 
-def _font(size: int, weight: int = 400) -> ImageFont.FreeTypeFont:
-    """Load the bundled Assistant face at one of the reviewed weights."""
-    face = ImageFont.truetype(str(FONT_PATH), size=size)
-    if face.get_variation_axes():
-        face.set_variation_by_axes([weight])
-    return face
+def _font(size: int) -> ImageFont.FreeTypeFont:
+    """Load the bundled English monospaced face used for comparison labels."""
+    return ImageFont.truetype(str(FONT_PATH), size=size)
 
 
 def _edge_x(y: float, points: tuple[tuple[int, int], ...]) -> float:
@@ -35,7 +32,7 @@ def _edge_x(y: float, points: tuple[tuple[int, int], ...]) -> float:
 
 
 def _reference_paper() -> Image.Image:
-    """Return the source receipt cutout without its tabletop scene."""
+    """Return the receipt-paper crop from its original reference image."""
     image = Image.open(INPUTS / "original.jpg").convert("RGBA")
     perimeter = [*_RIGHT_EDGE, *_LEFT_EDGE[::-1]]
     mask = Image.new("L", image.size, 0)
@@ -61,10 +58,8 @@ def build() -> Image.Image:
     full_height = max(full_reference.height, full_candidate.height) + 110
     board = Image.new("RGBA", (1300, full_height + 1100), (239, 238, 234, 255))
     draw = ImageDraw.Draw(board)
-    draw.text((35, 16), "REFERENCE · HF train row 104", font=_font(24, 700), fill=(36, 36, 35))
-    draw.text(
-        (680, 16), "IMPLEMENTATION · CINDER FIG KITCHEN", font=_font(24, 700), fill=(36, 36, 35)
-    )
+    draw.text((35, 16), "REFERENCE · HF train row 104", font=_font(24), fill=(36, 36, 35))
+    draw.text((680, 16), "IMPLEMENTATION · CINDER FIG KITCHEN", font=_font(24), fill=(36, 36, 35))
     draw.text((35, 50), "Original restaurant check, paper crop", font=_font(17), fill=(80, 80, 80))
     draw.text(
         (680, 50), "Seed 104 · 6 items · flat white · no noise", font=_font(17), fill=(80, 80, 80)
@@ -94,8 +89,8 @@ def build() -> Image.Image:
             Image.Resampling.LANCZOS,
         )
         draw = ImageDraw.Draw(board)
-        draw.text((35, cursor), title, font=_font(20, 700), fill=(36, 36, 35))
-        draw.text((680, cursor), title, font=_font(20, 700), fill=(36, 36, 35))
+        draw.text((35, cursor), title, font=_font(20), fill=(36, 36, 35))
+        draw.text((680, cursor), title, font=_font(20), fill=(36, 36, 35))
         board.alpha_composite(source_crop, (35, cursor + 30))
         board.alpha_composite(candidate_crop, (680, cursor + 30))
         cursor += max(source_crop.height, candidate_crop.height) + 44
