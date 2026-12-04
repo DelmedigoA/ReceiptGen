@@ -15,7 +15,12 @@ from pathlib import Path
 from threading import Lock
 from typing import Annotated, Literal
 
-from examples.noise_playground import DEFAULT_EFFECTS, LOAD_DEFAULTS, render_noise_playground
+from examples.noise_playground import (
+    DEFAULT_EFFECTS,
+    DEFAULT_NOISE_SEED,
+    LOAD_DEFAULTS,
+    render_noise_playground,
+)
 from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
@@ -61,15 +66,19 @@ def noise_playground() -> FileResponse:
 
 @app.get("/api/noise-playground/settings")
 def noise_playground_settings() -> dict[str, object]:
-    """Return disabled settings and the first loadable default profile."""
-    return {"effects": DEFAULT_EFFECTS, "load_defaults": LOAD_DEFAULTS}
+    """Return the configured default effects and noise seed."""
+    return {
+        "effects": DEFAULT_EFFECTS,
+        "load_defaults": LOAD_DEFAULTS,
+        "noise_seed": DEFAULT_NOISE_SEED,
+    }
 
 
 @app.post("/api/noise-playground/render")
 def render_noise_playground_image(settings: dict[str, object]) -> Response:
     """Render one receipt with browser-edited noise settings."""
     try:
-        noise_seed = int(settings.get("noise_seed", 7))
+        noise_seed = int(settings.get("noise_seed", DEFAULT_NOISE_SEED))
         if not 0 <= noise_seed <= _MAX_SEED:
             raise ValueError(f"Noise seed must be between 0 and {_MAX_SEED}")
         image = render_noise_playground(settings, noise_seed=noise_seed)

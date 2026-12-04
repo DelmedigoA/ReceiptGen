@@ -208,6 +208,10 @@
             if (key in effect.parameters) editor.write(effect.parameters[key]);
           }
         }
+        if (Number.isInteger(settings.noise_seed) && settings.noise_seed >= 0) {
+          currentNoiseSeed = settings.noise_seed;
+          seedLabel.textContent = `Noise seed ${currentNoiseSeed} · Receipt seed stays fixed`;
+        }
         status.textContent = message;
       }
 
@@ -308,6 +312,8 @@
         const data = await response.json();
         definitions = data.effects;
         loadDefaults = data.load_defaults;
+        currentNoiseSeed = data.noise_seed ?? 7;
+        seedLabel.textContent = `Noise seed ${currentNoiseSeed} · Receipt seed stays fixed`;
         root.replaceChildren(...Object.entries(definitions).map(([name, definition]) => makeEffect(name, definition)));
         await applySettings();
       } catch (error) {
