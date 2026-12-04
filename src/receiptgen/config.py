@@ -12,6 +12,7 @@ from .layout import (
     CAMERA_PRESETS,
     INFINITE_MIN_WIDTH,
     INFINITE_WIDTH_RANGE,
+    RESTAURANT_CHECK_SECTIONS,
     Layout,
     LayoutConfig,
     LayoutPreset,
@@ -351,6 +352,30 @@ class ReceiptConfig(BaseModel):
             if values.get("photo") is None:
                 defaults["photo"] = {"enabled": False}
             return {**defaults, **values}
+        if preset == LayoutPreset.RESTAURANT_CHECK:
+            return {
+                "language": "english",
+                "faker_locale": "en_US",
+                "direction": "ltr",
+                "max_product_name_length": 34,
+                "min_items": 2,
+                "max_items": 7,
+                "vat_rate": 0.08875,
+                "noise": NoiseConfig(enabled=False),
+                **values,
+            }
+        if preset == LayoutPreset.RESTAURANT_CHECK_HEBREW:
+            return {
+                "language": "hebrew",
+                "faker_locale": "he_IL",
+                "direction": "rtl",
+                "max_product_name_length": 34,
+                "min_items": 2,
+                "max_items": 7,
+                "vat_rate": 0.08875,
+                "noise": NoiseConfig(enabled=False),
+                **values,
+            }
         if preset == LayoutPreset.PRODUCE:
             return {
                 "language": "english",
@@ -372,6 +397,33 @@ class ReceiptConfig(BaseModel):
             self.language != "english" or self.direction != "ltr"
         ):
             raise ValueError("produce requires English left-to-right content")
+        if self.layout.preset is LayoutPreset.RESTAURANT_CHECK and (
+            self.language != "english" or self.direction != "ltr"
+        ):
+            raise ValueError("restaurant-check requires English left-to-right content")
+        if self.layout.preset is LayoutPreset.RESTAURANT_CHECK_HEBREW and (
+            self.language != "hebrew" or self.direction != "rtl"
+        ):
+            raise ValueError("restaurant-check-hebrew requires Hebrew right-to-left content")
+        if self.layout.preset in (
+            LayoutPreset.RESTAURANT_CHECK,
+            LayoutPreset.RESTAURANT_CHECK_HEBREW,
+        ) and (
+            self.layout.shuffle_probability > 0
+            or self.layout.include_probability < 1
+            or (
+                self.layout.sections is not None
+                and self.layout.sections != RESTAURANT_CHECK_SECTIONS
+            )
+        ):
+            raise ValueError("restaurant-check section order is fixed")
+        if (
+            self.layout.preset
+            in (LayoutPreset.RESTAURANT_CHECK, LayoutPreset.RESTAURANT_CHECK_HEBREW)
+            and self.semantic is not None
+            and self.semantic.enabled
+        ):
+            raise ValueError("semantic mode is not supported for restaurant-check layouts")
         if self.layout.preset is LayoutPreset.INFINITE:
             width_range = self.layout.width or INFINITE_WIDTH_RANGE
             maximum_width = self.width if self.width is not None else width_range.maximum

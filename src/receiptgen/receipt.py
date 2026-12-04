@@ -21,6 +21,7 @@ from .models import ReceiptData
 from .produce import ProduceRenderer
 from .renderer import ReceiptRenderer
 from .restaurant import RestaurantRenderer
+from .restaurant_check import RestaurantCheckRenderer
 from .settled_ticket import SettledTicketRenderer
 from .split_seat import SplitSeatRenderer
 from .table_service import TableServiceRenderer
@@ -120,6 +121,16 @@ class Receipt:
             ComalitoRenderer(data, self._canvas).render()
         elif self._layout.preset is LayoutPreset.TABLE_SERVICE:
             TableServiceRenderer(data, self._layout, self._canvas).render()
+        elif self._layout.preset in (
+            LayoutPreset.RESTAURANT_CHECK,
+            LayoutPreset.RESTAURANT_CHECK_HEBREW,
+        ):
+            RestaurantCheckRenderer(
+                data,
+                self._layout,
+                self._canvas,
+                language=self._config.language,
+            ).render()
         elif renderer := _PRESET_RENDERERS.get(self._layout.preset):
             renderer(data, self._layout, self._canvas).render()
         else:

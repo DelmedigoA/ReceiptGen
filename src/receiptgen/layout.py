@@ -56,6 +56,8 @@ class LayoutPreset(StrEnum):
     CAFE = "cafe"
     COMALITO = "comalito"
     TABLE_SERVICE = "table-service"
+    RESTAURANT_CHECK = "restaurant-check"
+    RESTAURANT_CHECK_HEBREW = "restaurant-check-hebrew"
     PRODUCE = "produce"
     INFINITE = "infinite"
 
@@ -202,6 +204,17 @@ _CHECK_SECTIONS: Final = (
     Section.ITEMS,
     Section.SUMMARY,
     Section.FOOTER,
+)
+
+#: Section order for a paid restaurant check with a handwritten tip and signature.
+RESTAURANT_CHECK_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.RECEIPT_ID,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.GRATUITY,
 )
 
 #: Section order for a produce-market checkout with transaction details at the foot.
@@ -469,6 +482,18 @@ _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
         text_size_divisor=IntRange.exact(26),
         sections=TABLE_SERVICE_SECTIONS,
     ),
+    LayoutPreset.RESTAURANT_CHECK: _PresetDefaults(
+        width=IntRange.exact(660),
+        height=IntRange.exact(1260),
+        text_size_divisor=IntRange.exact(30),
+        sections=RESTAURANT_CHECK_SECTIONS,
+    ),
+    LayoutPreset.RESTAURANT_CHECK_HEBREW: _PresetDefaults(
+        width=IntRange.exact(660),
+        height=IntRange.exact(1260),
+        text_size_divisor=IntRange.exact(30),
+        sections=RESTAURANT_CHECK_SECTIONS,
+    ),
     LayoutPreset.PRODUCE: _PresetDefaults(
         width=IntRange(minimum=380, maximum=420),
         height=IntRange.exact(950),
@@ -632,6 +657,16 @@ class LayoutConfig(BaseModel):
     def table_service(cls) -> Self:
         """Return the bilingual discounted table-service receipt layout."""
         return cls(preset=LayoutPreset.TABLE_SERVICE)
+
+    @classmethod
+    def restaurant_check(cls) -> Self:
+        """Return the English/US paid table-service check."""
+        return cls(preset=LayoutPreset.RESTAURANT_CHECK)
+
+    @classmethod
+    def restaurant_check_hebrew(cls) -> Self:
+        """Return the Hebrew RTL paid table-service check."""
+        return cls(preset=LayoutPreset.RESTAURANT_CHECK_HEBREW)
 
     @classmethod
     def produce(cls) -> Self:

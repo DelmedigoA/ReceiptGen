@@ -119,6 +119,8 @@ def _build_parser() -> argparse.ArgumentParser:
             "cafe",
             "comalito",
             "table-service",
+            "restaurant-check",
+            "restaurant-check-hebrew",
             "produce",
             "infinite",
         ),
@@ -156,7 +158,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--noise",
         action=argparse.BooleanOptionalAction,
         default=None,
-        help="apply scanner noise (default: enabled)",
+        help="apply scanner noise (default: enabled, except for paid restaurant checks)",
     )
     parser.add_argument(
         "--noise-scope",
@@ -399,6 +401,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             "cafe": LayoutConfig.cafe(),
             "comalito": LayoutConfig.comalito(),
             "table-service": LayoutConfig.table_service(),
+            "restaurant-check": LayoutConfig.restaurant_check(),
+            "restaurant-check-hebrew": LayoutConfig.restaurant_check_hebrew(),
             "produce": LayoutConfig.produce(),
             "infinite": LayoutConfig.infinite(language=args.language),
         }[args.layout]
