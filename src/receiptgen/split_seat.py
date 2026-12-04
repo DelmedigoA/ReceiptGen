@@ -20,7 +20,7 @@ _CENT = Decimal("0.01")
 _MERCHANTS = (
     ("The Willow Table", "שולחן הערבה", 417, "Orchard Lane", "סמטת הפרדס"),
     ("Clover Yard Kitchen", "מטבח חצר התלתן", 24, "Clover Walk", "שביל התלתן"),
-    ("Juniper Gate Café", "קפה שער הערער", 86, "Juniper Row", "רחוב הערער"),
+    ("Juniper Gate Cafe", "קפה שער הערער", 86, "Juniper Row", "רחוב הערער"),
 )
 _SERVERS = (
     ("Morgan", "מורגן"),
