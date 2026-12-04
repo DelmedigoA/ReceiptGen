@@ -246,6 +246,16 @@ class ReceiptGenerator:
             catalog_language = "english/restaurant"
             if fonts is None:
                 fonts = FontBook(paths=(language_dir("english") / _TILL_CHECK_MONO,))
+        if preset is LayoutPreset.TEA_BAR:
+            if catalog is not None:
+                raise ValueError("tea-bar uses its own tea menu and merchant details")
+            if fonts is None:
+                face = (
+                    _TILL_CHECK_MONO
+                    if self.config.language == "english"
+                    else "fonts/Heebo-Medium.ttf"
+                )
+                fonts = FontBook(paths=(language_dir(self.config.language) / face,))
         if preset is LayoutPreset.TABLE_SERVICE:
             catalog_language = (
                 "english/restaurant"
@@ -317,6 +327,8 @@ class ReceiptGenerator:
                     "fonts/Heebo-Regular.ttf" if catalog_language == "hebrew" else _TILL_CHECK_MONO
                 )
                 fonts = FontBook(paths=(language_dir(catalog_language) / font_file,))
+        elif preset is LayoutPreset.TEA_BAR:
+            self._catalog = None
         else:
             self._catalog = catalog or Catalog.load(
                 catalog_language,
@@ -371,6 +383,11 @@ class ReceiptGenerator:
         cafe = layout.preset is LayoutPreset.CAFE
         if cafe != (self.config.layout.preset is LayoutPreset.CAFE):
             raise ValueError("a cafe layout and cafe generator configuration are required together")
+        tea_bar = layout.preset is LayoutPreset.TEA_BAR
+        if tea_bar != (self.config.layout.preset is LayoutPreset.TEA_BAR):
+            raise ValueError(
+                "a tea-bar layout and tea-bar generator configuration are required together"
+            )
         if produce != (self.config.layout.preset is LayoutPreset.PRODUCE):
             raise ValueError(
                 "a produce layout and produce generator configuration are required together"
@@ -455,6 +472,8 @@ class ReceiptGenerator:
             font_path = self._fonts.choose(random.Random(f"{seed}:canteen:font"))
         elif big_box:
             font_path = self._fonts.choose(random.Random(f"{seed}:big-box:font"))
+        elif layout.preset is LayoutPreset.TEA_BAR:
+            font_path = self._fonts.paths[0]
         else:
             paid_check = layout.preset in (
                 LayoutPreset.RESTAURANT_CHECK,

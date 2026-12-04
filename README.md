@@ -39,6 +39,28 @@ The retained [reference and approved comparison](assets/imitations/comalito/)
 preserve the visual study. [Generated example](docs/examples/comalito/english.png)
 and [matching metadata](docs/examples/comalito/english.json).
 
+## Generate the tea-bar queue ticket
+
+`tea-bar` is an opt-in Singapore tea-bar ticket with an original centered leaf
+roundel, a prominent queue number, a two-column POS metadata grid, drink
+modifiers, a 5% or 10% transaction discount, GST, and a card or cash payment.
+English prints 9% Singapore GST; `--language hebrew` prints an RTL Israeli
+variant with 18% VAT. Both are flat prints, and the queue number is independent
+of the receipt number.
+
+```sh
+uv run --locked receiptgen --layout tea-bar --language english --seed 22 \
+  --items 1 --no-photo --no-noise --no-rotation --json -o english.png
+uv run --locked receiptgen --layout tea-bar --language hebrew --seed 22 \
+  --items 1 --no-photo --no-noise --no-rotation --json -o hebrew.png
+```
+
+The [reference, approved mockup, and 16-seed variation sheet](assets/imitations/tea-bar/)
+preserve the visual study. [English example](docs/examples/tea-bar/english.png)
+· [JSON](docs/examples/tea-bar/english.json) ·
+[Hebrew example](docs/examples/tea-bar/hebrew.png) ·
+[JSON](docs/examples/tea-bar/hebrew.json).
+
 ## Extracted JSON
 
 ```json
@@ -370,6 +392,7 @@ or the `ReceiptConfig.language` field. Each example has a matching JSON sidecar.
 | `cafe-note` | French café check with a slanted wordmark, euro total, and tax-inclusive prices | [Image](docs/examples/cafe-note/english.png) · [JSON](docs/examples/cafe-note/english.json) | [Image](docs/examples/cafe-note/hebrew.png) · [JSON](docs/examples/cafe-note/hebrew.json) |
 | `closed-bill` | Crêperie check with whole-rupiah amounts, cash tender, change, and a closing timestamp | [Image](docs/examples/closed-bill/english.png) · [JSON](docs/examples/closed-bill/english.json) | [Image](docs/examples/closed-bill/hebrew.png) · [JSON](docs/examples/closed-bill/hebrew.json) |
 | `table-service` | Flat restaurant check with a leaf mark, lunch discount, and savings line; English adds US sales tax, Hebrew includes VAT | [Image](docs/examples/table-service/english.png) · [JSON](docs/examples/table-service/english.json) | [Image](docs/examples/table-service/hebrew.png) · [JSON](docs/examples/table-service/hebrew.json) |
+| `tea-bar` | Singapore queue ticket with an original leaf roundel, prominent queue number, discounted subtotal, GST, and card or cash payment | [Image](docs/examples/tea-bar/english.png) · [JSON](docs/examples/tea-bar/english.json) | [Image](docs/examples/tea-bar/hebrew.png) · [JSON](docs/examples/tea-bar/hebrew.json) |
 
 ```sh
 uv run receiptgen --layout split-seat --language hebrew --seed 50 --items 5 \

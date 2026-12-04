@@ -55,6 +55,7 @@ class LayoutPreset(StrEnum):
     CAFE_NOTE = "cafe-note"
     CLOSED_BILL = "closed-bill"
     CAFE = "cafe"
+    TEA_BAR = "tea-bar"
     COMALITO = "comalito"
     TABLE_SERVICE = "table-service"
     RESTAURANT_CHECK = "restaurant-check"
@@ -181,6 +182,17 @@ CAFE_SECTIONS: Final[tuple[Section, ...]] = (
     Section.RECEIPT_ID,
     Section.DATE,
     Section.SEPARATOR,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.FOOTER,
+)
+
+#: Singapore tea-bar ticket: queue number, POS metadata, item table, GST totals.
+TEA_BAR_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.STORE,
+    Section.ORDER_NUMBER,
+    Section.DETAILS,
     Section.ITEMS,
     Section.SUMMARY,
     Section.PAYMENT,
@@ -532,6 +544,12 @@ _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
         text_size_divisor=IntRange.exact(24),
         sections=CAFE_SECTIONS,
     ),
+    LayoutPreset.TEA_BAR: _PresetDefaults(
+        width=IntRange.exact(530),
+        height=IntRange.exact(1105),
+        text_size_divisor=IntRange.exact(25),
+        sections=TEA_BAR_SECTIONS,
+    ),
     LayoutPreset.COMALITO: _PresetDefaults(
         width=IntRange.exact(392),
         height=IntRange.exact(947),
@@ -739,6 +757,11 @@ class LayoutConfig(BaseModel):
     def cafe(cls) -> Self:
         """Return the dense English/ Hebrew café POS receipt layout."""
         return cls(preset=LayoutPreset.CAFE)
+
+    @classmethod
+    def tea_bar(cls) -> Self:
+        """Return the English/Hebrew tea-bar queue-ticket layout."""
+        return cls(preset=LayoutPreset.TEA_BAR)
 
     @classmethod
     def comalito(cls) -> Self:

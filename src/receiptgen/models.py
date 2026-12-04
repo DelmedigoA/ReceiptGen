@@ -23,6 +23,7 @@ from .closed_bill import ClosedBillDetails
 from .config import ReceiptConfig
 from .grocery_vat import GroceryVatDetails
 from .layout import Layout
+from .tea_bar import TeaBarDetails
 
 _RGB_FORMATS = frozenset({"JPEG", "PDF"})
 
@@ -298,6 +299,7 @@ class ReceiptData(BaseModel):
         cafe_note: French café transaction and included VAT details.
         closed_bill: Cash tender, change, and closing details for a crêperie bill.
         table_service: Table, invoice, discount, and savings for discounted checks.
+        tea_bar: Queue, POS metadata, discount, and footer for tea-bar tickets.
         paid_restaurant: Selected tip and card settlement for paid checks.
         produce: Market hours and cash checkout details for produce receipts.
         retail: Operator and masked card details for general retail receipts.
@@ -341,6 +343,7 @@ class ReceiptData(BaseModel):
     cafe_note: CafeNoteDetails | None = None
     closed_bill: ClosedBillDetails | None = None
     comalito: ComalitoCheck | None = None
+    tea_bar: TeaBarDetails | None = None
     service_charge: float | None = None
     table_service: TableServiceCheck | None = None
     paid_restaurant: PaidRestaurantCheck | None = None
@@ -384,6 +387,33 @@ class ReceiptData(BaseModel):
             raise ValueError("closed-bill item charges must match the tax-free total")
         if tendered - change != total:
             raise ValueError("closed-bill cash tender and change must reconcile with total")
+        return self
+
+    @model_validator(mode="after")
+    def _validate_tea_bar_totals(self) -> ReceiptData:
+        """Keep the discount, GST, and grand total consistent with the printed rows."""
+        if self.tea_bar is None:
+            return self
+        cents = Decimal("0.01")
+        subtotal = sum((Decimal(str(item.total)) for item in self.items), Decimal(0))
+        discount = (subtotal * self.tea_bar.discount_rate / 100).quantize(
+            cents, rounding=ROUND_HALF_UP
+        )
+        taxable = subtotal - discount
+        tax = (taxable * Decimal(str(self.vat_rate))).quantize(cents, rounding=ROUND_HALF_UP)
+        total = taxable + tax
+        actual = tuple(
+            Decimal(str(value))
+            for value in (
+                self.subtotal,
+                self.tea_bar.discount,
+                self.tea_bar.subtotal_after_discount,
+                self.vat,
+                self.total,
+            )
+        )
+        if actual != (subtotal, discount, taxable, tax, total):
+            raise ValueError("tea-bar subtotal, discount, tax, and total must reconcile")
         return self
 
     @model_validator(mode="after")
@@ -459,6 +489,8 @@ class ReceiptData(BaseModel):
                 data.pop(key, None)
         if self.comalito is None:
             data.pop("comalito", None)
+        if self.tea_bar is None:
+            data.pop("tea_bar", None)
         if self.service_charge is None:
             data.pop("service_charge", None)
         if self.table_service is None:

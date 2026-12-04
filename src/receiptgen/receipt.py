@@ -30,6 +30,7 @@ from .retail import RetailRenderer
 from .settled_ticket import SettledTicketRenderer
 from .split_seat import SplitSeatRenderer
 from .table_service import TableServiceRenderer
+from .tea_bar import TeaBarRenderer
 
 _PRESET_RENDERERS = {
     LayoutPreset.CAFE: CafeRenderer,
@@ -89,6 +90,7 @@ class Receipt:
                 LayoutPreset.GROCERY_VAT: 36,
                 LayoutPreset.SPLIT_SEAT: 44,
                 LayoutPreset.COMALITO: 48,
+                LayoutPreset.TEA_BAR: 40,
                 LayoutPreset.TABLE_SERVICE: 35,
                 LayoutPreset.PRODUCE: 32,
                 LayoutPreset.CANTEEN_UK: 39,
@@ -148,6 +150,13 @@ class Receipt:
             require_glyph_coverage(self._canvas.font_path, corpus)
         if self._layout.preset is LayoutPreset.COMALITO:
             ComalitoRenderer(data, self._canvas).render()
+        elif self._layout.preset is LayoutPreset.TEA_BAR:
+            TeaBarRenderer(
+                data,
+                self._layout,
+                self._canvas,
+                language=self._config.language,
+            ).render()
         elif self._layout.preset is LayoutPreset.TABLE_SERVICE:
             TableServiceRenderer(data, self._layout, self._canvas).render()
         elif self._layout.preset in (
