@@ -36,13 +36,15 @@ use code `*`, and standard-rated goods use code `A`.
 Merchant, address, date/time, identifier, basket, tender, and per-item pricing
 use separate seed-derived random streams.
 
-The flat English and Hebrew replay commands use seed 108 and 14 items:
+The flat English and Hebrew replay commands use seed 13 and 14 items:
 
 ```sh
-uv run receiptgen --layout grocery-vat --language english --seed 108 --items 14 --no-photo --no-noise --no-rotation --json -o english.png
-uv run receiptgen --layout grocery-vat --language hebrew --seed 108 --items 14 --no-photo --no-noise --no-rotation --json -o hebrew.png
+uv run receiptgen --layout grocery-vat --language english --seed 13 --items 14 --no-photo --no-noise --no-rotation --json -o english.png
+uv run receiptgen --layout grocery-vat --language hebrew --seed 13 --items 14 --no-photo --no-noise --no-rotation --json -o hebrew.png
 ```
 
 The comparison candidate is still an implementation draft. The source
 comparison and matched crops remain in the temporary review directory until a
 specific generated receipt is approved for retention.
+
+The supplied Willow Pantry mockup guides the large wordmark, top margin, compact item rows, indented extended weight line, and two-row register block. Seed 13 uses Willow Pantry and a fresh 14-item basket.

@@ -8,7 +8,7 @@ outside the repository.
 | --- | --- | ---: | ---: |
 | `settled-ticket` | [Settled restaurant ticket](settled-ticket.md) | 208 | 2 |
 | `split-seat` | [Split-by-seat restaurant check](split-seat.md) | 50 | 5 |
-| `grocery-vat` | [Grocery VAT invoice](grocery-vat.md) | 108 | 14 |
+| `grocery-vat` | [Grocery VAT invoice](grocery-vat.md) | 13 | 14 |
 | `cafe-note` | [French café receipt](cafe-note.md) | 62 | 3 |
 | `closed-bill` | [Crêperie closed bill](closed-bill.md) | 3850 | 5 |
 
