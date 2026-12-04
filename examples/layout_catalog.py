@@ -19,6 +19,7 @@ from examples.noise_playground import (
     DEFAULT_EFFECTS,
     DEFAULT_NOISE_SEED,
     LOAD_DEFAULTS,
+    apply_noise_effects,
     render_noise_playground,
 )
 from fastapi import FastAPI, HTTPException, Query, Response
@@ -30,15 +31,23 @@ from receiptgen import (
     LayoutConfig,
     NoiseConfig,
     ReceiptConfig,
+    RotationConfig,
 )
 from receiptgen.generator import generate_receipt
 from receiptgen.layout import LayoutPreset
+from receiptgen.rendering.background import apply_wood_background
+from receiptgen.rendering.noise import apply_camera_noise
+from receiptgen.rendering.rotation import apply_rotation
+from receiptgen.rendering.wrinkles import apply_wrinkles
 
 _CATALOG = Path(__file__).resolve().parents[1] / "website" / "public" / "catalog" / "index.html"
 _NOISE_PLAYGROUND = (
     Path(__file__).resolve().parents[1] / "website" / "public" / "noise-playground.html"
 )
 _MAX_SEED = 2**32 - 1
+_NOISE_SEED_MASK = 0xD3634A3
+_ROTATION_SEED_MASK = 0x9E3779B1
+_WRINKLES_SEED_MASK = 0xA42C57D1
 _RENDER_LOCK = Lock()
 
 app = FastAPI(title="ReceiptGen preview API")
@@ -123,10 +132,10 @@ def render_receipt(
         )
         config = ReceiptConfig(
             layout=layout,
-            noise=NoiseConfig(enabled=noise, seed=seed if noise else None),
+            noise=NoiseConfig(enabled=False),
             camera=CameraConfig(
-                enabled=background,
-                noise=CameraNoiseConfig(enabled=camera_noise),
+                enabled=background and not noise,
+                noise=CameraNoiseConfig(enabled=camera_noise and not noise),
             ),
         )
     except ValueError as error:
@@ -134,18 +143,35 @@ def render_receipt(
 
     with _RENDER_LOCK:
         receipt = generate_receipt(config, seed=seed)
+        image = receipt.image
+        if noise:
+            image = apply_wrinkles(image, seed=seed ^ _WRINKLES_SEED_MASK)
+            image = apply_noise_effects(image, DEFAULT_EFFECTS, noise_seed=seed ^ _NOISE_SEED_MASK)
+            image = apply_rotation(
+                image,
+                RotationConfig(enabled=True),
+                seed=seed ^ _ROTATION_SEED_MASK,
+            )
+        if background and noise:
+            image = apply_wood_background(image, seed=seed)
+            if camera_noise:
+                image = apply_camera_noise(
+                    image,
+                    strength=CameraNoiseConfig().strength,
+                    seed=seed ^ _NOISE_SEED_MASK,
+                )
     if representation == "json":
         return JSONResponse(
             {
                 "seed": receipt.seed,
-                "noisy": receipt.noisy,
-                "rotated": receipt.rotated,
-                "wrinkles": receipt.wrinkles,
-                "background": receipt.background,
+                "noisy": noise,
+                "rotated": noise,
+                "wrinkles": noise,
+                "background": background,
                 "layout": receipt.layout.model_dump(mode="json"),
                 **receipt.data.as_dict(),
             }
         )
-    with BytesIO() as image:
-        receipt.image.save(image, format="PNG")
-        return Response(image.getvalue(), media_type="image/png")
+    with BytesIO() as output:
+        image.save(output, format="PNG")
+        return Response(output.getvalue(), media_type="image/png")

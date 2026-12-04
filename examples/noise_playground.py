@@ -273,15 +273,11 @@ def _effects_from_payload(payload: dict[str, object]) -> dict[str, dict[str, obj
     return effects
 
 
-def render_noise_playground(
-    payload: dict[str, object], *, receipt_seed: int = 7, noise_seed: int = DEFAULT_NOISE_SEED
+def apply_noise_effects(
+    image: Image.Image, payload: dict[str, object], *, noise_seed: int
 ) -> Image.Image:
-    """Render one fixed receipt using the editable noise effect settings."""
+    """Apply the configured Augraphy effects to an existing receipt image."""
     effects = _effects_from_payload(payload)
-    receipt = generate_receipt(
-        ReceiptConfig(layout=LayoutConfig.retail(), noise=NoiseConfig(enabled=False)),
-        seed=receipt_seed,
-    )
     rng = random.Random(noise_seed)
 
     def chance(name: str) -> float:
@@ -321,4 +317,15 @@ def render_noise_playground(
         for name, augmentation in additional.items()
     )
     pipeline = AugraphyPipeline(ink_phase=ink_phase, random_seed=(noise_seed % (2**31 - 1)) or 1)
-    return Image.fromarray(pipeline(np.asarray(receipt.image.convert("RGB"))))
+    return Image.fromarray(pipeline(np.asarray(image.convert("RGB"))))
+
+
+def render_noise_playground(
+    payload: dict[str, object], *, receipt_seed: int = 7, noise_seed: int = DEFAULT_NOISE_SEED
+) -> Image.Image:
+    """Render one fixed receipt using the editable noise effect settings."""
+    receipt = generate_receipt(
+        ReceiptConfig(layout=LayoutConfig.retail(), noise=NoiseConfig(enabled=False)),
+        seed=receipt_seed,
+    )
+    return apply_noise_effects(receipt.image, payload, noise_seed=noise_seed)
