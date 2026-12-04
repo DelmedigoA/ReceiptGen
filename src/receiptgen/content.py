@@ -77,6 +77,8 @@ def build_receipt_data(
         return _restaurant_data(config, catalog, rng)
     if preset is LayoutPreset.SETTLED_TICKET:
         return _settled_ticket_data(config, catalog, seed=seed, rng=rng)
+    if preset is LayoutPreset.CAFE:
+        return _cafe_data(config, catalog, rng)
 
     fake = Faker(config.faker_locale)
     fake.seed_instance(rng.getrandbits(32))
@@ -312,6 +314,67 @@ def _settled_ticket_data(
             cash_tendered=float(paid),
             change=float(change),
         ),
+    )
+
+
+def _cafe_data(config: ReceiptConfig, catalog: Catalog, rng: random.Random) -> ReceiptData:
+    """Build a dense café transaction with cent-exact GST and cash rounding."""
+    products = catalog.sample_products(rng, rng.randint(config.min_items, config.max_items))
+    store = catalog.random_store(rng)
+    items = tuple(
+        LineItem(
+            code=random_product_code(rng),
+            name=name,
+            quantity=quantity,
+            unit_price=rate / 100,
+            total=quantity * rate / 100,
+            weighed=False,
+        )
+        for name in products
+        for quantity, rate in ((rng.choice((1, 1, 1, 2, 3, 4)), rng.randrange(130, 1651, 10)),)
+    )
+    subtotal_cents = sum(round(item.total * 100) for item in items)
+    tax_cents = (subtotal_cents * 9 + 50) // 100
+    rounding_cents = (5 - (subtotal_cents + tax_cents) % 5) % 5
+    if rounding_cents > 2:
+        rounding_cents -= 5
+    total_cents = subtotal_cents + tax_cents + rounding_cents
+    date = random_us_date(rng)
+    hour, minute = map(int, random_time(rng).split(":"))
+    stamp = f"{hour % 12 or 12:02d}:{minute:02d} {'AM' if hour < 12 else 'PM'}"
+    if config.language == "english":
+        street = rng.choice(("Lantern Road", "Clover Walk", "Fable Lane"))
+        city = "Singapore 000000"
+    else:
+        street = rng.choice(("רחוב הגפן", "דרך התמר", "רחוב הארז"))
+        city = "ישראל"
+    address = f"{rng.randint(12, 980)} {street}\n{city}"
+    return ReceiptData(
+        store=store,
+        date=date,
+        receipt_id=f"{rng.choice(('JUN', 'SGC', 'CVT'))}{rng.randint(100000, 999999)}",
+        branch="1",
+        checkout=str(rng.randint(1, 8)),
+        phone=f"+65 6{rng.randint(100, 999)} {rng.randint(1000, 9999)}",
+        fax="",
+        address=address,
+        email="",
+        domain="",
+        items=items,
+        subtotal=subtotal_cents / 100,
+        vat_rate=0.09,
+        vat=tax_cents / 100,
+        total=total_cents / 100,
+        barcode=random_barcode(rng),
+        time=stamp,
+        payment_method=rng.choice(("NETS", "VISA", "MASTERCARD")),
+        cafe_order_time=stamp,
+        cafe_cashier=rng.choice(("MIRA", "ELI", "JULES", "NOOR")),
+        cafe_waiter=rng.choice(("SIVA", "ELI", "MARA", "ROWAN")),
+        cafe_tax_cents=tax_cents,
+        cafe_rounding_cents=rounding_cents,
+        cafe_tender_cents=total_cents,
+        cafe_change_cents=0,
     )
 
 

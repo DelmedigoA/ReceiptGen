@@ -7,6 +7,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from .cafe import CafeRenderer
 from .cafe_note import CafeNoteRenderer
 from .canvas import BLACK, Canvas
 from .catalog import Catalog
@@ -23,6 +24,7 @@ from .settled_ticket import SettledTicketRenderer
 from .split_seat import SplitSeatRenderer
 
 _PRESET_RENDERERS = {
+    LayoutPreset.CAFE: CafeRenderer,
     LayoutPreset.CAFE_NOTE: CafeNoteRenderer,
     LayoutPreset.CLOSED_BILL: ClosedBillRenderer,
     LayoutPreset.GROCERY_VAT: GroceryVatRenderer,

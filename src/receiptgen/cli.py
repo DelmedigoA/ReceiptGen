@@ -116,6 +116,7 @@ def _build_parser() -> argparse.ArgumentParser:
             "grocery-vat",
             "cafe-note",
             "closed-bill",
+            "cafe",
             "produce",
             "infinite",
         ),
@@ -375,6 +376,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "grocery-vat": LayoutConfig.grocery_vat(),
             "cafe-note": LayoutConfig.cafe_note(),
             "closed-bill": LayoutConfig.closed_bill(),
+            "cafe": LayoutConfig.cafe(),
             "produce": LayoutConfig.produce(),
             "infinite": LayoutConfig.infinite(language=args.language),
         }[args.layout]

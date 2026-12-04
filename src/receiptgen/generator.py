@@ -189,6 +189,15 @@ class ReceiptGenerator:
             catalog_language = "english/restaurant"
             if fonts is None:
                 fonts = FontBook(paths=(language_dir("english") / _TILL_CHECK_MONO,))
+        if preset is LayoutPreset.CAFE:
+            catalog_language = f"{catalog_language}/cafe"
+            if fonts is None:
+                font_path = (
+                    language_dir("english") / "fast_food/fonts/ShareTechMono-Regular.ttf"
+                    if self.config.language == "english"
+                    else language_dir("hebrew") / _HEBREW_DEFAULT_FONT
+                )
+                fonts = FontBook(paths=(font_path,))
         if preset is LayoutPreset.PRODUCE:
             from .profiles import profiles_for_preset
 
@@ -257,6 +266,9 @@ class ReceiptGenerator:
                 )
             return self._generate_infinite(layout, seed)
         produce = layout.preset is LayoutPreset.PRODUCE
+        cafe = layout.preset is LayoutPreset.CAFE
+        if cafe != (self.config.layout.preset is LayoutPreset.CAFE):
+            raise ValueError("a cafe layout and cafe generator configuration are required together")
         if produce != (self.config.layout.preset is LayoutPreset.PRODUCE):
             raise ValueError(
                 "a produce layout and produce generator configuration are required together"

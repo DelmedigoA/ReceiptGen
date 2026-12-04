@@ -1,5 +1,22 @@
 # Receipt extraction example
 
+## Generate a café receipt
+
+The opt-in `cafe` layout renders a dense POS check with quantity, rate, and
+amount columns, 9% GST, five-cent cash rounding, payment, and tender lines.
+English is the default. Select `--language hebrew` for the Hebrew RTL menu.
+
+```sh
+uv run receiptgen --layout cafe --seed 22 --json -o output/cafe.png
+uv run receiptgen --layout cafe --language hebrew --seed 22 --json \\
+  -o output/cafe-hebrew.png
+```
+
+<p align="center">
+  <img src="docs/examples/cafe/english.png" width="280" alt="English café receipt example">
+  <img src="docs/examples/cafe/hebrew.png" width="280" alt="Hebrew café receipt example">
+</p>
+
 A vision model extracts structured data from a photographed fast-food receipt.
 
 <p align="center">

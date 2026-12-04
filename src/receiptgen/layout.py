@@ -53,6 +53,7 @@ class LayoutPreset(StrEnum):
     GROCERY_VAT = "grocery-vat"
     CAFE_NOTE = "cafe-note"
     CLOSED_BILL = "closed-bill"
+    CAFE = "cafe"
     PRODUCE = "produce"
     INFINITE = "infinite"
 
@@ -63,6 +64,7 @@ BILINGUAL_RECEIPT_PRESETS: Final = (
     LayoutPreset.GROCERY_VAT,
     LayoutPreset.CAFE_NOTE,
     LayoutPreset.CLOSED_BILL,
+    LayoutPreset.CAFE,
 )
 
 CAMERA_PRESETS: Final = (
@@ -158,6 +160,18 @@ SETTLED_TICKET_SECTIONS: Final[tuple[Section, ...]] = (
     Section.FOOTER,
 )
 
+CAFE_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.RECEIPT_ID,
+    Section.DATE,
+    Section.SEPARATOR,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.FOOTER,
+)
+
 _CHECKOUT_SECTIONS: Final = (
     Section.STORE,
     Section.DETAILS,
@@ -173,6 +187,7 @@ _CHECK_SECTIONS: Final = (
     Section.SUMMARY,
     Section.FOOTER,
 )
+
 
 #: Section order for a produce-market checkout with transaction details at the foot.
 PRODUCE_SECTIONS: Final[tuple[Section, ...]] = (
@@ -421,6 +436,12 @@ _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
         text_size_divisor=IntRange.exact(24),
         sections=_CHECKOUT_SECTIONS,
     ),
+    LayoutPreset.CAFE: _PresetDefaults(
+        width=IntRange.exact(735),
+        height=IntRange.exact(1346),
+        text_size_divisor=IntRange.exact(24),
+        sections=CAFE_SECTIONS,
+    ),
     LayoutPreset.PRODUCE: _PresetDefaults(
         width=IntRange(minimum=380, maximum=420),
         height=IntRange.exact(950),
@@ -569,6 +590,11 @@ class LayoutConfig(BaseModel):
     def closed_bill(cls) -> Self:
         """Return the Indonesian cash-paid crêperie bill."""
         return cls(preset=LayoutPreset.CLOSED_BILL)
+
+    @classmethod
+    def cafe(cls) -> Self:
+        """Return the dense English/ Hebrew café POS receipt layout."""
+        return cls(preset=LayoutPreset.CAFE)
 
     @classmethod
     def produce(cls) -> Self:

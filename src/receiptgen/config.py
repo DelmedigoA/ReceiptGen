@@ -23,6 +23,7 @@ _BILINGUAL_CONTENT_DEFAULTS = {
     LayoutPreset.GROCERY_VAT: ("en_ZA", 10, 14, 0.15),
     LayoutPreset.CAFE_NOTE: ("fr_FR", 3, 3, 0.10),
     LayoutPreset.CLOSED_BILL: ("id_ID", 5, 5, 0.0),
+    LayoutPreset.CAFE: ("en_SG", 10, 14, 0.09),
 }
 
 
@@ -303,6 +304,8 @@ class ReceiptConfig(BaseModel):
             if preset == LayoutPreset.SETTLED_TICKET:
                 defaults["noise"] = {"enabled": False}
                 defaults["rotation"] = {"enabled": False}
+            if preset == LayoutPreset.CAFE:
+                defaults["max_product_name_length"] = 24
             return {**defaults, **values}
 
         if preset == LayoutPreset.RESTAURANT:
@@ -316,6 +319,7 @@ class ReceiptConfig(BaseModel):
                 "vat_rate": 0.0775,
                 **values,
             }
+
         if preset == LayoutPreset.PRODUCE:
             return {
                 "language": "english",
