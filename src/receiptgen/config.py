@@ -282,6 +282,16 @@ class ReceiptConfig(BaseModel):
                 "vat_rate": 0.0775,
                 **values,
             }
+        if preset == LayoutPreset.COMALITO:
+            return {
+                "language": "english",
+                "faker_locale": "en_US",
+                "direction": "ltr",
+                "min_items": 2,
+                "max_items": 2,
+                "vat_rate": 0.09,
+                **values,
+            }
         if preset == LayoutPreset.PRODUCE:
             return {
                 "language": "english",

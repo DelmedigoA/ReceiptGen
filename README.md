@@ -7,6 +7,21 @@ A vision model extracts structured data from a photographed fast-food receipt.
   <img src="docs/examples/copper-griddle.png" width="240" alt="Copper Griddle receipt photo">
 </p>
 
+## Generate the Comalito dine-in receipt
+
+`comalito` is an opt-in Singapore restaurant receipt with a centered original
+mark, order status and guest count, itemized quesadillas, service charge, GST,
+and total payable. The English layout uses the Till Check Mono font. Use
+`--no-noise --no-rotation` for a clean flat print.
+
+```sh
+uv run --locked receiptgen --layout comalito --seed 22 --items 2 --no-noise --no-rotation --json -o comalito.png
+```
+
+The retained [reference and approved comparison](assets/imitations/comalito/)
+preserve the visual study. [Generated example](docs/examples/comalito/english.png)
+and [matching metadata](docs/examples/comalito/english.json).
+
 ## Extracted JSON
 
 ```json

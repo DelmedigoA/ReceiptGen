@@ -48,6 +48,7 @@ class LayoutPreset(StrEnum):
     FAST_FOOD = "fast-food"
     FAST_FOOD_HEBREW = "fast-food-hebrew"
     RESTAURANT = "restaurant"
+    COMALITO = "comalito"
     PRODUCE = "produce"
     INFINITE = "infinite"
 
@@ -342,6 +343,12 @@ _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
         text_size_divisor=IntRange.exact(20),
         sections=RESTAURANT_SECTIONS,
     ),
+    LayoutPreset.COMALITO: _PresetDefaults(
+        width=IntRange.exact(392),
+        height=IntRange.exact(947),
+        text_size_divisor=IntRange.exact(18),
+        sections=RESTAURANT_SECTIONS,
+    ),
     LayoutPreset.PRODUCE: _PresetDefaults(
         width=IntRange(minimum=380, maximum=420),
         height=IntRange.exact(950),
@@ -465,6 +472,11 @@ class LayoutConfig(BaseModel):
     def restaurant(cls) -> Self:
         """Return the English/US table-service restaurant check."""
         return cls(preset=LayoutPreset.RESTAURANT)
+
+    @classmethod
+    def comalito(cls) -> Self:
+        """Return the fictional Comalito dine-in receipt layout."""
+        return cls(preset=LayoutPreset.COMALITO)
 
     @classmethod
     def produce(cls) -> Self:

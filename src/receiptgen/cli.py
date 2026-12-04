@@ -110,6 +110,7 @@ def _build_parser() -> argparse.ArgumentParser:
             "fast-food",
             "fast-food-hebrew",
             "restaurant",
+            "comalito",
             "produce",
             "infinite",
         ),
@@ -352,6 +353,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "fast-food": LayoutConfig.fast_food(),
             "fast-food-hebrew": LayoutConfig.fast_food_hebrew(),
             "restaurant": LayoutConfig.restaurant(),
+            "comalito": LayoutConfig.comalito(),
             "produce": LayoutConfig.produce(),
             "infinite": LayoutConfig.infinite(language=args.language),
         }[args.layout]

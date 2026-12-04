@@ -28,7 +28,14 @@ from .identifiers import (
     random_us_phone,
 )
 from .layout import LayoutPreset
-from .models import GratuitySuggestion, ItemModifier, LineItem, ReceiptData, RestaurantCheck
+from .models import (
+    ComalitoCheck,
+    GratuitySuggestion,
+    ItemModifier,
+    LineItem,
+    ReceiptData,
+    RestaurantCheck,
+)
 
 
 def build_receipt_data(
@@ -57,6 +64,8 @@ def build_receipt_data(
         raise ValueError(f"{preset.value} requires a product and store catalogue")
     if preset is LayoutPreset.RESTAURANT:
         return _restaurant_data(config, catalog, rng)
+    if preset is LayoutPreset.COMALITO:
+        return _comalito_data(config, catalog, rng)
 
     fake = Faker(config.faker_locale)
     fake.seed_instance(rng.getrandbits(32))
@@ -150,6 +159,7 @@ def _restaurant_data(config: ReceiptConfig, catalog: Catalog, rng: random.Random
         for name in catalog.sample_products(rng, item_count)
         for cents in (rng.randrange(650, 2651, 50),)
     )
+
     subtotal = sum(Decimal(str(item.total)) for item in items)
     tax = (subtotal * Decimal(str(config.vat_rate))).quantize(
         Decimal("0.01"), rounding=ROUND_HALF_UP
@@ -182,6 +192,72 @@ def _restaurant_data(config: ReceiptConfig, catalog: Catalog, rng: random.Random
             table=f"{table}{rng.randint(1, 24)}",
             suggested_gratuity=tuple(suggestions),
         ),
+    )
+
+
+def _comalito_data(config: ReceiptConfig, catalog: Catalog, rng: random.Random) -> ReceiptData:
+    """Build a fictional dine-in order with reconciled service charge and GST."""
+    del catalog
+    names = ("Adobo Quesadilla", "Asada Quesadilla", "Mushroom Quesadilla")
+    count = rng.randint(config.min_items, config.max_items)
+    selected = rng.sample(names, k=min(count, len(names)))
+    items = tuple(
+        LineItem(
+            code=random_product_code(rng),
+            name=name,
+            quantity=1,
+            unit_price=(price := rng.randrange(1200, 2201, 100)) / 100,
+            total=price / 100,
+            weighed=False,
+        )
+        for name in selected
+    )
+    subtotal = sum(Decimal(str(item.total)) for item in items)
+    service = (subtotal * Decimal("0.10")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    tax = ((subtotal + service) * Decimal("0.09")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    total = subtotal + service + tax
+    month, day, year = map(int, random_us_date(rng).split("/"))
+    hour, minute = map(int, random_time(rng).split(":"))
+    month_names = (
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov",
+        "Dec",
+    )
+    month_name = month_names[month - 1]
+    return ReceiptData(
+        store="Comalito",
+        date=f"{day:02d} {month_name} {year}",
+        time=f"{hour % 12 or 12}:{minute:02d}:{rng.randrange(60):02d}{'AM' if hour < 12 else 'PM'}",
+        address="42 Ember Lane, Singapore",
+        phone="+65 6000 6241",
+        fax="+65 6000 6241",
+        domain="comalito.example",
+        email="hello@comalito.example",
+        receipt_id=str(rng.randint(10000, 99999)),
+        branch="1",
+        checkout="LQ_POS2",
+        items=items,
+        subtotal=float(subtotal),
+        vat_rate=0.09,
+        vat=float(tax),
+        total=float(total),
+        barcode=random_barcode(rng),
+        comalito=ComalitoCheck(
+            table=f"T{rng.randint(1, 12)}",
+            guests=rng.randint(1, 4),
+            service_charge=float(service),
+            uen="DEMO-6241",
+        ),
+        service_charge=float(service),
     )
 
 

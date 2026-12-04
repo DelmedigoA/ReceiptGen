@@ -88,6 +88,17 @@ class RestaurantCheck(BaseModel):
     suggested_gratuity: tuple[GratuitySuggestion, ...]
 
 
+class ComalitoCheck(BaseModel):
+    """Dine-in order fields printed by the Comalito layout."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    table: str
+    guests: int = Field(ge=1)
+    service_charge: float = Field(ge=0)
+    uen: str
+
+
 class ProduceCheckout(BaseModel):
     """The market hours and cash reconciliation printed on a produce receipt."""
 
@@ -150,6 +161,8 @@ class ReceiptData(BaseModel):
     payment_method: str | None = None
     order_number: str | None = None
     restaurant: RestaurantCheck | None = None
+    comalito: ComalitoCheck | None = None
+    service_charge: float | None = None
     produce: ProduceCheckout | None = None
 
     @model_serializer(mode="wrap")
@@ -160,6 +173,10 @@ class ReceiptData(BaseModel):
             data.pop("order_number", None)
         if self.restaurant is None:
             data.pop("restaurant", None)
+        if self.comalito is None:
+            data.pop("comalito", None)
+        if self.service_charge is None:
+            data.pop("service_charge", None)
         if self.produce is None:
             data.pop("produce", None)
         return data

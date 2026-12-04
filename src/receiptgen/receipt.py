@@ -9,6 +9,7 @@ from PIL import Image
 
 from .canvas import BLACK, Canvas
 from .catalog import Catalog
+from .comalito import ComalitoRenderer
 from .config import ReceiptConfig
 from .content import build_receipt_data
 from .layout import Layout, LayoutPreset
@@ -55,12 +56,17 @@ class Receipt:
             height=layout.height,
             font_path=font_path,
             direction=config.direction,
-            ink={LayoutPreset.RESTAURANT: 55, LayoutPreset.PRODUCE: 32}.get(layout.preset, BLACK),
+            ink={
+                LayoutPreset.RESTAURANT: 55,
+                LayoutPreset.PRODUCE: 32,
+                LayoutPreset.COMALITO: 48,
+            }.get(layout.preset, BLACK),
             horizontal_scale={
                 LayoutPreset.FAST_FOOD: 0.75,
                 LayoutPreset.FAST_FOOD_HEBREW: 0.82,
                 LayoutPreset.RESTAURANT: 0.64,
                 LayoutPreset.PRODUCE: 0.83,
+                LayoutPreset.COMALITO: 0.8,
             }.get(layout.preset, 1.0),
         )
         self._data: ReceiptData | None = None
@@ -84,6 +90,8 @@ class Receipt:
         )
         if self._layout.preset is LayoutPreset.RESTAURANT:
             RestaurantRenderer(data, self._layout, self._canvas).render()
+        elif self._layout.preset is LayoutPreset.COMALITO:
+            ComalitoRenderer(data, self._canvas).render()
         elif self._layout.preset is LayoutPreset.PRODUCE:
             ProduceRenderer(data, self._layout, self._canvas).render()
         else:
