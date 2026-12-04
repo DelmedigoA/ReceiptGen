@@ -67,7 +67,9 @@ class PhotoConfig(BaseModel):
         scale: Upscale factor applied before bending; larger values look more
             like a high-resolution phone photo but cost more time.
         margin: Background margin around the receipt as a fraction of its size.
-        bend: Strength of the cylindrical page bend, from 0 to 1.
+        bend: Strength of the legacy cylindrical bend and the camera
+            keystone, from 0 to 1. The fast-food ``bend`` variation samples its
+            paper surface separately.
         shadow: Strength of the contact and ambient shadows.
         lighting: Strength of the directional light and vignette.
         fade: Strength of thermal-print fading and banding.
