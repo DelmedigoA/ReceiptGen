@@ -9,6 +9,7 @@ from PIL import Image
 
 from .cafe import CafeRenderer
 from .cafe_note import CafeNoteRenderer
+from .canteen import CanteenRenderer
 from .canvas import BLACK, Canvas
 from .catalog import Catalog
 from .closed_bill import ClosedBillRenderer
@@ -87,6 +88,7 @@ class Receipt:
                 LayoutPreset.COMALITO: 48,
                 LayoutPreset.TABLE_SERVICE: 35,
                 LayoutPreset.PRODUCE: 32,
+                LayoutPreset.CANTEEN_UK: 39,
             }.get(layout.preset, BLACK),
             horizontal_scale={
                 LayoutPreset.FAST_FOOD: 0.75,
@@ -141,6 +143,8 @@ class Receipt:
                 barcode_font_path=self._barcode_font_path,
                 barcode_width=self._config.barcode_width,
             ).render()
+        elif self._layout.preset is LayoutPreset.CANTEEN_UK:
+            CanteenRenderer(data, self._layout, self._canvas).render()
         elif renderer := _PRESET_RENDERERS.get(self._layout.preset):
             renderer(data, self._layout, self._canvas).render()
         else:

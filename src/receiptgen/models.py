@@ -202,6 +202,19 @@ class RetailCheckout(BaseModel):
     operator: str
     card_last_four: str
     approval: str
+class CanteenCheckout(BaseModel):
+    """Card tender and UK VAT display fields for a paid canteen receipt."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    currency: Literal["GBP"] = "GBP"
+    language: Literal["english", "hebrew"] = "english"
+    prices_include_vat: Literal[True] = True
+    wordmark: str
+    vat_reference: str
+    card_last_four: str = Field(pattern=r"^[0-9]{4}$")
+    cashless_tendered: float = Field(ge=0)
+    cashier: str
 
 
 class ReceiptData(BaseModel):
@@ -219,7 +232,7 @@ class ReceiptData(BaseModel):
         email: Merchant email address.
         domain: Merchant web domain.
         items: Printed line items.
-        subtotal: Sum of item and modifier totals before tax.
+        subtotal: Net amount before tax. UK canteen item prices include VAT.
         vat_rate: Tax rate applied to the subtotal.
         vat: Tax amount.
         total: Final amount due.
@@ -237,6 +250,7 @@ class ReceiptData(BaseModel):
         paid_restaurant: Selected tip and card settlement for paid checks.
         produce: Market hours and cash checkout details for produce receipts.
         retail: Operator and masked card details for general retail receipts.
+        canteen: Currency, VAT convention, and card checkout for UK canteen receipts.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -277,6 +291,7 @@ class ReceiptData(BaseModel):
     service_charge: float | None = None
     table_service: TableServiceCheck | None = None
     paid_restaurant: PaidRestaurantCheck | None = None
+    canteen: CanteenCheckout | None = None
     produce: ProduceCheckout | None = None
     retail: RetailCheckout | None = None
 
@@ -394,6 +409,8 @@ class ReceiptData(BaseModel):
             data.pop("table_service", None)
         if self.paid_restaurant is None:
             data.pop("paid_restaurant", None)
+        if self.canteen is None:
+            data.pop("canteen", None)
         if self.produce is None:
             data.pop("produce", None)
         if self.cafe_order_time is None:

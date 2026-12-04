@@ -274,6 +274,15 @@ class ReceiptGenerator:
             if catalog is not None:
                 raise ValueError(f"{preset.value} uses its own merchant and item profiles")
             self._catalog = None
+        elif preset is LayoutPreset.CANTEEN_UK:
+            if catalog is not None or (self.config.semantic and self.config.semantic.enabled):
+                raise ValueError("canteen-uk uses its own fixed-price menus and transaction rules")
+            self._catalog = None
+            if fonts is None:
+                font = (
+                    "fonts/Heebo-Regular.ttf" if catalog_language == "hebrew" else _TILL_CHECK_MONO
+                )
+                fonts = FontBook(paths=(language_dir(catalog_language) / font,))
         else:
             self._catalog = catalog or Catalog.load(
                 catalog_language,
@@ -319,6 +328,11 @@ class ReceiptGenerator:
                     "an infinite layout and infinite configuration are required together"
                 )
             return self._generate_infinite(layout, seed)
+        canteen = layout.preset is LayoutPreset.CANTEEN_UK
+        if canteen != (self.config.layout.preset is LayoutPreset.CANTEEN_UK):
+            raise ValueError(
+                "a canteen-uk layout and canteen-uk configuration are required together"
+            )
         produce = layout.preset is LayoutPreset.PRODUCE
         cafe = layout.preset is LayoutPreset.CAFE
         if cafe != (self.config.layout.preset is LayoutPreset.CAFE):
@@ -388,6 +402,8 @@ class ReceiptGenerator:
             font_path = self._fonts.choose(random.Random(f"{seed}:retail:font"))
         elif layout.preset in BILINGUAL_RECEIPT_PRESETS:
             font_path = self._fonts.choose(random.Random(f"{seed}:{layout.preset.value}:font"))
+        elif canteen:
+            font_path = self._fonts.choose(random.Random(f"{seed}:canteen:font"))
         else:
             paid_check = layout.preset in (
                 LayoutPreset.RESTAURANT_CHECK,

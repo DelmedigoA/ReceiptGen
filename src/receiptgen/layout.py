@@ -59,6 +59,7 @@ class LayoutPreset(StrEnum):
     RESTAURANT_CHECK = "restaurant-check"
     RESTAURANT_CHECK_HEBREW = "restaurant-check-hebrew"
     RETAIL = "retail"
+    CANTEEN_UK = "canteen-uk"
     PRODUCE = "produce"
     INFINITE = "infinite"
 
@@ -78,6 +79,7 @@ CAMERA_PRESETS: Final = (
     LayoutPreset.SETTLED_TICKET,
     LayoutPreset.CLOSED_BILL,
     LayoutPreset.RETAIL,
+    LayoutPreset.CANTEEN_UK,
 )
 
 
@@ -241,6 +243,16 @@ RETAIL_SECTIONS: Final[tuple[Section, ...]] = (
     Section.BARCODE,
     Section.DATE,
     Section.FOOTER,
+)
+
+#: Paid UK canteen receipt with an explicit VAT breakdown and tender footer.
+CANTEEN_UK_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.RECEIPT_ID,
 )
 
 #: Presets that the default random sampler may choose. English presets are opt-in.
@@ -515,6 +527,12 @@ _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
         text_size_divisor=IntRange.exact(21),
         sections=PRODUCE_SECTIONS,
     ),
+    LayoutPreset.CANTEEN_UK: _PresetDefaults(
+        width=IntRange(minimum=375, maximum=397),
+        height=IntRange.exact(750),
+        text_size_divisor=IntRange.exact(23),
+        sections=CANTEEN_UK_SECTIONS,
+    ),
     LayoutPreset.FAST_FOOD: _PresetDefaults(
         width=IntRange(minimum=340, maximum=390),
         height=IntRange(minimum=750, maximum=1000),
@@ -688,6 +706,11 @@ class LayoutConfig(BaseModel):
     def restaurant_check_hebrew(cls) -> Self:
         """Return the Hebrew RTL paid table-service check."""
         return cls(preset=LayoutPreset.RESTAURANT_CHECK_HEBREW)
+
+    @classmethod
+    def canteen_uk(cls) -> Self:
+        """Return the paid UK canteen layout."""
+        return cls(preset=LayoutPreset.CANTEEN_UK)
 
     @classmethod
     def produce(cls) -> Self:

@@ -401,6 +401,16 @@ class ReceiptConfig(BaseModel):
                 "barcode_width": 344,
                 **values,
             }
+        if preset == LayoutPreset.CANTEEN_UK:
+            return {
+                "language": "english",
+                "faker_locale": "en_GB",
+                "direction": "rtl" if values.get("language") == "hebrew" else "ltr",
+                "min_items": 3,
+                "max_items": 8,
+                "vat_rate": 0.20,
+                **values,
+            }
         return values
 
     @model_validator(mode="after")
@@ -482,6 +492,10 @@ class ReceiptConfig(BaseModel):
                 raise ValueError("retail requires English LTR or Hebrew RTL content")
             if self.semantic is not None and self.semantic.enabled:
                 raise ValueError("retail does not use semantic merchant profiles")
+        if self.layout.preset is LayoutPreset.CANTEEN_UK and (
+            (self.language, self.direction) not in (("english", "ltr"), ("hebrew", "rtl"))
+        ):
+            raise ValueError("canteen-uk requires English LTR or Hebrew RTL content")
         return self
 
     def sample_layout(self, rng: random.Random) -> Layout:
