@@ -198,6 +198,10 @@ class ReceiptGenerator:
                     else language_dir("hebrew") / _HEBREW_DEFAULT_FONT
                 )
                 fonts = FontBook(paths=(font_path,))
+        if preset is LayoutPreset.COMALITO and catalog_language == "english":
+            catalog_language = "english/restaurant"
+            if fonts is None:
+                fonts = FontBook(paths=(language_dir("english") / _TILL_CHECK_MONO,))
         if preset is LayoutPreset.PRODUCE:
             from .profiles import profiles_for_preset
 

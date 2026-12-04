@@ -12,6 +12,7 @@ from .cafe_note import CafeNoteRenderer
 from .canvas import BLACK, Canvas
 from .catalog import Catalog
 from .closed_bill import ClosedBillRenderer
+from .comalito import ComalitoRenderer
 from .config import ReceiptConfig
 from .content import build_receipt_data
 from .grocery_vat import GroceryVatRenderer
@@ -80,6 +81,7 @@ class Receipt:
                 LayoutPreset.CLOSED_BILL: 36,
                 LayoutPreset.GROCERY_VAT: 36,
                 LayoutPreset.SPLIT_SEAT: 44,
+                LayoutPreset.COMALITO: 48,
             }.get(layout.preset, BLACK),
             horizontal_scale={
                 LayoutPreset.FAST_FOOD: 0.75,
@@ -89,6 +91,7 @@ class Receipt:
                 LayoutPreset.SETTLED_TICKET: 0.64 if config.language == "english" else 0.78,
                 LayoutPreset.CAFE_NOTE: 0.78 if config.language == "english" else 0.9,
                 LayoutPreset.SPLIT_SEAT: 0.86 if config.language == "english" else 0.95,
+                LayoutPreset.COMALITO: 0.8,
             }.get(layout.preset, 1.0),
         )
         self._data: ReceiptData | None = None
@@ -110,7 +113,9 @@ class Receipt:
             self._layout.preset,
             seed=self._seed,
         )
-        if renderer := _PRESET_RENDERERS.get(self._layout.preset):
+        if self._layout.preset is LayoutPreset.COMALITO:
+            ComalitoRenderer(data, self._canvas).render()
+        elif renderer := _PRESET_RENDERERS.get(self._layout.preset):
             renderer(data, self._layout, self._canvas).render()
         else:
             ReceiptRenderer(

@@ -140,6 +140,17 @@ class SplitSeatDetails(BaseModel):
     suggested_gratuity: tuple[GratuitySuggestion, ...]
 
 
+class ComalitoCheck(BaseModel):
+    """Dine-in order fields printed by the Comalito layout."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    table: str
+    guests: int = Field(ge=1)
+    service_charge: float = Field(ge=0)
+    uen: str
+
+
 class ProduceCheckout(BaseModel):
     """The market hours and cash reconciliation printed on a produce receipt."""
 
@@ -219,6 +230,8 @@ class ReceiptData(BaseModel):
     grocery_vat: GroceryVatDetails | None = None
     cafe_note: CafeNoteDetails | None = None
     closed_bill: ClosedBillDetails | None = None
+    comalito: ComalitoCheck | None = None
+    service_charge: float | None = None
     produce: ProduceCheckout | None = None
 
     @model_validator(mode="after")
@@ -272,6 +285,10 @@ class ReceiptData(BaseModel):
         for key in ("split_seat", "grocery_vat", "cafe_note", "closed_bill"):
             if data.get(key) is None:
                 data.pop(key, None)
+        if self.comalito is None:
+            data.pop("comalito", None)
+        if self.service_charge is None:
+            data.pop("service_charge", None)
         if self.produce is None:
             data.pop("produce", None)
         if self.cafe_order_time is None:
