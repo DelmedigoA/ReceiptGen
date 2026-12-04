@@ -119,6 +119,7 @@ def _build_parser() -> argparse.ArgumentParser:
             "cafe-note",
             "closed-bill",
             "cafe",
+            "tea-bar",
             "comalito",
             "table-service",
             "restaurant-check",
@@ -366,6 +367,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "restaurant-check",
             "restaurant-check-hebrew",
             "comalito",
+            "tea-bar",
         }
     )
     if args.language is not None and not (infinite_layout or language_layout):
@@ -449,6 +451,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "cafe-note": LayoutConfig.cafe_note(),
             "closed-bill": LayoutConfig.closed_bill(),
             "cafe": LayoutConfig.cafe(),
+            "tea-bar": LayoutConfig.tea_bar(),
             "comalito": LayoutConfig.comalito(),
             "table-service": LayoutConfig.table_service(),
             "restaurant-check": LayoutConfig.restaurant_check(),

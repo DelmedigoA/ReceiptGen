@@ -363,6 +363,18 @@ class ReceiptConfig(BaseModel):
                 "vat_rate": 0.09,
                 **values,
             }
+        if preset == LayoutPreset.TEA_BAR:
+            hebrew = values.get("language") == "hebrew"
+            return {
+                "language": "hebrew" if hebrew else "english",
+                "faker_locale": "he_IL" if hebrew else "en_SG",
+                "direction": "rtl" if hebrew else "ltr",
+                "max_product_name_length": 30,
+                "min_items": 1,
+                "max_items": 5,
+                "vat_rate": 0.18 if hebrew else 0.09,
+                **values,
+            }
         if preset == LayoutPreset.TABLE_SERVICE:
             language = values.get("language", "english")
             hebrew = language == "hebrew"
@@ -565,6 +577,11 @@ class ReceiptConfig(BaseModel):
             (self.language, self.direction) not in (("english", "ltr"), ("hebrew", "rtl"))
         ):
             raise ValueError("table-service requires English LTR or Hebrew RTL content")
+        if self.layout.preset is LayoutPreset.TEA_BAR:
+            if (self.language, self.direction) not in (("english", "ltr"), ("hebrew", "rtl")):
+                raise ValueError("tea-bar requires English LTR or Hebrew RTL content")
+            if self.semantic is not None and self.semantic.enabled:
+                raise ValueError("tea-bar does not use semantic merchant profiles")
         if (
             self.layout.preset is LayoutPreset.TABLE_SERVICE
             and self.semantic is not None

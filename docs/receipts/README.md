@@ -11,6 +11,7 @@ outside the repository.
 | `grocery-vat` | [Grocery VAT invoice](grocery-vat.md) | 13 | 14 |
 | `cafe-note` | [French café receipt](cafe-note.md) | 62 | 3 |
 | `closed-bill` | [Crêperie closed bill](closed-bill.md) | 3850 | 5 |
+| `tea-bar` | [Singapore tea-bar queue ticket](tea-bar.md) | 22 | 1 |
 
 From the repository root, use the preset, seed, and item count above. Set
 `language` to `english` or `hebrew` to reproduce each image and JSON pair.

@@ -13,7 +13,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from faker import Faker
 
-from . import cafe_note, closed_bill, grocery_vat, split_seat
+from . import cafe_note, closed_bill, grocery_vat, split_seat, tea_bar
 from .big_box import build_big_box_data
 from .canteen import build_canteen_data
 from .catalog import Catalog
@@ -51,6 +51,7 @@ _RECEIPT_BUILDERS = {
     LayoutPreset.GROCERY_VAT: grocery_vat.build_data,
     LayoutPreset.CAFE_NOTE: cafe_note.build_data,
     LayoutPreset.CLOSED_BILL: closed_bill.build_data,
+    LayoutPreset.TEA_BAR: tea_bar.build_data,
 }
 
 

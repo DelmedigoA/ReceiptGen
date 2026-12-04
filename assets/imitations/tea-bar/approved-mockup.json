@@ -1,0 +1,32 @@
+{
+  "merchant": "MOSS LEAF TEA BAR",
+  "address": "18 Collyer Quay #01-04, Singapore 049317",
+  "gst_no": "202412345K",
+  "queue_no": "051",
+  "order_type": "Take Away",
+  "receipt_no": "43051",
+  "shift_no": "1",
+  "pax": 1,
+  "cashier": "CASHIER",
+  "terminal": "MLB_MLB_01",
+  "date": "2024-01-07",
+  "time": "13:25",
+  "items": [
+    {
+      "qty": 1,
+      "name": "Osmanthus Oolong Latte",
+      "amount": 7.4,
+      "modifiers": [
+        "Sugar 100%",
+        "Less Ice"
+      ]
+    }
+  ],
+  "subtotal": 7.4,
+  "transaction_discount_pct": 5.0,
+  "transaction_discount": 0.37,
+  "subtotal_after_discount": 7.03,
+  "gst": 0.63,
+  "grand_total": 7.66,
+  "payment": "Master Card"
+}

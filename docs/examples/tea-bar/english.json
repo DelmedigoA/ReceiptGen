@@ -1,0 +1,79 @@
+{
+  "seed": 22,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "english.png",
+  "layout": {
+    "preset": "tea-bar",
+    "width": 530,
+    "height": 1105,
+    "text_size": 21,
+    "sections": [
+      "store",
+      "order_number",
+      "details",
+      "items",
+      "summary",
+      "payment",
+      "footer"
+    ]
+  },
+  "store": "MOSS LEAF TEA BAR",
+  "date": "11-May-2024",
+  "receipt_id": "66057",
+  "branch": "3",
+  "checkout": "3",
+  "phone": "+65 6000 5289",
+  "fax": "+65 6000 5289",
+  "address": "12 MARINA WALK #02-11\nMARINA BAY LINK\nSINGAPORE 018982",
+  "email": "hello@mossleaf.example",
+  "domain": "mossleaf.example",
+  "items": [
+    {
+      "code": "7272667198543",
+      "name": "Coconut Jasmine Tea",
+      "quantity": 2.0,
+      "unit_price": 6.0,
+      "total": 12.0,
+      "weighed": false,
+      "weighed_price": null,
+      "modifiers": [
+        {
+          "name": "Sugar 0%",
+          "total": null
+        },
+        {
+          "name": "Normal Ice",
+          "total": null
+        }
+      ]
+    }
+  ],
+  "subtotal": 12.0,
+  "vat_rate": 0.09,
+  "vat": 1.03,
+  "total": 12.43,
+  "barcode": "1VW9T5E1JC5PQE9V7K",
+  "time": "18:55:49",
+  "payment_method": "Master Card",
+  "order_number": "027",
+  "tea_bar": {
+    "language": "english",
+    "tax_id": "202412345K",
+    "queue_no": "027",
+    "order_type": "Take Away",
+    "terminal": "TBR_CIR_03",
+    "shift": 1,
+    "pax": 4,
+    "cashier": "CASHIER",
+    "discount_rate": 5,
+    "discount": 0.6,
+    "subtotal_after_discount": 11.4,
+    "timestamp": "11-05-24 18:55:49",
+    "footer": [
+      "Thank You For Patronizing!",
+      "Please Come Again!"
+    ]
+  }
+}
