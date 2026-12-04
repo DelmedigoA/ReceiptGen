@@ -7,6 +7,7 @@ from typing import Literal, Self, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from .fonts import font_choices
 from .layout import INFINITE_MIN_WIDTH, INFINITE_WIDTH_RANGE, Layout, LayoutConfig, LayoutPreset
 
 
@@ -129,9 +130,12 @@ FastFoodFont = Literal[
     "assistant",
     "rubik",
     "noto-sans-hebrew",
+    "noto-sans-mono",
     "auto",
+    "diverse",
 ]
 FAST_FOOD_FONTS = get_args(FastFoodFont)
+LayoutFont = str | None
 
 
 class FastFoodConfig(BaseModel):
@@ -196,6 +200,12 @@ class ReceiptConfig(BaseModel):
             other preset is rejected; the pass always uses the bundled
             light-wood tabletop.
         fast_food: Appearance overrides for both fast-food layouts.
+        legacy_font: Optional legacy typeface name or ``auto``.
+        classic_font: Optional classic typeface name or ``auto``.
+        thermal_font: Optional thermal typeface name or ``auto``.
+        restaurant_font: Optional restaurant typeface name or ``auto``.
+        produce_font: Optional produce typeface name or ``auto``.
+        infinite_font: Optional infinite typeface name or ``auto``.
         semantic: Opt-in coherent merchant and transaction generation.
     """
 
@@ -217,6 +227,12 @@ class ReceiptConfig(BaseModel):
     rotation: RotationConfig = Field(default_factory=RotationConfig)
     photo: PhotoConfig | None = None
     fast_food: FastFoodConfig = Field(default_factory=FastFoodConfig)
+    legacy_font: LayoutFont = None
+    classic_font: LayoutFont = None
+    thermal_font: LayoutFont = None
+    restaurant_font: LayoutFont = None
+    produce_font: LayoutFont = None
+    infinite_font: LayoutFont = None
     semantic: SemanticConfig | None = None
 
     @model_validator(mode="before")
@@ -299,11 +315,56 @@ class ReceiptConfig(BaseModel):
         """Reject an inverted item range or a locale incompatible with the preset."""
         if self.max_items < self.min_items:
             raise ValueError("max_items cannot be smaller than min_items")
+        font_fields = {
+            "legacy_font": self.legacy_font,
+            "classic_font": self.classic_font,
+            "thermal_font": self.thermal_font,
+            "restaurant_font": self.restaurant_font,
+            "produce_font": self.produce_font,
+            "infinite_font": self.infinite_font,
+        }
+        allowed_fonts = {
+            None: {"legacy_font", "classic_font"},
+            LayoutPreset.LEGACY: {"legacy_font"},
+            LayoutPreset.CLASSIC: {"classic_font"},
+            LayoutPreset.THERMAL: {"thermal_font"},
+            LayoutPreset.RESTAURANT: {"restaurant_font"},
+            LayoutPreset.PRODUCE: {"produce_font"},
+            LayoutPreset.INFINITE: {"infinite_font"},
+        }.get(self.layout.preset, set())
+        selector_presets = {
+            "legacy_font": LayoutPreset.LEGACY,
+            "classic_font": LayoutPreset.CLASSIC,
+            "thermal_font": LayoutPreset.THERMAL,
+            "restaurant_font": LayoutPreset.RESTAURANT,
+            "produce_font": LayoutPreset.PRODUCE,
+            "infinite_font": LayoutPreset.INFINITE,
+        }
+        for field, value in font_fields.items():
+            if value is not None and field not in allowed_fonts:
+                raise ValueError(f"{field} is only valid for its matching layout")
+            if value is not None and not (field == "infinite_font" and value == "auto"):
+                language = (
+                    self.layout.infinite_language if field == "infinite_font" else self.language
+                )
+                if language == "english" or field != "infinite_font":
+                    choices = font_choices(selector_presets[field], language or self.language)
+                    if value not in (*choices, "auto"):
+                        raise ValueError(f"{field} must be one of: {', '.join((*choices, 'auto'))}")
+                elif value != "auto":
+                    raise ValueError(
+                        "an explicit infinite_font requires infinite_language='english'"
+                    )
         if self.layout.preset is LayoutPreset.PRODUCE and (
             self.language != "english" or self.direction != "ltr"
         ):
             raise ValueError("produce requires English left-to-right content")
         if self.layout.preset is LayoutPreset.INFINITE:
+            if (
+                self.infinite_font not in (None, "auto")
+                and self.layout.infinite_language != "english"
+            ):
+                raise ValueError("an explicit infinite_font requires infinite_language='english'")
             width_range = self.layout.width or INFINITE_WIDTH_RANGE
             maximum_width = self.width if self.width is not None else width_range.maximum
             if maximum_width < INFINITE_MIN_WIDTH:

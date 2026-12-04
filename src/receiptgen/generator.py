@@ -9,6 +9,7 @@ from functools import partial
 from .catalog import Catalog, FontBook
 from .config import PhotoConfig, ReceiptConfig
 from .fast_food_art import decorate_fast_food
+from .fonts import select_font
 from .infinite import render_infinite
 from .layout import InfiniteLayout, Layout, LayoutPreset, Section
 from .models import GeneratedReceipt
@@ -39,6 +40,7 @@ _FAST_FOOD_FONT_FILES = {
     "till-mono": "fast_food/fonts/TillMono-Regular.ttf",
     "ibm-plex-mono": "fast_food/fonts/IBMPlexMono-Regular.ttf",
     "courier": "fonts/cour.ttf",
+    "noto-sans-mono": "fast_food/fonts/NotoSansMono[wdth,wght].ttf",
 }
 _FAST_FOOD_FONT_CANDIDATES = (
     "share-tech-mono",
@@ -228,6 +230,8 @@ class ReceiptGenerator:
             language = "hebrew" if hebrew_fast_food else "english"
             if hebrew_fast_food and font is None:
                 font_path = language_dir(language) / _HEBREW_DEFAULT_FONT
+            elif font == "diverse":
+                font_path = select_font(layout.preset, language, "auto", seed)
             elif font is None or font == "auto":
                 if self._custom_fonts:
                     font_path = random.Random(f"{seed}:font").choice(self._fonts.paths)
@@ -242,9 +246,24 @@ class ReceiptGenerator:
                     f"choose one of: {', '.join(candidates)}"
                 )
         elif produce:
-            font_path = self._fonts.choose(random.Random(f"{seed}:produce:font"))
+            selected = select_font(
+                layout.preset, self.config.language, self.config.produce_font, seed
+            )
+            if selected is not None:
+                font_path = selected
+            else:
+                font_path = self._fonts.choose(random.Random(f"{seed}:produce:font"))
         else:
-            if self.config.language == "hebrew" and not self._custom_fonts:
+            selection_field = {
+                LayoutPreset.LEGACY: self.config.legacy_font,
+                LayoutPreset.CLASSIC: self.config.classic_font,
+                LayoutPreset.THERMAL: self.config.thermal_font,
+                LayoutPreset.RESTAURANT: self.config.restaurant_font,
+            }.get(layout.preset)
+            selected = select_font(layout.preset, self.config.language, selection_field, seed)
+            if selected is not None:
+                font_path = selected
+            elif self.config.language == "hebrew" and not self._custom_fonts:
                 font_path = language_dir("hebrew") / _HEBREW_DEFAULT_FONT
             else:
                 font_path = self._fonts.choose(rng)
@@ -325,6 +344,21 @@ class ReceiptGenerator:
             noisy=noisy,
             rotated=rotated,
             photo=photo,
+            settings=(
+                self.config
+                if any(
+                    (
+                        self.config.legacy_font,
+                        self.config.classic_font,
+                        self.config.thermal_font,
+                        self.config.restaurant_font,
+                        self.config.produce_font,
+                        self.config.infinite_font,
+                        style.font,
+                    )
+                )
+                else None
+            ),
         )
 
     def _generate_infinite(self, layout: InfiniteLayout, seed: int) -> GeneratedReceipt:
@@ -335,7 +369,17 @@ class ReceiptGenerator:
             raise ValueError("the sampled layout does not match the pinned language")
         # Copying a Pydantic model can bypass its validators.
         layout = InfiniteLayout.model_validate(layout.model_dump())
-        data, image = render_infinite(self.config, layout, seed, fonts=self._infinite_fonts)
+        selection = self.config.infinite_font
+        if selection == "auto" and layout.language == "hebrew":
+            selection = None
+        selected = select_font(layout.preset, layout.language, selection, seed)
+        data, image = render_infinite(
+            self.config,
+            layout,
+            seed,
+            fonts=self._infinite_fonts,
+            font_path=selected,
+        )
         noise = self.config.noise
         rotation = self.config.rotation
         if noise.enabled:

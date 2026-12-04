@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 from decimal import ROUND_HALF_UP, Decimal
 from functools import cache
+from pathlib import Path
 
 from PIL import Image
 
@@ -12,6 +13,7 @@ from .canvas import Canvas
 from .catalog import Catalog, FontBook
 from .config import ReceiptConfig
 from .content import build_receipt_data
+from .fonts import require_glyph_coverage, text_from_values
 from .infinite_renderer import InfiniteRenderer
 from .layout import InfiniteLayout, LayoutConfig, LayoutPreset
 from .models import LineItem, ReceiptData
@@ -116,6 +118,7 @@ def render_infinite(
     seed: int,
     *,
     fonts: FontBook | None,
+    font_path: Path | None = None,
 ) -> tuple[ReceiptData, Image.Image]:
     """Render one reusable design independently of the transaction's random draws."""
     transaction_config = _transaction_config(config, layout)
@@ -124,10 +127,17 @@ def render_infinite(
     else:
         data = build_semantic_data(transaction_config, None, seed, layout.transaction_preset)
 
-    if fonts is None:
-        font_path = language_dir(layout.language) / _FONT_FILES[layout.language][layout.font_index]
-    else:
-        font_path = fonts.paths[layout.font_index % len(fonts.paths)]
+    if font_path is None:
+        if fonts is None:
+            font_path = (
+                language_dir(layout.language) / _FONT_FILES[layout.language][layout.font_index]
+            )
+        else:
+            font_path = fonts.paths[layout.font_index % len(fonts.paths)]
+    currency = "₪" if layout.language == "hebrew" else "$"
+    require_glyph_coverage(
+        font_path, text_from_values(data.as_dict()) + currency + "0123456789.,:-/()"
+    )
     canvas = Canvas(
         width=layout.width,
         height=layout.height,

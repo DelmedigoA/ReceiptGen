@@ -11,6 +11,7 @@ from .canvas import BLACK, Canvas
 from .catalog import Catalog
 from .config import ReceiptConfig
 from .content import build_receipt_data
+from .fonts import require_glyph_coverage, text_from_values
 from .layout import Layout, LayoutPreset
 from .models import ReceiptData
 from .produce import ProduceRenderer
@@ -82,6 +83,9 @@ class Receipt:
             self._layout.preset,
             seed=self._seed,
         )
+        currency = "₪" if self._config.direction == "rtl" else "$"
+        corpus = text_from_values(data.as_dict()) + currency + "0123456789.,:-/()"
+        require_glyph_coverage(self._canvas.font_path, corpus)
         if self._layout.preset is LayoutPreset.RESTAURANT:
             RestaurantRenderer(data, self._layout, self._canvas).render()
         elif self._layout.preset is LayoutPreset.PRODUCE:

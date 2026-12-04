@@ -1,0 +1,121 @@
+{
+  "seed": 73421,
+  "language": "english",
+  "preset": "thermal",
+  "items": 5,
+  "font_candidates": [
+    {
+      "name": "Courier",
+      "font_file": "src/receiptgen/resources/english/fonts/cour.ttf",
+      "source": null
+    },
+    {
+      "name": "Share Tech Mono",
+      "font_file": "src/receiptgen/resources/english/fast_food/fonts/ShareTechMono-Regular.ttf",
+      "source": null
+    },
+    {
+      "name": "Till Mono",
+      "font_file": "src/receiptgen/resources/english/fast_food/fonts/TillMono-Regular.ttf",
+      "source": null
+    },
+    {
+      "name": "Till Check Mono",
+      "font_file": "src/receiptgen/resources/english/restaurant/fonts/TillCheckMono-Regular.ttf",
+      "source": null
+    },
+    {
+      "name": "IBM Plex Mono",
+      "font_file": "src/receiptgen/resources/english/fast_food/fonts/IBMPlexMono-Regular.ttf",
+      "source": null
+    },
+    {
+      "name": "VT323",
+      "font_file": "/tmp/receiptgen-font-candidates/VT323-Regular.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/vt323/VT323-Regular.ttf"
+    },
+    {
+      "name": "Noto Sans Mono",
+      "font_file": "src/receiptgen/resources/english/fast_food/fonts/NotoSansMono[wdth,wght].ttf",
+      "source": null
+    },
+    {
+      "name": "Spleen 8x16",
+      "font_file": "/tmp/receiptgen-font-candidates/spleen-8x16.ttf",
+      "source": "https://raw.githubusercontent.com/amcchord/fonts-for-e-ink/main/fonts/spleen/spleen-8x16.ttf"
+    }
+  ],
+  "degradation": {
+    "noise_probability": 0.24,
+    "letterpress_probability": 0.25,
+    "rotation_angle": 1.5,
+    "perspective_probability": 0.15,
+    "seed_rule": "same receipt seed for every candidate"
+  },
+  "receipt_data": {
+    "store": "Green Basket",
+    "date": "10/01/2023",
+    "receipt_id": "37283",
+    "branch": "2",
+    "checkout": "7",
+    "phone": "(512) 555-0137",
+    "fax": "(512) 555-0137",
+    "address": "9 Willow Ln, Prairie Foods, TX 78704",
+    "email": "hello@greenbasket.example",
+    "domain": "greenbasket.example",
+    "items": [
+      {
+        "code": "7378461526822",
+        "name": "Canned Corn",
+        "quantity": 1.0,
+        "unit_price": 6.25,
+        "total": 6.25,
+        "weighed": false,
+        "weighed_price": null
+      },
+      {
+        "code": "7985522304314",
+        "name": "Baby Spinach",
+        "quantity": 2.412,
+        "unit_price": 3.64,
+        "total": 8.78,
+        "weighed": true,
+        "weighed_price": 3.64
+      },
+      {
+        "code": "7405741178248",
+        "name": "Frozen Vegetables",
+        "quantity": 3.0,
+        "unit_price": 8.54,
+        "total": 25.62,
+        "weighed": false,
+        "weighed_price": null
+      },
+      {
+        "code": "7472542622099",
+        "name": "Canned Tuna",
+        "quantity": 2.169,
+        "unit_price": 10.05,
+        "total": 21.8,
+        "weighed": true,
+        "weighed_price": 10.05
+      },
+      {
+        "code": "7385389583581",
+        "name": "Chicken Broth",
+        "quantity": 0.408,
+        "unit_price": 10.67,
+        "total": 4.35,
+        "weighed": true,
+        "weighed_price": 10.67
+      }
+    ],
+    "subtotal": 66.8,
+    "vat_rate": 0.0825,
+    "vat": 5.51,
+    "total": 72.31,
+    "barcode": "P97PQELJNULN15P8U4",
+    "time": "13:09",
+    "payment_method": "CASH"
+  }
+}

@@ -181,8 +181,21 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--fast-food-font",
         choices=FAST_FOOD_FONTS,
-        help="fast-food typeface, or auto to sample from the candidate pool (default: random)",
+        help="fast-food face; auto keeps its sampler and diverse opts into the expanded pool",
     )
+    for family in ("thermal", "restaurant", "produce", "infinite"):
+        parser.add_argument(
+            f"--{family}-font",
+            choices=(
+                "auto",
+                "share-tech-mono",
+                "till-check-mono",
+                "till-mono",
+                "ibm-plex-mono",
+                "noto-sans-mono",
+            ),
+            help=f"{family} typeface; use auto for seed-based sampling (default: unchanged)",
+        )
     parser.add_argument(
         "--vary-fast-food",
         nargs="+",
@@ -331,6 +344,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             "--fast-food-font, --stickers, --edge-print, --vary-fast-food, and "
             "--no-fast-food-variation require a fast-food layout"
         )
+    family_font = {
+        "thermal": args.thermal_font,
+        "restaurant": args.restaurant_font,
+        "produce": args.produce_font,
+        "infinite": args.infinite_font,
+    }
+    if any(value is not None and name != args.layout for name, value in family_font.items()):
+        parser.error("each --<layout>-font option requires its matching --layout")
+    if (
+        args.layout == "infinite"
+        and args.infinite_font not in (None, "auto")
+        and args.language != "english"
+    ):
+        parser.error("an explicit --infinite-font requires --language english")
     if args.profile is not None and not args.semantic and args.layout != "produce":
         parser.error("--profile requires --semantic or --layout produce")
     output_format, out_is_file = _resolve_format(args.out, args.format, args.count, parser)
@@ -397,6 +424,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             rotation=rotation,
             photo=photo,
             fast_food=fast_food,
+            thermal_font=args.thermal_font,
+            restaurant_font=args.restaurant_font,
+            produce_font=args.produce_font,
+            infinite_font=args.infinite_font,
             semantic=SemanticConfig(enabled=args.semantic, profile_id=args.profile),
             **content_settings,
         )
@@ -411,7 +442,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         out_is_file=out_is_file,
     )
     for path in paths:
-        receipt = generator.generate()
+        try:
+            receipt = generator.generate()
+        except (ValueError, FileNotFoundError) as exc:
+            parser.error(str(exc))
         receipt.save(path, format=output_format)
         if args.with_metadata:
             receipt.save_metadata(path)
