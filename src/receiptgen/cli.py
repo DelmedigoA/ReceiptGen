@@ -128,6 +128,8 @@ def _build_parser() -> argparse.ArgumentParser:
             "big-box-hebrew",
             "produce",
             "infinite",
+            "kiosk",
+            "kiosk-hebrew",
         ),
         default="random",
         help="receipt layout; opt-in layouts use their own locale defaults",
@@ -442,6 +444,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             "retail": LayoutConfig.retail(),
             "big-box": LayoutConfig.big_box(),
             "big-box-hebrew": LayoutConfig.big_box(),
+            "kiosk": LayoutConfig.kiosk(),
+            "kiosk-hebrew": LayoutConfig.kiosk_hebrew(),
         }[args.layout]
         if args.shuffle_sections:
             layout = layout.model_copy(

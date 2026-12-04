@@ -258,6 +258,24 @@ class Canvas:
         self._draw.line((pad, self.y, self.width - right_pad, self.y), fill=self.ink)
         self._line_height = 1
 
+    def dashed_rule(self, *, pad: int, dash: int = 8, gap: int = 6) -> None:
+        """Draw a one-pixel dashed rule between equal left and right insets."""
+        self._ensure_height(self.y + 1)
+        right = self.width - pad
+        x = pad
+        while x < right:
+            end = min(x + dash, right)
+            self._draw.line((x, self.y, end, self.y), fill=self.ink)
+            x = end + gap
+        self._line_height = 1
+
+    def double_rule(self, *, pad: int, gap: int = 3) -> None:
+        """Draw a pair of one-pixel rules separated by ``gap`` rows."""
+        self._ensure_height(self.y + gap + 1)
+        self._draw.line((pad, self.y, self.width - pad, self.y), fill=self.ink)
+        self._draw.line((pad, self.y + gap, self.width - pad, self.y + gap), fill=self.ink)
+        self._line_height = gap + 1
+
     def advance(self, space: int = 0) -> None:
         """Move the cursor below the previous line, plus ``space`` pixels."""
         self.y += self._line_height + space

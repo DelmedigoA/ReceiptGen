@@ -231,6 +231,32 @@ class BigBoxCheckout(BaseModel):
     beginning_balance: float = Field(default=0, ge=0)
     activation_amount: float = Field(gt=0)
     ending_balance: float = Field(gt=0)
+class KioskCheck(BaseModel):
+    """Self-order kiosk details and the card terminal slip printed beneath them.
+
+    Attributes:
+        buzz_number: Customer-facing queue number shown at the top.
+        order_type: ``TO STAY``/``TAKE AWAY`` (or the localized equivalent).
+        kiosk_ref: Kiosk transaction reference.
+        card_brand: Card network printed on the terminal slip.
+        card_last4: Last four digits of the masked card number.
+        approval: Terminal approval code.
+        merchant_id: Merchant identifier assigned by the acquirer.
+        terminal_id: Payment terminal identifier.
+        transaction_type: Terminal transaction description.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    buzz_number: str
+    order_type: str
+    kiosk_ref: str
+    card_brand: str
+    card_last4: str
+    approval: str
+    merchant_id: str
+    terminal_id: str
+    transaction_type: str
 
 
 class ReceiptData(BaseModel):
@@ -249,8 +275,11 @@ class ReceiptData(BaseModel):
         domain: Merchant web domain.
         items: Printed line items.
         subtotal: Net amount before tax. UK canteen item prices include VAT.
+        subtotal: Sum of item and modifier totals before tax. Kiosk tickets
+            price menu items tax-inclusive, so their subtotal is the grand total.
         vat_rate: Tax rate applied to the subtotal.
-        vat: Tax amount.
+        vat: Tax amount. For kiosk tickets this is the portion included in
+            ``subtotal`` and ``total``.
         total: Final amount due.
         barcode: Machine-readable receipt value.
         time: Printed time of day, in the format used by the preset.
@@ -268,6 +297,7 @@ class ReceiptData(BaseModel):
         retail: Operator and masked card details for general retail receipts.
         canteen: Currency, VAT convention, and card checkout for UK canteen receipts.
         big_box: Big-box cash settlement and gift-card activation details.
+        kiosk: Queue, kiosk, and card-terminal details for kiosk tickets.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -405,6 +435,7 @@ class ReceiptData(BaseModel):
             raise ValueError("paid restaurant final_total must include the tip")
         return self
     big_box: BigBoxCheckout | None = None
+    kiosk: KioskCheck | None = None
 
     @model_serializer(mode="wrap")
     def _serialize(self, handler: SerializerFunctionWrapHandler):  # noqa: ANN202
@@ -446,6 +477,8 @@ class ReceiptData(BaseModel):
             data.pop("retail", None)
         if self.big_box is None:
             data.pop("big_box", None)
+        if self.kiosk is None:
+            data.pop("kiosk", None)
         return data
 
     def as_dict(self) -> dict[str, object]:

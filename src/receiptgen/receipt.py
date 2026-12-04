@@ -19,6 +19,7 @@ from .config import ReceiptConfig
 from .content import build_receipt_data
 from .fonts import require_glyph_coverage, text_from_values
 from .grocery_vat import GroceryVatRenderer
+from .kiosk import KioskRenderer
 from .layout import Layout, LayoutPreset
 from .models import ReceiptData
 from .produce import ProduceRenderer
@@ -92,6 +93,8 @@ class Receipt:
                 LayoutPreset.PRODUCE: 32,
                 LayoutPreset.CANTEEN_UK: 39,
                 LayoutPreset.BIG_BOX: 26,
+                LayoutPreset.KIOSK: 38,
+                LayoutPreset.KIOSK_HEBREW: 38,
             }.get(layout.preset, BLACK),
             horizontal_scale={
                 LayoutPreset.FAST_FOOD: 0.75,
@@ -103,6 +106,8 @@ class Receipt:
                 LayoutPreset.SPLIT_SEAT: 0.86 if config.language == "english" else 0.95,
                 LayoutPreset.COMALITO: 0.8,
                 LayoutPreset.RETAIL: 0.86,
+                LayoutPreset.KIOSK: 0.88,
+                LayoutPreset.KIOSK_HEBREW: 0.94,
             }.get(layout.preset, 1.0),
         )
         self._data: ReceiptData | None = None
@@ -158,6 +163,8 @@ class Receipt:
                 self._canvas,
                 barcode_width=self._config.barcode_width,
             ).render()
+        elif self._layout.preset in (LayoutPreset.KIOSK, LayoutPreset.KIOSK_HEBREW):
+            KioskRenderer(data, self._layout, self._canvas).render()
         elif renderer := _PRESET_RENDERERS.get(self._layout.preset):
             renderer(data, self._layout, self._canvas).render()
         else:
