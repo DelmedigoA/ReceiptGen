@@ -9,13 +9,19 @@ directories required by Codex (`.codex/agents/`) and OpenCode
 ## Current product scope
 
 - The current release generates English receipts as flat document images.
-- The basic Python SDK path is clean by default: noise is disabled with
+- The basic Python SDK path disables scanner noise with
   `NoiseConfig(enabled=False)`, and rotation and perspective are off unless
-  enabled explicitly.
+  enabled explicitly. Paper wrinkles remain enabled by default.
 - Keep document-level noise, degradation, rotation, and perspective available
   as explicit options.
-- Do not restore language, camera, photography, or background features as part
-  of this cleanup. Future versions may add them when requested.
+- "Flat" means the receipt is shown by itself without a photographed scene. It
+  does not mean removing printing that belongs on the paper: preserve details
+  such as mirrored back-print or vertical edge legends.
+- The catalog can optionally show the one approved light-wood tabletop behind
+  any layout. Paper wrinkles apply whether the tabletop is on or off.
+- Keep photo-style composition confined to the optional approved tabletop.
+  Do not add other backgrounds or general camera controls. Future versions may
+  add broader language and photo features.
 
 ## Development
 

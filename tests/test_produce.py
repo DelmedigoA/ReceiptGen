@@ -21,6 +21,7 @@ from receiptgen.rendering.canvas import Canvas
 _FLAT = {
     "noise": NoiseConfig(enabled=False),
     "rotation": RotationConfig(enabled=False),
+    "wrinkles": False,
 }
 
 

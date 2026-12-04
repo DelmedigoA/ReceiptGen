@@ -6,10 +6,13 @@ import json
 import re
 from pathlib import Path
 
+from PIL import Image
+
 from receiptgen import (
     FAST_FOOD_SECTIONS,
     RANDOM_PRESETS,
     FastFoodConfig,
+    FontBook,
     LayoutConfig,
     LayoutPreset,
     NoiseConfig,
@@ -19,10 +22,11 @@ from receiptgen import (
 )
 from receiptgen.cli import main
 from receiptgen.config import DEFAULT_FAST_FOOD_VARIATIONS
+from receiptgen.rendering.fast_food_art import decorate_fast_food_print
 
 
-def test_fast_food_defaults_are_clean_and_seeded() -> None:
-    """The English preset renders a clean, reproducible document by default."""
+def test_fast_food_defaults_are_seeded() -> None:
+    """The English preset renders a reproducible document by default."""
     config = ReceiptConfig(layout=LayoutConfig.fast_food())
     generator = ReceiptGenerator(config)
     receipt = generator.generate(seed=20)
@@ -45,6 +49,25 @@ def test_fast_food_defaults_are_clean_and_seeded() -> None:
     assert receipt.data.payment_method in {"CASH", "VISA", "MASTERCARD", "AMEX", "DEBIT"}
 
 
+def test_fast_food_print_keeps_mirrored_backprint_and_vertical_edge_legend(
+    fonts: FontBook,
+) -> None:
+    """Reversed show-through and vertical print remain on the flat paper image."""
+    font_path = fonts.paths[0]
+    blank = Image.new("L", (360, 720), 255)
+
+    receipt = decorate_fast_food_print(blank, font_path=font_path, seed=22)
+
+    assert receipt.mode == "RGB"
+    edge = receipt.crop((round(receipt.width * 0.89), 0, receipt.width, receipt.height))
+    assert any(red != green or green != blue for red, green, blue in edge.get_flattened_data())
+    backprint = receipt.crop((0, 0, round(receipt.width * 0.88), receipt.height))
+    assert any(
+        150 < red < 250 and abs(red - green) < 15
+        for red, green, _ in backprint.get_flattened_data()
+    )
+
+
 def test_fast_food_combo_charges_reconcile_with_printed_totals() -> None:
     """Combo upgrades add to the subtotal while included modifiers stay blank."""
     config = ReceiptConfig(
@@ -58,7 +81,7 @@ def test_fast_food_combo_charges_reconcile_with_printed_totals() -> None:
     data = receipt.data
     modifiers = [modifier for item in data.items for modifier in item.modifiers]
 
-    assert receipt.image.mode == "L"
+    assert receipt.image.mode == "RGB"
     assert receipt.image.width == receipt.layout.width
     assert receipt.image.height > 200
     assert all(not item.weighed and item.quantity.is_integer() for item in data.items)

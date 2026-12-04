@@ -44,6 +44,7 @@ def test_restaurant_grows_and_reconciles(item_count: int) -> None:
         max_items=item_count,
         noise=NoiseConfig(enabled=False),
         rotation=RotationConfig(enabled=False),
+        wrinkles=False,
     )
     receipt = ReceiptGenerator(config).generate(seed=6)
     data = receipt.data

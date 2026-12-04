@@ -80,6 +80,8 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--rotation", action=argparse.BooleanOptionalAction, default=None)
     parser.add_argument("--max-angle", type=float, default=1.5)
     parser.add_argument("--perspective-probability", type=_probability, default=0.35)
+    parser.add_argument("--wrinkles", action=argparse.BooleanOptionalAction, default=None)
+    parser.add_argument("--background", action=argparse.BooleanOptionalAction, default=None)
     parser.add_argument("--fast-food-font", choices=FAST_FOOD_FONTS)
     parser.add_argument("--vary-fast-food", nargs="+", choices=FAST_FOOD_VARIATIONS)
     parser.add_argument("--no-fast-food-variation", action="store_true")
@@ -133,7 +135,12 @@ def _report(path: Path, receipt: GeneratedReceipt) -> None:
     effects = (
         ", ".join(
             name
-            for name, enabled in (("noise", receipt.noisy), ("rotation", receipt.rotated))
+            for name, enabled in (
+                ("wrinkles", receipt.wrinkles),
+                ("noise", receipt.noisy),
+                ("rotation", receipt.rotated),
+                ("wood background", receipt.background),
+            )
             if enabled
         )
         or "clean"
@@ -201,6 +208,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                 max_angle=args.max_angle,
                 perspective_probability=args.perspective_probability,
             )
+        if args.wrinkles is not None:
+            settings["wrinkles"] = args.wrinkles
+        if args.background is not None:
+            settings["background"] = args.background
         if args.restaurant_font is not None:
             settings["restaurant_font"] = args.restaurant_font
         if args.produce_font is not None:

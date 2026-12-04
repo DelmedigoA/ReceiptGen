@@ -43,8 +43,15 @@ receipt.image  # a Pillow image; display it in a notebook or save it yourself
 receipt.data  # matching structured receipt data
 ```
 
-`NoiseConfig` and rotation are independently configurable. They are disabled by
-default so the basic SDK path produces a clean flat document.
+`NoiseConfig` and rotation are independently configurable. They are disabled
+by default so the basic SDK path produces an unrotated, noise-free document.
+Paper wrinkles are enabled by default and stay on the receipt itself. The web
+catalog can optionally place any layout on the single approved light-wood
+tabletop; no other background or general camera controls are included.
+
+Set `ReceiptConfig(background=True)` to compose that tabletop in the Python
+SDK, or pass `--background` to the CLI. Use `ReceiptConfig(wrinkles=False)` or
+`--no-wrinkles` to disable the paper finish.
 
 ## Layouts
 
@@ -56,15 +63,16 @@ layout registry is the source of truth; list layouts with
 `uv run receiptgen --help` or browse them in the [layout catalog](website/README.md).
 
 Each layout generates a complete receipt through the same API. Noise, rotation,
-and perspective remain opt-in document-level augmentations.
+and perspective remain opt-in document-level augmentations. Paper wrinkles are
+independent of the optional catalog background.
 
 ## Package structure
 
 - `src/receiptgen/` holds the stable public API, configuration, registry, and
   generation pipeline.
 - `src/receiptgen/layouts/` contains family-specific content and renderers.
-- `src/receiptgen/rendering/` contains the shared canvas, barcode, noise, and
-  rotation tools.
+- `src/receiptgen/rendering/` contains the shared canvas, barcode, noise,
+  rotation, wrinkles, and optional background composition.
 - `src/receiptgen/data/` contains catalogs, fonts, identifiers, profiles, and
   resource helpers. English runtime resources live under `resources/english/`.
 

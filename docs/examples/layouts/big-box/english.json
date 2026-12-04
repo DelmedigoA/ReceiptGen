@@ -2,6 +2,8 @@
   "seed": 2204,
   "noisy": false,
   "rotated": false,
+  "wrinkles": true,
+  "background": false,
   "image": "english.png",
   "layout": {
     "preset": "big-box",

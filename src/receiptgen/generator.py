@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import random
 import secrets
+from functools import partial
 from pathlib import Path
 
 from .config import ReceiptConfig
@@ -14,12 +15,16 @@ from .layout import InfiniteLayout, Layout, LayoutPreset
 from .layouts.infinite import render_infinite
 from .models import GeneratedReceipt
 from .receipt import Receipt
+from .rendering.background import apply_wood_background
+from .rendering.fast_food_art import decorate_fast_food_print
 from .rendering.noise import apply_noise
 from .rendering.rotation import apply_rotation
+from .rendering.wrinkles import apply_wrinkles
 
 _MAX_SEED = 2**32 - 1
 _NOISE_SEED_MASK = 0xD3634A3
 _ROTATION_SEED_MASK = 0x9E3779B1
+_WRINKLES_SEED_MASK = 0xA42C57D1
 
 _FAST_FOOD_FONT_FILES = {
     "share-tech-mono": "fast_food/fonts/ShareTechMono-Regular.ttf",
@@ -167,6 +172,20 @@ class ReceiptGenerator:
         data = receipt.render()
         image = receipt.image
 
+        fast_food_decorator = None
+        if layout.preset is LayoutPreset.FAST_FOOD:
+            fast_food_decorator = partial(
+                decorate_fast_food_print,
+                font_path=font_path,
+                seed=seed,
+                back_print=config.fast_food.back_print,
+                edge_print=config.fast_food.edge_print,
+            )
+            if not config.background:
+                image = fast_food_decorator(image)
+        if config.wrinkles:
+            image = apply_wrinkles(image, seed=seed ^ _WRINKLES_SEED_MASK)
+
         noise_seed = config.noise.seed if config.noise.seed is not None else seed ^ _NOISE_SEED_MASK
         if config.noise.enabled:
             image = apply_noise(image, config.noise, seed=noise_seed)
@@ -175,6 +194,8 @@ class ReceiptGenerator:
         )
         if config.rotation.enabled:
             image = apply_rotation(image, config.rotation, seed=rotation_seed)
+        if config.background:
+            image = apply_wood_background(image, seed=seed, decorate=fast_food_decorator)
 
         return GeneratedReceipt(
             image=image,
@@ -183,6 +204,8 @@ class ReceiptGenerator:
             layout=layout,
             noisy=config.noise.enabled,
             rotated=config.rotation.enabled,
+            wrinkles=config.wrinkles,
+            background=config.background,
             settings=(
                 config
                 if any(
@@ -256,6 +279,8 @@ class ReceiptGenerator:
             fonts=self._fonts if self._custom_fonts else None,
             font_path=font_path,
         )
+        if config.wrinkles:
+            image = apply_wrinkles(image, seed=seed ^ _WRINKLES_SEED_MASK)
         noisy = config.noise.enabled
         rotated = config.rotation.enabled
         if noisy:
@@ -270,6 +295,8 @@ class ReceiptGenerator:
                 else seed ^ _ROTATION_SEED_MASK
             )
             image = apply_rotation(image, config.rotation, seed=rotation_seed)
+        if config.background:
+            image = apply_wood_background(image, seed=seed)
         return GeneratedReceipt(
             image=image,
             data=data,
@@ -277,6 +304,8 @@ class ReceiptGenerator:
             layout=layout,
             noisy=noisy,
             rotated=rotated,
+            wrinkles=config.wrinkles,
+            background=config.background,
             settings=config,
         )
 

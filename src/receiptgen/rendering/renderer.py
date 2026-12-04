@@ -118,8 +118,12 @@ class ReceiptRenderer:
         return max(6, round(self._layout.width * 0.055))
 
     @property
+    def _right_margin(self) -> int:
+        return round(self._layout.width * 0.115)
+
+    @property
     def _content_width(self) -> int:
-        return max(1, self._layout.width - 2 * self._margin)
+        return max(1, self._layout.width - self._margin - self._right_margin)
 
     def _center(self, text: str, *, bold: bool = False) -> None:
         size = self._canvas.fit_font_size(
@@ -128,7 +132,12 @@ class ReceiptRenderer:
             max_width=self._content_width,
         )
         self._canvas.advance(3)
-        self._canvas.text(text, x_factor=2, font_size=size)
+        self._canvas.text(
+            text,
+            x_factor=2,
+            x_offset=(self._margin - self._right_margin) // 2,
+            font_size=size,
+        )
         self._canvas.advance(2)
 
     def _line(self, text: str) -> None:
@@ -139,7 +148,11 @@ class ReceiptRenderer:
 
     def _separator(self, extra_gap: int = 0) -> None:
         self._canvas.advance(4)
-        self._canvas.rule(font_size=self._text_size, pad=self._margin)
+        self._canvas.rule(
+            font_size=self._text_size,
+            pad=self._margin,
+            right_pad=self._right_margin,
+        )
         self._canvas.advance(max(4, self._layout.width // 30 + extra_gap))
 
     def _items(self) -> None:
@@ -156,7 +169,7 @@ class ReceiptRenderer:
         quantity_x = self._margin + round(width * 0.02)
         name_x = round(width * 0.18) + self._column_shift
         amount_width = round(width * 0.20)
-        amount_right = width - self._margin
+        amount_right = width - self._right_margin
         gap = max(4, round(width * 0.012))
         available = (
             (quantity, quantity_x, max(1, name_x - quantity_x - gap)),
@@ -168,7 +181,7 @@ class ReceiptRenderer:
                 continue
             size = self._canvas.fit_font_size(text, self._text_size, max_width=max_width)
             if x == amount_right - amount_width:
-                self._canvas.text_right(text, font_size=size, pad=self._margin)
+                self._canvas.text_right(text, font_size=size, pad=self._right_margin)
             else:
                 self._canvas.text_at(text, x=x, font_size=size)
         self._canvas.advance(4 if heading else 3)
@@ -177,5 +190,5 @@ class ReceiptRenderer:
         size = self._text_size + (1 if bold else 0)
         self._canvas.advance(2)
         self._canvas.text_at(label, x=self._margin, font_size=size)
-        self._canvas.text_right(f"${amount:.2f}", font_size=size, pad=self._margin)
+        self._canvas.text_right(f"${amount:.2f}", font_size=size, pad=self._right_margin)
         self._canvas.advance(3)

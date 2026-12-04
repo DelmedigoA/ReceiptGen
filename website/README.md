@@ -1,15 +1,17 @@
 # ReceiptGen demo
 
 The site keeps the ReceiptGen introduction and printer preview on `/`. Browse
-all registered layouts at `/catalog/index.html`; each card can toggle scanner noise and
-regenerate its receipt with an independent seed.
+all registered layouts at `/catalog/index.html`; each card can toggle scanner
+noise, add the shared wood background, and regenerate its receipt with an
+independent seed.
 
 ## Run locally
 
 Start the catalog API from the repository root:
 
 ```sh
-uv run --with fastapi --with uvicorn uvicorn examples.layout_catalog:app --port 8765
+uv run --with fastapi==0.115.12 --with uvicorn \
+  uvicorn examples.layout_catalog:app --port 8765
 ```
 
 For a non-default API port, set `RECEIPTGEN_API_URL` before starting Vite.

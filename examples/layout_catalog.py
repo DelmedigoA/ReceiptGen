@@ -63,9 +63,10 @@ def render_receipt(
     preset: LayoutPreset,
     seed: Annotated[int, Query(ge=0, le=_MAX_SEED)] = 22,
     noise: bool = False,
+    background: bool = False,
     representation: Literal["image", "json"] = "image",
 ) -> Response:
-    """Render a flat receipt with optional, seed-reproducible noise."""
+    """Render a receipt with optional noise and the approved wood background."""
     try:
         layout = (
             LayoutConfig.infinite()
@@ -76,6 +77,7 @@ def render_receipt(
             layout=layout,
             noise=NoiseConfig(enabled=noise, seed=seed if noise else None),
             rotation=RotationConfig(enabled=False),
+            background=background,
         )
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
@@ -88,6 +90,8 @@ def render_receipt(
                 "seed": receipt.seed,
                 "noisy": receipt.noisy,
                 "rotated": receipt.rotated,
+                "wrinkles": receipt.wrinkles,
+                "background": receipt.background,
                 "layout": receipt.layout.model_dump(mode="json"),
                 **receipt.data.as_dict(),
             }

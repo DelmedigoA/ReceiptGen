@@ -25,7 +25,7 @@ def _config_for(preset: LayoutPreset) -> ReceiptConfig:
 
 
 @pytest.mark.parametrize("preset", tuple(LayoutPreset), ids=lambda preset: preset.value)
-def test_every_registered_layout_generates_a_clean_document(preset: LayoutPreset) -> None:
+def test_every_registered_layout_generates_a_document(preset: LayoutPreset) -> None:
     """Each registry entry reaches the shared API and returns image plus data."""
     receipt = generate_receipt(_config_for(preset), seed=2204)
 
@@ -37,10 +37,27 @@ def test_every_registered_layout_generates_a_clean_document(preset: LayoutPreset
     assert receipt.data.items
     assert receipt.noisy is False
     assert receipt.rotated is False
+    assert receipt.wrinkles is True
+    assert receipt.background is False
 
 
-def test_default_sdk_generation_is_clean_and_unrotated() -> None:
-    """A caller using no options gets an English flat receipt by default."""
+@pytest.mark.parametrize("preset", tuple(LayoutPreset), ids=lambda preset: preset.value)
+def test_every_registered_layout_can_use_the_shared_background(preset: LayoutPreset) -> None:
+    """The single optional tabletop composes around each registry entry."""
+    config = _config_for(preset)
+    plain = generate_receipt(config, seed=2204)
+    config = config.model_copy(update={"background": True})
+
+    receipt = generate_receipt(config, seed=2204)
+
+    assert receipt.background is True
+    assert receipt.image.mode == "RGB"
+    assert receipt.image.width > plain.image.width
+    assert receipt.image.height > plain.image.height
+
+
+def test_default_sdk_generation_is_noise_free_and_unrotated() -> None:
+    """The basic SDK path omits scanner noise and geometry changes by default."""
     config = ReceiptConfig()
     receipt = generate_receipt(seed=22)
 
@@ -49,6 +66,8 @@ def test_default_sdk_generation_is_clean_and_unrotated() -> None:
     assert receipt.layout.preset in RANDOM_PRESETS
     assert receipt.noisy is False
     assert receipt.rotated is False
+    assert receipt.wrinkles is True
+    assert receipt.background is False
     assert receipt.image.mode == "L"
 
 

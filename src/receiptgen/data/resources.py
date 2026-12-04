@@ -34,3 +34,11 @@ def products_path(resource: str = "english") -> Path:
 def stores_path(resource: str = "english") -> Path:
     """Return a newline-separated store-name catalogue path."""
     return resource_dir(resource) / "stores" / "names.txt"
+
+
+def background_path(name: str = "light-wood-tabletop.png") -> Path:
+    """Return the approved shared presentation background."""
+    path = resources_root() / "backgrounds" / name
+    if not path.is_file():
+        raise FileNotFoundError(f"background image not found: {path}")
+    return path

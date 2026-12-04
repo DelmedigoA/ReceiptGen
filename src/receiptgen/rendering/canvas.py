@@ -215,11 +215,18 @@ class Canvas:
         )
         self._line_height = line_height
 
-    def rule(self, *, font_size: int, char: str = "-", pad: int = 0) -> None:
+    def rule(
+        self,
+        *,
+        font_size: int,
+        char: str = "-",
+        pad: int = 0,
+        right_pad: int | None = None,
+    ) -> None:
         """Draw a dashed rule across the content width, optionally inset."""
         font = self._font(font_size)
         char_width = max(1.0, font.getlength(char) * self._horizontal_scale)
-        available = max(1, self.width - 2 * pad)
+        available = max(1, self.width - pad - (pad if right_pad is None else right_pad))
         count = max(1, int(available / char_width))
         self.text_at(char * count, x=pad, font_size=font_size)
 

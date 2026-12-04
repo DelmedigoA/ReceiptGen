@@ -67,6 +67,8 @@ class FastFoodConfig(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     font: FastFoodFont | None = None
+    back_print: bool = True
+    edge_print: bool = True
     variations: tuple[FastFoodVariation, ...] = DEFAULT_FAST_FOOD_VARIATIONS
 
 
@@ -225,7 +227,7 @@ _CONTENT_DEFAULTS: dict[LayoutPreset, dict[str, object]] = {
 
 
 class ReceiptConfig(BaseModel):
-    """Settings for layout, content, document effects, and font selection."""
+    """Settings for layout, content, paper finish, and font selection."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -241,6 +243,8 @@ class ReceiptConfig(BaseModel):
     barcode_width: int = Field(default=300, ge=1)
     noise: NoiseConfig = Field(default_factory=NoiseConfig)
     rotation: RotationConfig = Field(default_factory=RotationConfig)
+    wrinkles: bool = True
+    background: bool = False
     table_service_font: Path | None = None
     fast_food: FastFoodConfig = Field(default_factory=FastFoodConfig)
     restaurant_font: LayoutFont = None

@@ -662,6 +662,8 @@ class GeneratedReceipt:
     layout: Layout
     noisy: bool = False
     rotated: bool = False
+    wrinkles: bool = True
+    background: bool = False
     settings: ReceiptConfig | None = None
 
     def save(self, path: str | Path, *, format: str | None = None) -> Path:
@@ -693,6 +695,8 @@ class GeneratedReceipt:
             "seed": self.seed,
             "noisy": self.noisy,
             "rotated": self.rotated,
+            "wrinkles": self.wrinkles,
+            "background": self.background,
             "image": image_path.name,
             "layout": self.layout.model_dump(mode="json"),
             **self.data.as_dict(),

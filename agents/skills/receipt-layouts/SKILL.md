@@ -8,11 +8,19 @@ description: Select, build, or review a mockup-based ReceiptGen layout with meas
 Use this skill when proposing, adding, or revising a receipt family. Read the
 [project and agent guide](../../AGENTS.md) first.
 
-The current runtime supports English, flat receipt documents. Keep the basic
-SDK output clean: noise is disabled by default and no rotation or perspective
-is applied unless requested. Other document-level effects stay opt-in. Future
-versions may add languages, camera treatment, or backgrounds; do not implement
-those extensions as part of current layout work unless the user asks.
+The current runtime supports English receipt documents. Keep the basic SDK
+output free of noise, rotation, and perspective unless requested. Paper
+wrinkles are on by default. The catalog can optionally show the one approved
+light-wood tabletop, including its fixed photo-style paper treatment. Broader
+language and photo integrations are future work; do not implement them as part
+of layout changes unless asked.
+
+Flat output shows the receipt by itself by default. Preserve printed paper
+details such as mirrored back-print and vertical edge legends; these are part
+of the layout, not environmental composition. The catalog can optionally show
+the one approved light-wood tabletop behind any layout. Paper wrinkles apply
+whether that background is on or off. Keep photo composition confined to this
+optional surface; do not add other backgrounds or general camera controls.
 
 ## Choose and record a reference
 
