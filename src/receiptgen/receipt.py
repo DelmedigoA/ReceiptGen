@@ -117,6 +117,19 @@ class Receipt:
         """The rendered image."""
         return self._canvas.image
 
+    def _has_explicit_font(self) -> bool:
+        """Return whether a caller pinned a curated font for this layout."""
+        preset = self._layout.preset
+        if preset in (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW):
+            return self._config.fast_food.font is not None
+        return {
+            LayoutPreset.LEGACY: self._config.legacy_font,
+            LayoutPreset.CLASSIC: self._config.classic_font,
+            LayoutPreset.THERMAL: self._config.thermal_font,
+            LayoutPreset.RESTAURANT: self._config.restaurant_font,
+            LayoutPreset.PRODUCE: self._config.produce_font,
+        }.get(preset) is not None
+
     def render(self) -> ReceiptData:
         """Build all receipt values, draw the selected sections, and crop."""
         if self._data is not None:
@@ -131,7 +144,8 @@ class Receipt:
         )
         currency = "₪" if self._config.direction == "rtl" else "$"
         corpus = text_from_values(data.as_dict()) + currency + "0123456789.,:-/()"
-        require_glyph_coverage(self._canvas.font_path, corpus)
+        if self._has_explicit_font():
+            require_glyph_coverage(self._canvas.font_path, corpus)
         if self._layout.preset is LayoutPreset.COMALITO:
             ComalitoRenderer(data, self._canvas).render()
         elif self._layout.preset is LayoutPreset.TABLE_SERVICE:

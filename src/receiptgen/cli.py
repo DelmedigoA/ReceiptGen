@@ -352,9 +352,23 @@ def main(argv: Sequence[str] | None = None) -> int:
     infinite_layout = args.layout == "infinite"
     bilingual_layout = args.layout in BILINGUAL_RECEIPT_PRESETS or args.layout == "retail"
     table_service_layout = args.layout == "table-service"
-    if args.language is not None and not (
-        infinite_layout or bilingual_layout or table_service_layout
-    ):
+    language_layout = (
+        bilingual_layout
+        or table_service_layout
+        or args.layout
+        in {
+            "big-box",
+            "big-box-hebrew",
+            "kiosk",
+            "kiosk-hebrew",
+            "canteen-uk",
+            "canteen-uk-hebrew",
+            "restaurant-check",
+            "restaurant-check-hebrew",
+            "comalito",
+        }
+    )
+    if args.language is not None and not (infinite_layout or language_layout):
         parser.error("--language requires infinite or a bilingual receipt layout")
     if args.font is not None and not bilingual_layout:
         parser.error("--font requires a bilingual receipt layout")
@@ -464,15 +478,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "min_items": 4,
                 "vat_rate": 0.0825,
             }
-        if args.language is not None and bilingual_layout:
+        if args.language is not None and language_layout:
             content_settings["language"] = args.language
         if args.layout == "table-service":
             content_settings["language"] = args.language or "english"
             content_settings["table_service_font"] = (
                 str(args.table_service_font) if args.table_service_font is not None else None
             )
-        if args.language is not None:
-            content_settings["language"] = args.language
         if args.items is not None:
             content_settings["min_items"], content_settings["max_items"] = args.items
         if args.layout == "canteen-uk-hebrew":
@@ -500,13 +512,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             "width": args.width,
             "photo": photo,
             "fast_food": fast_food,
-            "thermal_font": args.thermal_font,
-            "restaurant_font": args.restaurant_font,
-            "produce_font": args.produce_font,
-            "infinite_font": args.infinite_font,
             "semantic": SemanticConfig(enabled=args.semantic, profile_id=args.profile),
             **content_settings,
         }
+        for key, value in (
+            ("thermal_font", args.thermal_font),
+            ("restaurant_font", args.restaurant_font),
+            ("produce_font", args.produce_font),
+            ("infinite_font", args.infinite_font),
+        ):
+            if value is not None:
+                config_settings[key] = value
         if noise is not None:
             config_settings["noise"] = noise
         if rotation is not None:

@@ -202,6 +202,8 @@ class RetailCheckout(BaseModel):
     operator: str
     card_last_four: str
     approval: str
+
+
 class CanteenCheckout(BaseModel):
     """Card tender and UK VAT display fields for a paid canteen receipt."""
 
@@ -215,6 +217,8 @@ class CanteenCheckout(BaseModel):
     card_last_four: str = Field(pattern=r"^[0-9]{4}$")
     cashless_tendered: float = Field(ge=0)
     cashier: str
+
+
 class BigBoxCheckout(BaseModel):
     """Cash settlement and synthetic gift-card activation fields."""
 
@@ -231,6 +235,8 @@ class BigBoxCheckout(BaseModel):
     beginning_balance: float = Field(default=0, ge=0)
     activation_amount: float = Field(gt=0)
     ending_balance: float = Field(gt=0)
+
+
 class KioskCheck(BaseModel):
     """Self-order kiosk details and the card terminal slip printed beneath them.
 
@@ -434,6 +440,7 @@ class ReceiptData(BaseModel):
         if printed_final != expected_final:
             raise ValueError("paid restaurant final_total must include the tip")
         return self
+
     big_box: BigBoxCheckout | None = None
     kiosk: KioskCheck | None = None
 

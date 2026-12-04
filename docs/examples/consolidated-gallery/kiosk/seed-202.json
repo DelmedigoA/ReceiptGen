@@ -1,0 +1,116 @@
+{
+  "seed": 202,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "seed-202.png",
+  "layout": {
+    "preset": "kiosk",
+    "width": 414,
+    "height": 1165,
+    "text_size": 15,
+    "sections": [
+      "order_number",
+      "store",
+      "receipt_id",
+      "items",
+      "summary",
+      "payment",
+      "card_slip",
+      "footer"
+    ]
+  },
+  "store": "PINE STREET BURGERS",
+  "date": "2025/10/07",
+  "receipt_id": "646444",
+  "branch": "6",
+  "checkout": "3",
+  "phone": "+65 6871 8393",
+  "fax": "+65 6871 8393",
+  "address": "58 Marina Walk, #01-64, Singapore 564165",
+  "email": "hello@pinestreetburgers.example",
+  "domain": "www.pinestreetburgers.example",
+  "items": [
+    {
+      "code": "7320443458093",
+      "name": "Mac and Cheese",
+      "quantity": 1.68,
+      "unit_price": 1.35,
+      "total": 2.27,
+      "weighed": true,
+      "weighed_price": 0.25
+    },
+    {
+      "code": "7642185675056",
+      "name": "Cherry Cola",
+      "quantity": 0.51,
+      "unit_price": 3.35,
+      "total": 1.71,
+      "weighed": true,
+      "weighed_price": 0.39
+    },
+    {
+      "code": "7772719676882",
+      "name": "Spicy Chicken Wrap",
+      "quantity": 1.12,
+      "unit_price": 2.59,
+      "total": 2.9,
+      "weighed": true,
+      "weighed_price": 0.38
+    },
+    {
+      "code": "7673991208246",
+      "name": "Fruit Punch",
+      "quantity": 0.61,
+      "unit_price": 9.23,
+      "total": 5.63,
+      "weighed": true,
+      "weighed_price": 0.44
+    },
+    {
+      "code": "7458210018696",
+      "name": "Diet Cola",
+      "quantity": 0.79,
+      "unit_price": 2.12,
+      "total": 1.67,
+      "weighed": true,
+      "weighed_price": 0.59
+    },
+    {
+      "code": "7239483764570",
+      "name": "Breakfast Combo",
+      "quantity": 1.67,
+      "unit_price": 2.15,
+      "total": 3.59,
+      "weighed": true,
+      "weighed_price": 0.99
+    },
+    {
+      "code": "7612929536757",
+      "name": "Sweet Potato Fries",
+      "quantity": 0.9,
+      "unit_price": 2.99,
+      "total": 2.69,
+      "weighed": true,
+      "weighed_price": 0.32
+    }
+  ],
+  "subtotal": 20.46,
+  "vat_rate": 0.09,
+  "vat": 1.69,
+  "total": 20.46,
+  "barcode": "6005325855385258",
+  "time": "20:24:25",
+  "payment_method": "VISA",
+  "kiosk": {
+    "buzz_number": "90",
+    "order_type": "TO STAY",
+    "kiosk_ref": "46321172",
+    "card_brand": "VISA",
+    "card_last4": "1819",
+    "approval": "F25971",
+    "merchant_id": "365212181372704",
+    "terminal_id": "02030945",
+    "transaction_type": "CreditCard Purchase"
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "seed": 202,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "seed-202.png",
+  "layout": {
+    "preset": "split-seat",
+    "width": 500,
+    "height": 1040,
+    "text_size": 18,
+    "sections": [
+      "store",
+      "details",
+      "items",
+      "summary",
+      "footer"
+    ]
+  },
+  "store": "Juniper Gate Café",
+  "date": "01/07/2026",
+  "receipt_id": "28605",
+  "branch": "",
+  "checkout": "",
+  "phone": "(212) 555-0168",
+  "fax": "",
+  "address": "86 Juniper Row\nBrookfield, NY 10012",
+  "email": "",
+  "domain": "",
+  "items": [
+    {
+      "code": "0005",
+      "name": "Grilled Sandwich",
+      "quantity": 1.0,
+      "unit_price": 9.0,
+      "total": 9.0,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "0006",
+      "name": "Mushroom Melt",
+      "quantity": 1.0,
+      "unit_price": 10.25,
+      "total": 10.25,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "0001",
+      "name": "Iced Tea",
+      "quantity": 1.0,
+      "unit_price": 2.5,
+      "total": 2.5,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "0008",
+      "name": "Tomato Soup",
+      "quantity": 1.0,
+      "unit_price": 6.25,
+      "total": 6.25,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "0008",
+      "name": "Tomato Soup",
+      "quantity": 1.0,
+      "unit_price": 6.25,
+      "total": 6.25,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "0007",
+      "name": "Sparkling Water",
+      "quantity": 1.0,
+      "unit_price": 2.25,
+      "total": 2.25,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "0005",
+      "name": "Grilled Sandwich",
+      "quantity": 1.0,
+      "unit_price": 9.0,
+      "total": 9.0,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 45.5,
+  "vat_rate": 0.07,
+  "vat": 3.19,
+  "total": 48.69,
+  "barcode": "",
+  "time": "07:52 PM",
+  "payment_method": null,
+  "split_seat": {
+    "currency": "USD",
+    "server": "Morgan",
+    "table": "24/1",
+    "seats": [
+      {
+        "number": 1,
+        "item_count": 3,
+        "subtotal": 21.75,
+        "tax": 1.52,
+        "total": 23.27
+      },
+      {
+        "number": 2,
+        "item_count": 2,
+        "subtotal": 12.5,
+        "tax": 0.88,
+        "total": 13.38
+      },
+      {
+        "number": 3,
+        "item_count": 2,
+        "subtotal": 11.25,
+        "tax": 0.79,
+        "total": 12.04
+      }
+    ],
+    "suggested_gratuity": [
+      {
+        "rate": 18,
+        "tip": 8.19,
+        "total": 56.88
+      },
+      {
+        "rate": 20,
+        "tip": 9.1,
+        "total": 57.79
+      },
+      {
+        "rate": 22,
+        "tip": 10.01,
+        "total": 58.7
+      }
+    ]
+  }
+}

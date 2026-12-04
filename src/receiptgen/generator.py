@@ -292,7 +292,10 @@ class ReceiptGenerator:
                 fonts = FontBook(
                     paths=(language_dir("english") / _FAST_FOOD_FONT_FILES["share-tech-mono"],)
                 )
-        elif preset in BILINGUAL_RECEIPT_PRESETS and preset is not LayoutPreset.SETTLED_TICKET:
+        elif preset in BILINGUAL_RECEIPT_PRESETS and preset not in (
+            LayoutPreset.SETTLED_TICKET,
+            LayoutPreset.CAFE,
+        ):
             if catalog is not None:
                 raise ValueError(f"{preset.value} uses its own merchant and item profiles")
             self._catalog = None

@@ -81,6 +81,8 @@ def test_auto_photo_requires_explicit_fast_food_before_creating_output(
     assert error.value.code == 2
     assert "--capture photo requires --family fast-food" in capsys.readouterr().err
     assert not output.exists()
+
+
 def test_kiosk_examples_are_tax_inclusive_and_readable() -> None:
     """Both kiosk examples print tax inside the total and keep their card slip."""
     for name, preset, rate in (

@@ -1,0 +1,82 @@
+{
+  "seed": 303,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "seed-303.png",
+  "layout": {
+    "preset": "table-service",
+    "width": 530,
+    "height": 1050,
+    "text_size": 20,
+    "sections": [
+      "store",
+      "details",
+      "order_number",
+      "receipt_id",
+      "date",
+      "separator",
+      "items",
+      "summary",
+      "payment",
+      "footer"
+    ]
+  },
+  "store": "CLOVE HOUSE",
+  "date": "2/3/25",
+  "receipt_id": "9082",
+  "branch": "1",
+  "checkout": "1",
+  "phone": "(646) 555-7429",
+  "fax": "(646) 555-6486",
+  "address": "400 Orchard Street\nNew York, NY 10012",
+  "email": "orders@saffrontable.example",
+  "domain": "saffrontable.example",
+  "items": [
+    {
+      "code": "7568856375259",
+      "name": "Nopales Salad",
+      "quantity": 1.0,
+      "unit_price": 14.75,
+      "total": 14.75,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7507275915997",
+      "name": "Grilled Hanger Steak",
+      "quantity": 1.0,
+      "unit_price": 10.15,
+      "total": 10.15,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7722996526732",
+      "name": "Pickled Carrots",
+      "quantity": 1.0,
+      "unit_price": 5.5,
+      "total": 5.5,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 30.4,
+  "vat_rate": 0.0885,
+  "vat": 1.35,
+  "total": 16.55,
+  "barcode": "7474660465261769",
+  "time": "8:17:27 PM",
+  "payment_method": null,
+  "table_service": {
+    "server": "Jules",
+    "table": "T3",
+    "order_number": 24,
+    "guests": 5,
+    "invoice": "9082",
+    "discount_rate": 50,
+    "discount": 15.2,
+    "saved": 15.2,
+    "vat_included": false
+  }
+}

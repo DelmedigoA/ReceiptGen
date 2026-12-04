@@ -1,0 +1,234 @@
+{
+  "seed": 303,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "seed-303.png",
+  "layout": {
+    "preset": "grocery-vat",
+    "width": 398,
+    "height": 920,
+    "text_size": 18,
+    "sections": [
+      "store",
+      "details",
+      "items",
+      "summary",
+      "payment",
+      "footer"
+    ]
+  },
+  "store": "Orchard Lane Grocers",
+  "date": "16/01/2026",
+  "receipt_id": "3077",
+  "branch": "001",
+  "checkout": "001",
+  "phone": "+27 11 555 2846",
+  "fax": "",
+  "address": "229 Willow Road\nFairhaven, 0000",
+  "email": "hello@orchardlanegrocers.example",
+  "domain": "orchardlanegrocers.example",
+  "items": [
+    {
+      "code": "784306",
+      "name": "APPLES LOOSE",
+      "quantity": 0.269,
+      "unit_price": 20.58,
+      "total": 5.54,
+      "weighed": true,
+      "weighed_price": null,
+      "weight_unit": "kg"
+    },
+    {
+      "code": "196268",
+      "name": "COOKING SAUCE",
+      "quantity": 1.0,
+      "unit_price": 16.63,
+      "total": 16.63,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "157821",
+      "name": "CARRIER BAG",
+      "quantity": 1.0,
+      "unit_price": 1.2,
+      "total": 1.2,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "198614",
+      "name": "PLAIN YOGHURT",
+      "quantity": 3.0,
+      "unit_price": 18.25,
+      "total": 54.75,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "175320",
+      "name": "MILK CHOC BAR",
+      "quantity": 2.0,
+      "unit_price": 10.64,
+      "total": 21.28,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "942120",
+      "name": "ROLLED OATS",
+      "quantity": 1.0,
+      "unit_price": 15.14,
+      "total": 15.14,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "838878",
+      "name": "BROWN BREAD",
+      "quantity": 4.0,
+      "unit_price": 23.43,
+      "total": 93.72,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "134490",
+      "name": "PEACH HALVES",
+      "quantity": 1.0,
+      "unit_price": 31.15,
+      "total": 31.15,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "424798",
+      "name": "PASTA SPIRALS",
+      "quantity": 1.0,
+      "unit_price": 12.46,
+      "total": 12.46,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "885495",
+      "name": "CHEDDAR CHEESE",
+      "quantity": 1.0,
+      "unit_price": 41.82,
+      "total": 41.82,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "925428",
+      "name": "DARK CHOC BAR",
+      "quantity": 1.0,
+      "unit_price": 11.36,
+      "total": 11.36,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 281.81,
+  "vat_rate": 0.15,
+  "vat": 23.24,
+  "total": 305.05,
+  "barcode": "3077",
+  "time": "18:11",
+  "payment_method": "CASH",
+  "grocery_vat": {
+    "currency": "ZAR",
+    "vat_number": "0035507063",
+    "slip_number": "3077",
+    "till_number": "001",
+    "cashier_id": "545",
+    "cashier": "RUTH",
+    "tendered": 310.0,
+    "change": 4.95,
+    "item_details": [
+      {
+        "pack_size": "",
+        "tax_code": "*",
+        "weight_kg": 0.269,
+        "price_per_kg": 20.58
+      },
+      {
+        "pack_size": "400GR",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "24L",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "500GR",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "80GR",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "750GR",
+        "tax_code": "*",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "700GR",
+        "tax_code": "*",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "400GR",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "500GR",
+        "tax_code": "*",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "250GR",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "85GR",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      }
+    ],
+    "vat_breakdown": [
+      {
+        "tax_code": "*",
+        "rate": 0.0,
+        "net": 126.86,
+        "vat": 0.0,
+        "gross": 126.86
+      },
+      {
+        "tax_code": "A",
+        "rate": 0.15,
+        "net": 154.95,
+        "vat": 23.24,
+        "gross": 178.19
+      }
+    ]
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "seed": 303,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "seed-303.png",
+  "layout": {
+    "preset": "retail",
+    "width": 400,
+    "height": 750,
+    "text_size": 16,
+    "sections": [
+      "store",
+      "details",
+      "receipt_id",
+      "items",
+      "summary",
+      "payment",
+      "barcode",
+      "date",
+      "footer"
+    ]
+  },
+  "store": "FABLEBROOK MART",
+  "date": "04/11/2023",
+  "receipt_id": "91458",
+  "branch": "711",
+  "checkout": "11",
+  "phone": "(202) 555-0170",
+  "fax": "(202) 555-0170",
+  "address": "25 Lantern Way, Alder Crossing",
+  "email": "orders@retail.example",
+  "domain": "retail.example",
+  "items": [
+    {
+      "code": "7906184352940",
+      "name": "CERAMIC MUG",
+      "quantity": 1.0,
+      "unit_price": 3.88,
+      "total": 3.88,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7946501925504",
+      "name": "FELT PADS 12CT",
+      "quantity": 1.0,
+      "unit_price": 12.5,
+      "total": 12.5,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 16.38,
+  "vat_rate": 0.075,
+  "vat": 1.23,
+  "total": 17.61,
+  "barcode": "8LAMYXVW3TR967HIUZ",
+  "time": "07:54:06",
+  "payment_method": "MASTERCARD",
+  "retail": {
+    "operator": "25",
+    "card_last_four": "1440",
+    "approval": "121495"
+  }
+}

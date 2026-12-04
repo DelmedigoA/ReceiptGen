@@ -1,0 +1,125 @@
+{
+  "seed": 101,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "seed-101.png",
+  "layout": {
+    "preset": "kiosk",
+    "width": 427,
+    "height": 1049,
+    "text_size": 15,
+    "sections": [
+      "order_number",
+      "store",
+      "receipt_id",
+      "items",
+      "summary",
+      "payment",
+      "card_slip",
+      "footer"
+    ]
+  },
+  "store": "SUNSET COUNTER",
+  "date": "2025/08/28",
+  "receipt_id": "289957",
+  "branch": "9",
+  "checkout": "6",
+  "phone": "+65 6939 5727",
+  "fax": "+65 6939 5727",
+  "address": "72 Bayfront Avenue, #02-87, Singapore 332465",
+  "email": "hello@sunsetcounter.example",
+  "domain": "www.sunsetcounter.example",
+  "items": [
+    {
+      "code": "7335291247604",
+      "name": "Breakfast Combo",
+      "quantity": 0.93,
+      "unit_price": 1.69,
+      "total": 1.57,
+      "weighed": true,
+      "weighed_price": 0.36
+    },
+    {
+      "code": "7179190529798",
+      "name": "Bottled Water",
+      "quantity": 0.03,
+      "unit_price": 7.7,
+      "total": 0.23,
+      "weighed": true,
+      "weighed_price": 0.09
+    },
+    {
+      "code": "7311549653270",
+      "name": "Chicken Wrap Combo",
+      "quantity": 0.68,
+      "unit_price": 4.77,
+      "total": 3.24,
+      "weighed": true,
+      "weighed_price": 0.98
+    },
+    {
+      "code": "7195181056185",
+      "name": "Beef Burrito",
+      "quantity": 1.45,
+      "unit_price": 8.85,
+      "total": 12.83,
+      "weighed": true,
+      "weighed_price": 0.2
+    },
+    {
+      "code": "7948020727225",
+      "name": "BBQ Burger Combo",
+      "quantity": 0.4,
+      "unit_price": 2.95,
+      "total": 1.18,
+      "weighed": true,
+      "weighed_price": 0.52
+    },
+    {
+      "code": "7501739764704",
+      "name": "Buffalo Chicken Wrap",
+      "quantity": 0.09,
+      "unit_price": 1.85,
+      "total": 0.17,
+      "weighed": true,
+      "weighed_price": 0.88
+    },
+    {
+      "code": "7616219039939",
+      "name": "French Toast Sticks",
+      "quantity": 1.11,
+      "unit_price": 8.16,
+      "total": 9.06,
+      "weighed": true,
+      "weighed_price": 0.94
+    },
+    {
+      "code": "7459859323763",
+      "name": "Chicken Nuggets Combo",
+      "quantity": 0.47,
+      "unit_price": 4.34,
+      "total": 2.04,
+      "weighed": true,
+      "weighed_price": 0.47
+    }
+  ],
+  "subtotal": 30.32,
+  "vat_rate": 0.09,
+  "vat": 2.5,
+  "total": 30.32,
+  "barcode": "Z2LJPGUPMMHNPY7YK-",
+  "time": "16:19:55",
+  "payment_method": "VISA",
+  "kiosk": {
+    "buzz_number": "36",
+    "order_type": "TO STAY",
+    "kiosk_ref": "10901273",
+    "card_brand": "VISA",
+    "card_last4": "2457",
+    "approval": "F40886",
+    "merchant_id": "422231094729751",
+    "terminal_id": "09066772",
+    "transaction_type": "CreditCard Purchase"
+  }
+}
