@@ -213,6 +213,8 @@ class ReceiptConfig(BaseModel):
         photo: Camera-pass settings. ``None`` enables it for both fast-food
             layouts. The settled ticket and closed bill support explicit
             enablement. The pass always uses the bundled light-wood tabletop.
+        photo: Camera-pass settings. ``None`` enables it for thermal, restaurant,
+            retail, and both fast-food layouts.
         fast_food: Appearance overrides for both fast-food layouts.
         table_service_font: Explicit typeface for the table-service layout.
         semantic: Opt-in coherent merchant and transaction generation.
@@ -386,6 +388,19 @@ class ReceiptConfig(BaseModel):
                 "vat_rate": 0.0,
                 **values,
             }
+        if preset == LayoutPreset.RETAIL:
+            hebrew = values.get("language") == "hebrew"
+            return {
+                "language": "hebrew" if hebrew else "english",
+                "faker_locale": "he_IL" if hebrew else "en_US",
+                "direction": "rtl" if hebrew else "ltr",
+                "max_product_name_length": 24,
+                "min_items": 2,
+                "max_items": 8,
+                "vat_rate": 0.18 if hebrew else 0.075,
+                "barcode_width": 344,
+                **values,
+            }
         return values
 
     @model_validator(mode="after")
@@ -462,6 +477,11 @@ class ReceiptConfig(BaseModel):
             and self.semantic.enabled
         ):
             raise ValueError("table-service does not use semantic merchant profiles")
+        if self.layout.preset is LayoutPreset.RETAIL:
+            if (self.language, self.direction) not in (("english", "ltr"), ("hebrew", "rtl")):
+                raise ValueError("retail requires English LTR or Hebrew RTL content")
+            if self.semantic is not None and self.semantic.enabled:
+                raise ValueError("retail does not use semantic merchant profiles")
         return self
 
     def sample_layout(self, rng: random.Random) -> Layout:

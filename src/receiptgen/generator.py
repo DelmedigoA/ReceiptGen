@@ -61,6 +61,24 @@ _CLOSED_BILL_PHOTO = PhotoConfig(
     fade=0.10,
     grain=0.7,
     blur=0.30,
+    jpeg_quality=90,
+)
+_RETAIL_PHOTO = PhotoConfig(
+    margin=0.05,
+    bend=0.50,
+    lighting=0.46,
+    fade=0.12,
+    blur=0.35,
+)
+_PRODUCE_PHOTO = PhotoConfig(
+    scale=1.48,
+    margin=0.15,
+    bend=0.18,
+    shadow=0.40,
+    lighting=0.09,
+    fade=0.11,
+    grain=1.25,
+    blur=0.26,
     jpeg_quality=92,
 )
 _BILINGUAL_PHOTO_SETTINGS = {
@@ -225,6 +243,15 @@ class ReceiptGenerator:
                     language_dir("hebrew") / "fonts/gishabd.ttf"
                 )
                 fonts = FontBook(paths=(Path(font_path),))
+        if preset is LayoutPreset.RETAIL:
+            catalog_language = f"{catalog_language}/retail"
+            if fonts is None:
+                face = (
+                    _FAST_FOOD_FONT_FILES["share-tech-mono"]
+                    if self.config.language == "english"
+                    else _HEBREW_FAST_FOOD_FONT_FILES["heebo-medium"]
+                )
+                fonts = FontBook(paths=(language_dir(self.config.language) / face,))
         if preset is LayoutPreset.PRODUCE:
             from .profiles import profiles_for_preset
 
@@ -311,6 +338,11 @@ class ReceiptGenerator:
                 "a table-service layout and table-service generator configuration are "
                 "required together"
             )
+        retail = layout.preset is LayoutPreset.RETAIL
+        if retail != (self.config.layout.preset is LayoutPreset.RETAIL):
+            raise ValueError(
+                "a retail layout and retail generator configuration are required together"
+            )
         fast_food = layout.preset in (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW)
         photo_config = self.config.photo
         if (
@@ -352,6 +384,8 @@ class ReceiptGenerator:
             font_path = self._fonts.choose(random.Random(f"{seed}:table-service:font"))
         elif produce:
             font_path = self._fonts.choose(random.Random(f"{seed}:produce:font"))
+        elif retail:
+            font_path = self._fonts.choose(random.Random(f"{seed}:retail:font"))
         elif layout.preset in BILINGUAL_RECEIPT_PRESETS:
             font_path = self._fonts.choose(random.Random(f"{seed}:{layout.preset.value}:font"))
         else:
@@ -397,6 +431,15 @@ class ReceiptGenerator:
             overrides = photo_config.model_dump(exclude_unset=True)
             photo_config = _BILINGUAL_PHOTO_SETTINGS[layout.preset].model_copy(update=overrides)
             decorate = None
+        elif retail:
+            decorate = None
+            overrides = photo_config.model_dump(exclude_unset=True) if photo_config else {}
+            photo_config = _RETAIL_PHOTO.model_copy(update=overrides)
+        elif produce and photo_config is not None:
+            decorate = None
+            photo_config = _PRODUCE_PHOTO.model_copy(
+                update=photo_config.model_dump(exclude_unset=True)
+            )
         else:
             decorate = None
             if photo_config is None:
@@ -425,12 +468,20 @@ class ReceiptGenerator:
             photo_seed = (
                 photo_config.seed if photo_config.seed is not None else seed ^ _PHOTO_SEED_MASK
             )
+            if retail or produce:
+                frame_aspect = None
+            elif layout.preset is LayoutPreset.CLOSED_BILL:
+                frame_aspect = 0.61
+            else:
+                frame_aspect = 0.75
             image = _apply_photo(
                 image,
                 photo_config,
                 seed=photo_seed,
                 decorate=decorate,
-                frame_aspect=0.61 if layout.preset is LayoutPreset.CLOSED_BILL else 0.75,
+                frame_aspect=frame_aspect,
+                produce_frame=produce,
+                retail_paper=retail,
                 variations=style.variations if fast_food else (),
                 paper_noise=partial(apply_noise, config=noise, seed=noise_seed)
                 if noisy and noise.scope == "receipt"

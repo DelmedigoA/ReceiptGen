@@ -229,6 +229,7 @@ def _bend(
     *,
     middle_fold: _PaperFold | None = None,
     bend_amount: float | None = None,
+    paper_folds: tuple[_PaperFold, ...] = (),
 ) -> Image.Image:
     """Wrap the receipt around a cylinder and shade the curved surface."""
     varied_bend = bend_amount is not None
@@ -287,6 +288,35 @@ def _bend(
         sample_x += width * fold_bend * (0.13 - 0.15 * across) * roll * taper
         sample_y -= width * fold_bend * 0.09 * taper
 
+    # A fold lifts the edge and changes the surface normal on either side.
+    # Derive both the displacement and the highlight from the same ridge.
+    fold_shade = None
+    if paper_folds:
+        across = (xx - padding) / width - 0.5
+        fold_shade = np.ones_like(xx)
+        for crease in paper_folds:
+            ridge_y = padding + height * crease.height + width * crease.slope * across
+            distance = (yy - ridge_y) / width
+            strength = bend * crease.strength
+            lift = np.exp(-np.abs(distance) / 0.092)
+            sample_y -= width * 0.028 * strength * lift
+            sample_x += width * 0.055 * across * strength * lift
+            # A soft shadow below the peak, with a narrower lit lip above it.
+            fold_shade += strength * (
+                0.14 * np.exp(-(((distance + 0.014) / 0.030) ** 2))
+                - 0.26 * np.exp(-(((distance - 0.021) / 0.060) ** 2))
+            )
+
+        # The lower corner lifts along a diagonal seam. Warp the silhouette
+        # and the print together, with a soft shadow on the raised flap.
+        side = rng.choice((-1, 1))
+        corner_distance = (0.5 - side * across) + 0.80 * (padding + height - yy) / width
+        flap = np.clip(1.0 - corner_distance / 0.28, 0.0, 1.0)
+        sample_x += side * width * bend * 0.10 * flap**2
+        sample_y += width * bend * 0.20 * flap**2
+        fold_shade -= bend * 0.31 * flap
+        fold_shade += bend * 0.08 * np.exp(-(((corner_distance - 0.27) / 0.033) ** 2))
+
     corner_x = rng.choice((0.0, float(canvas_width)))
     corner_y = rng.choice((0.0, float(canvas_height)))
     radial_x = xx - center_x
@@ -336,6 +366,9 @@ def _bend(
         )
         shade += 0.10 * specular**6
         shade *= 1.0 - 0.10 * lift
+
+    if fold_shade is not None:
+        shade *= fold_shade
 
     result = np.concatenate((np.clip(warped_rgb * shade[..., None], 0, 255), warped_alpha), axis=-1)
     return Image.fromarray(np.clip(result, 0, 255).astype(np.uint8), "RGBA")
@@ -703,6 +736,8 @@ def _composite(
     middle_fold: _PaperFold,
     bend_amount: float | None = None,
     frame_aspect: float | None = None,
+    produce_frame: bool = False,
+    crop_to_paper: bool = False,
     surface_rng: random.Random | None = None,
     shadow_rng: random.Random | None = None,
     height_map: Image.Image | None = None,
@@ -861,7 +896,45 @@ def _composite(
     left, top = position
     region = scene[top : top + height, left : left + width]
     region[:] = region * (1.0 - paper_alpha) + receipt[..., :3] * paper_alpha
+    if crop_to_paper and (bounds := alpha.getbbox()):
+        x0, y0, x1, y1 = bounds
+        pad = max(2, round((x1 - x0) * config.margin))
+        scene = scene[
+            max(0, top + y0 - pad) : min(background_height, top + y1 + pad),
+            max(0, left + x0 - pad) : min(background_width, left + x1 + pad),
+        ]
     return Image.fromarray(np.clip(scene, 0, 255).astype(np.uint8), "RGB")
+
+
+def _retail_light(paper: Image.Image, rng: random.Random, strength: float) -> Image.Image:
+    """Project a broad Augraphy light gradient over the paper, preserving the ink."""
+    if strength == 0:
+        return paper
+    from augraphy import LightingGradient
+    from numba import config as numba_config
+
+    # The field is low frequency. Bound Augraphy's padded working canvas even
+    # for long baskets, then interpolate the light at the photograph's size.
+    size = (
+        max(9, round(192 * paper.width / max(paper.size))),
+        max(9, round(192 * paper.height / max(paper.size))),
+    )
+    gradient = LightingGradient(numba_jit=int(not numba_config.DISABLE_JIT))
+    mask = gradient.generate_parallel_light_mask(
+        size,
+        position=(round(size[0] * 0.24), round(size[1] * rng.uniform(0.05, 0.15))),
+        direction=rng.randint(-14, 14),
+        max_brightness=184,
+        min_brightness=16,
+    )
+    field = (
+        np.asarray(
+            Image.fromarray(mask).resize(paper.size, Image.Resampling.BILINEAR), dtype=np.float32
+        )
+        / 255
+    )
+    exposure = 1 - strength * (0.30 + 0.90 * (1 - field))
+    return Image.fromarray((np.asarray(paper) * exposure[..., None]).astype(np.uint8))
 
 
 def _light(
@@ -959,6 +1032,9 @@ def _apply_photo(
     decorate: Callable[[Image.Image], Image.Image] | None = None,
     paper_noise: Callable[[Image.Image], Image.Image] | None = None,
     frame_aspect: float | None = None,
+    restaurant_frame: bool = False,
+    produce_frame: bool = False,
+    retail_paper: bool = False,
     variations: tuple[FastFoodVariation, ...] = (),
 ) -> Image.Image:
     """Apply camera effects, optionally placing artwork on the paper before warping."""
@@ -967,8 +1043,14 @@ def _apply_photo(
 
     seed = config.seed if seed is None else seed
     rng = random.Random(seed)
-    if variations and seed is None:
+    if (variations or produce_frame or retail_paper) and seed is None:
         seed = rng.getrandbits(64)
+
+    def stage_rng(stage: str) -> random.Random:
+        """Use independent camera stages for produce and preserve other presets' draws."""
+        if retail_paper:
+            return random.Random(f"{seed}:retail-photo:{stage}")
+        return random.Random(f"{seed}:produce-photo:{stage}") if produce_frame else rng
 
     perspective_rng = random.Random(f"{seed}:angle:perspective") if "angle" in variations else None
     rotation_rng = random.Random(f"{seed}:angle:rotation") if "angle" in variations else None
@@ -981,13 +1063,13 @@ def _apply_photo(
         )
         gray = gray.resize(target, Image.Resampling.LANCZOS)
 
-    gray = _thermal_fade(gray, rng, config)
-    tight_portrait = frame_aspect is not None
+    gray = _thermal_fade(gray, stage_rng("fade"), config)
+    tight_portrait = frame_aspect is not None or produce_frame
     surface = tight_portrait and "bend" in variations
-    paper = _colorize(gray, rng, config, cool_paper=tight_portrait)
-    if not surface:
-        paper = _add_creases(paper, rng, horizontal=not tight_portrait)
-    paper = _add_specks(paper, rng)
+    paper = _colorize(gray, stage_rng("paper"), config, cool_paper=tight_portrait or retail_paper)
+    if not surface and not retail_paper:
+        paper = _add_creases(paper, stage_rng("creases"), horizontal=not tight_portrait)
+    paper = _add_specks(paper, stage_rng("specks"))
     if decorate is not None:
         paper = decorate(paper)
     if paper_noise is not None:
@@ -996,7 +1078,27 @@ def _apply_photo(
     bend_amount = None
     shape = None
     light = None
-    if "bend" in variations:
+    paper_folds = ()
+    if retail_paper:
+        fold_rng = stage_rng("fold")
+        paper_folds = tuple(
+            _PaperFold(
+                height=level + fold_rng.uniform(-0.026, 0.026),
+                strength=fold_rng.uniform(0.76, 1.25),
+                slope=fold_rng.uniform(-0.07, 0.07),
+            )
+            for level in (0.23, 0.46, 0.72)
+        )
+        bend_amount = config.bend
+    elif produce_frame:
+        fold_rng = stage_rng("fold")
+        fold = _PaperFold(
+            height=fold_rng.uniform(0.43, 0.56),
+            strength=fold_rng.uniform(0.45, 0.72),
+            slope=fold_rng.uniform(-0.028, 0.028),
+        )
+        bend_amount = config.bend
+    elif "bend" in variations:
         fold_rng = random.Random(f"{seed}:bend")
         height = fold_rng.uniform(0.01, 0.99)
         strength = fold_rng.uniform(0.05, 1.45) * fold_rng.choice((-1, 1))
@@ -1030,25 +1132,28 @@ def _apply_photo(
     else:
         bent = _bend(
             paper,
-            rng,
+            stage_rng("bend"),
             config,
-            middle_fold=fold if tight_portrait else None,
+            middle_fold=fold if tight_portrait and not restaurant_frame else None,
+            paper_folds=paper_folds,
             bend_amount=bend_amount,
         )
         surface_height = None
     bent, surface_height = _perspective_paper(
         bent,
-        rng,
+        stage_rng("perspective"),
         config,
-        tapered=tight_portrait,
+        tapered=tight_portrait and not produce_frame,
         pose_rng=perspective_rng,
         height_map=surface_height,
     )
+    roll_rng = stage_rng("roll")
     bent, surface_height = _rotate_paper(
         bent,
-        rng,
-        upright=tight_portrait,
+        roll_rng,
+        upright=tight_portrait or retail_paper,
         pose_rng=rotation_rng,
+        angle=roll_rng.uniform(0.6, 2.6) if produce_frame else None,
         height_map=surface_height,
     )
     if tight_portrait:
@@ -1058,23 +1163,32 @@ def _apply_photo(
         if surface_height is not None:
             surface_height = surface_height.crop(box)
     alpha = bent.getchannel("A")
-    lit_paper = _light(
-        bent.convert("RGB"),
-        rng,
-        config,
-        neutral=tight_portrait,
-        light_angle=math.atan2(light[1], light[0]) if light is not None else None,
-    )
-    bent = _finish(lit_paper, rng, config)
+    if retail_paper:
+        lit_paper = _retail_light(bent.convert("RGB"), stage_rng("light"), config.lighting)
+    else:
+        lit_paper = _light(
+            bent.convert("RGB"),
+            stage_rng("light"),
+            config,
+            neutral=tight_portrait,
+            light_angle=math.atan2(light[1], light[0]) if light is not None else None,
+        )
+    bent = _finish(lit_paper, stage_rng("finish"), config)
     bent.putalpha(alpha)
-    surface_rng = random.Random(f"{seed}:background") if "background" in variations else None
+    surface_rng = None
+    if produce_frame:
+        surface_rng = stage_rng("tabletop")
+    elif "background" in variations:
+        surface_rng = random.Random(f"{seed}:background")
     return _composite(
         bent,
-        rng,
+        stage_rng("framing"),
         config,
         frame_aspect=frame_aspect,
+        produce_frame=produce_frame,
         middle_fold=fold,
         bend_amount=bend_amount,
+        crop_to_paper=retail_paper,
         surface_rng=surface_rng,
         shadow_rng=random.Random(f"{seed}:shadow") if "shadow" in variations else None,
         height_map=surface_height,

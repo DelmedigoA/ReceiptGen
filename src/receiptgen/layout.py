@@ -58,6 +58,7 @@ class LayoutPreset(StrEnum):
     TABLE_SERVICE = "table-service"
     RESTAURANT_CHECK = "restaurant-check"
     RESTAURANT_CHECK_HEBREW = "restaurant-check-hebrew"
+    RETAIL = "retail"
     PRODUCE = "produce"
     INFINITE = "infinite"
 
@@ -76,6 +77,7 @@ CAMERA_PRESETS: Final = (
     LayoutPreset.FAST_FOOD_HEBREW,
     LayoutPreset.SETTLED_TICKET,
     LayoutPreset.CLOSED_BILL,
+    LayoutPreset.RETAIL,
 )
 
 
@@ -225,6 +227,19 @@ PRODUCE_SECTIONS: Final[tuple[Section, ...]] = (
     Section.SUMMARY,
     Section.PAYMENT,
     Section.RECEIPT_ID,
+    Section.FOOTER,
+)
+
+#: General merchandise checkout with a card block and transaction barcode.
+RETAIL_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.RECEIPT_ID,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.BARCODE,
+    Section.DATE,
     Section.FOOTER,
 )
 
@@ -512,6 +527,12 @@ _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
         text_size_divisor=IntRange(minimum=21, maximum=23),
         sections=FAST_FOOD_HEBREW_SECTIONS,
     ),
+    LayoutPreset.RETAIL: _PresetDefaults(
+        width=IntRange.exact(400),
+        height=IntRange.exact(750),
+        text_size_divisor=IntRange.exact(25),
+        sections=RETAIL_SECTIONS,
+    ),
 }
 
 
@@ -672,6 +693,11 @@ class LayoutConfig(BaseModel):
     def produce(cls) -> Self:
         """Return the English/US produce-market checkout."""
         return cls(preset=LayoutPreset.PRODUCE)
+
+    @classmethod
+    def retail(cls) -> Self:
+        """Opt into the bilingual general merchandise checkout layout."""
+        return cls(preset=LayoutPreset.RETAIL)
 
     def sample(
         self,

@@ -121,6 +121,7 @@ def _build_parser() -> argparse.ArgumentParser:
             "table-service",
             "restaurant-check",
             "restaurant-check-hebrew",
+            "retail",
             "produce",
             "infinite",
         ),
@@ -330,7 +331,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     fast_food_layout = args.layout in ("fast-food", "fast-food-hebrew")
     infinite_layout = args.layout == "infinite"
-    bilingual_layout = args.layout in BILINGUAL_RECEIPT_PRESETS
+    bilingual_layout = args.layout in BILINGUAL_RECEIPT_PRESETS or args.layout == "retail"
     table_service_layout = args.layout == "table-service"
     if args.language is not None and not (
         infinite_layout or bilingual_layout or table_service_layout
@@ -405,6 +406,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "restaurant-check-hebrew": LayoutConfig.restaurant_check_hebrew(),
             "produce": LayoutConfig.produce(),
             "infinite": LayoutConfig.infinite(language=args.language),
+            "retail": LayoutConfig.retail(),
         }[args.layout]
         if args.shuffle_sections:
             layout = layout.model_copy(
@@ -428,6 +430,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             content_settings["table_service_font"] = (
                 str(args.table_service_font) if args.table_service_font is not None else None
             )
+        if args.language is not None:
+            content_settings["language"] = args.language
         if args.items is not None:
             content_settings["min_items"], content_settings["max_items"] = args.items
         toggles = {None: True, "on": True, "off": False, "auto": "auto"}

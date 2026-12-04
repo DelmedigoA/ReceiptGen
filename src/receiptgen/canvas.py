@@ -240,10 +240,14 @@ class Canvas:
         """Move the cursor below the previous line, plus ``space`` pixels."""
         self.y += self._line_height + space
 
-    def barcode(self, number: str, *, width: int, font_path: Path) -> int:
+    def barcode(
+        self, number: str, *, width: int, font_path: Path, bars_height: int | None = None
+    ) -> int:
         """Paste a Code39 barcode at the cursor and return its height."""
         barcode_width = min(width, self.width)
-        image = render_code39(number, width=barcode_width, font_path=font_path)
+        image = render_code39(
+            number, width=barcode_width, font_path=font_path, bars_height=bars_height
+        )
         self._ensure_height(self.y + image.height + 1)
 
         x = (self.width - barcode_width) // 2

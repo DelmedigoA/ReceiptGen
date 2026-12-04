@@ -194,6 +194,16 @@ class ProduceCheckout(BaseModel):
     change: float = Field(ge=0)
 
 
+class RetailCheckout(BaseModel):
+    """Synthetic operator and card details printed on a retail receipt."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    operator: str
+    card_last_four: str
+    approval: str
+
+
 class ReceiptData(BaseModel):
     """All values used to compose one receipt and its metadata.
 
@@ -226,6 +236,7 @@ class ReceiptData(BaseModel):
         table_service: Table, invoice, discount, and savings for discounted checks.
         paid_restaurant: Selected tip and card settlement for paid checks.
         produce: Market hours and cash checkout details for produce receipts.
+        retail: Operator and masked card details for general retail receipts.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -267,6 +278,7 @@ class ReceiptData(BaseModel):
     table_service: TableServiceCheck | None = None
     paid_restaurant: PaidRestaurantCheck | None = None
     produce: ProduceCheckout | None = None
+    retail: RetailCheckout | None = None
 
     @model_validator(mode="after")
     def _validate_settled_ticket_totals(self) -> ReceiptData:
@@ -395,6 +407,8 @@ class ReceiptData(BaseModel):
                 "cafe_change_cents",
             ):
                 data.pop(key, None)
+        if self.retail is None:
+            data.pop("retail", None)
         return data
 
     def as_dict(self) -> dict[str, object]:

@@ -22,6 +22,7 @@ from .produce import ProduceRenderer
 from .renderer import ReceiptRenderer
 from .restaurant import RestaurantRenderer
 from .restaurant_check import RestaurantCheckRenderer
+from .retail import RetailRenderer
 from .settled_ticket import SettledTicketRenderer
 from .split_seat import SplitSeatRenderer
 from .table_service import TableServiceRenderer
@@ -96,6 +97,7 @@ class Receipt:
                 LayoutPreset.CAFE_NOTE: 0.78 if config.language == "english" else 0.9,
                 LayoutPreset.SPLIT_SEAT: 0.86 if config.language == "english" else 0.95,
                 LayoutPreset.COMALITO: 0.8,
+                LayoutPreset.RETAIL: 0.86,
             }.get(layout.preset, 1.0),
         )
         self._data: ReceiptData | None = None
@@ -130,6 +132,14 @@ class Receipt:
                 self._layout,
                 self._canvas,
                 language=self._config.language,
+            ).render()
+        elif self._layout.preset is LayoutPreset.RETAIL:
+            RetailRenderer(
+                data,
+                self._layout,
+                self._canvas,
+                barcode_font_path=self._barcode_font_path,
+                barcode_width=self._config.barcode_width,
             ).render()
         elif renderer := _PRESET_RENDERERS.get(self._layout.preset):
             renderer(data, self._layout, self._canvas).render()
