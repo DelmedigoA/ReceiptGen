@@ -271,6 +271,24 @@ class ReceiptConfig(BaseModel):
                 **values,
             }
 
+        if preset == LayoutPreset.SETTLED_TICKET:
+            language = values.get("language", "english")
+            hebrew = language == "hebrew"
+            defaults: dict[str, object] = {
+                "language": language,
+                "faker_locale": "he_IL" if hebrew else "en_US",
+                "direction": "rtl" if hebrew else "ltr",
+                "max_product_name_length": 30,
+                "min_items": 2,
+                "max_items": 2,
+                "vat_rate": 0.095,
+            }
+            if values.get("noise") is None:
+                defaults["noise"] = {"enabled": False}
+            if values.get("rotation") is None:
+                defaults["rotation"] = {"enabled": False}
+            return {**defaults, **values}
+
         if preset == LayoutPreset.RESTAURANT:
             return {
                 "language": "english",
@@ -312,12 +330,30 @@ class ReceiptConfig(BaseModel):
                 raise ValueError("infinite layout text size is too large for the allowed width")
             if self.semantic is not None and self.semantic.profile_id is not None:
                 raise ValueError("infinite layouts select a merchant profile for each transaction")
+        if self.layout.preset is LayoutPreset.SETTLED_TICKET and (
+            (self.language, self.direction) not in (("english", "ltr"), ("hebrew", "rtl"))
+        ):
+            raise ValueError("settled-ticket requires English LTR or Hebrew RTL content")
+        if (
+            self.layout.preset is LayoutPreset.SETTLED_TICKET
+            and self.semantic is not None
+            and self.semantic.enabled
+        ):
+            raise ValueError("settled-ticket does not use semantic merchant profiles")
         if (
             self.photo is not None
             and self.photo.enabled
-            and self.layout.preset not in (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW)
+            and self.layout.preset
+            not in (
+                LayoutPreset.FAST_FOOD,
+                LayoutPreset.FAST_FOOD_HEBREW,
+                LayoutPreset.SETTLED_TICKET,
+            )
         ):
-            raise ValueError("the camera pass is only available for the fast-food layouts")
+            raise ValueError(
+                "the camera pass is only available for the fast-food layouts "
+                "and settled-ticket layout"
+            )
         return self
 
     def sample_layout(self, rng: random.Random) -> Layout:

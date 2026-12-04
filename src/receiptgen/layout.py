@@ -48,6 +48,7 @@ class LayoutPreset(StrEnum):
     FAST_FOOD = "fast-food"
     FAST_FOOD_HEBREW = "fast-food-hebrew"
     RESTAURANT = "restaurant"
+    SETTLED_TICKET = "settled-ticket"
     PRODUCE = "produce"
     INFINITE = "infinite"
 
@@ -123,6 +124,18 @@ RESTAURANT_SECTIONS: Final[tuple[Section, ...]] = (
     Section.SUMMARY,
     Section.PAYMENT,
     Section.GRATUITY,
+)
+
+#: Section order used by a settled restaurant ticket.
+SETTLED_TICKET_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.ORDER_NUMBER,
+    Section.SEPARATOR,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.FOOTER,
 )
 
 #: Section order for a produce-market checkout with transaction details at the foot.
@@ -342,6 +355,12 @@ _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
         text_size_divisor=IntRange.exact(20),
         sections=RESTAURANT_SECTIONS,
     ),
+    LayoutPreset.SETTLED_TICKET: _PresetDefaults(
+        width=IntRange.exact(420),
+        height=IntRange.exact(620),
+        text_size_divisor=IntRange.exact(24),
+        sections=SETTLED_TICKET_SECTIONS,
+    ),
     LayoutPreset.PRODUCE: _PresetDefaults(
         width=IntRange(minimum=380, maximum=420),
         height=IntRange.exact(950),
@@ -465,6 +484,11 @@ class LayoutConfig(BaseModel):
     def restaurant(cls) -> Self:
         """Return the English/US table-service restaurant check."""
         return cls(preset=LayoutPreset.RESTAURANT)
+
+    @classmethod
+    def settled_ticket(cls) -> Self:
+        """Return the bilingual settled restaurant-ticket layout."""
+        return cls(preset=LayoutPreset.SETTLED_TICKET)
 
     @classmethod
     def produce(cls) -> Self:

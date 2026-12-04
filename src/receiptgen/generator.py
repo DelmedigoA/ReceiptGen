@@ -33,6 +33,17 @@ _FAST_FOOD_PHOTO = PhotoConfig(
     blur=0.38,
     jpeg_quality=90,
 )
+_SETTLED_TICKET_PHOTO = PhotoConfig(
+    scale=1.42,
+    margin=0.12,
+    bend=0.26,
+    shadow=0.48,
+    lighting=0.20,
+    fade=0.16,
+    grain=1.2,
+    blur=0.40,
+    jpeg_quality=89,
+)
 _FAST_FOOD_FONT_FILES = {
     "share-tech-mono": "fast_food/fonts/ShareTechMono-Regular.ttf",
     "till-check-mono": "restaurant/fonts/TillCheckMono-Regular.ttf",
@@ -139,6 +150,17 @@ class ReceiptGenerator:
                         for name in _HEBREW_FAST_FOOD_FONT_CANDIDATES
                     ),
                 )
+        if preset is LayoutPreset.SETTLED_TICKET:
+            catalog_language = (
+                "english/restaurant" if catalog_language == "english" else "hebrew/fast_food"
+            )
+            if fonts is None:
+                face = (
+                    language_dir("english") / _TILL_CHECK_MONO
+                    if catalog_language == "english/restaurant"
+                    else language_dir("hebrew") / "fonts/Heebo-Medium.ttf"
+                )
+                fonts = FontBook(paths=(face,))
         if preset is LayoutPreset.RESTAURANT and catalog_language == "english":
             catalog_language = "english/restaurant"
             if fonts is None:
@@ -212,9 +234,18 @@ class ReceiptGenerator:
                 "a produce layout and produce generator configuration are required together"
             )
         fast_food = layout.preset in (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW)
+        settled_ticket = layout.preset is LayoutPreset.SETTLED_TICKET
         photo_config = self.config.photo
-        if not fast_food and photo_config is not None and photo_config.enabled:
-            raise ValueError("the camera pass is only available for the fast-food layouts")
+        if (
+            not fast_food
+            and not settled_ticket
+            and photo_config is not None
+            and photo_config.enabled
+        ):
+            raise ValueError(
+                "the camera pass is only available for the fast-food layouts "
+                "and settled-ticket layout"
+            )
         hebrew_fast_food = layout.preset is LayoutPreset.FAST_FOOD_HEBREW
         style = self.config.fast_food
         if fast_food:
@@ -243,6 +274,8 @@ class ReceiptGenerator:
                 )
         elif produce:
             font_path = self._fonts.choose(random.Random(f"{seed}:produce:font"))
+        elif settled_ticket and not self._custom_fonts:
+            font_path = self._fonts.paths[0]
         else:
             if self.config.language == "hebrew" and not self._custom_fonts:
                 font_path = language_dir("hebrew") / _HEBREW_DEFAULT_FONT
@@ -274,6 +307,10 @@ class ReceiptGenerator:
                 edge_print=_fast_food_toggle(style.edge_print, seed, "edge-print"),
                 variations=style.variations,
             )
+        elif settled_ticket:
+            overrides = photo_config.model_dump(exclude_unset=True) if photo_config else {}
+            photo_config = _SETTLED_TICKET_PHOTO.model_copy(update=overrides)
+            decorate = None
         else:
             decorate = None
             if photo_config is None:
@@ -308,7 +345,7 @@ class ReceiptGenerator:
                 seed=photo_seed,
                 decorate=decorate,
                 frame_aspect=0.75,
-                variations=style.variations,
+                variations=style.variations if fast_food else (),
                 paper_noise=partial(apply_noise, config=noise, seed=noise_seed)
                 if noisy and noise.scope == "receipt"
                 else None,

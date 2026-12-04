@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from . import __version__
+from .catalog import FontBook
 from .config import (
     FAST_FOOD_FONTS,
     FAST_FOOD_VARIATIONS,
@@ -110,20 +111,27 @@ def _build_parser() -> argparse.ArgumentParser:
             "fast-food",
             "fast-food-hebrew",
             "restaurant",
+            "settled-ticket",
             "produce",
             "infinite",
         ),
         default="random",
         help=(
-            "receipt layout (thermal, fast-food, fast-food-hebrew, restaurant, and produce "
-            "use their own locale defaults)"
+            "receipt layout (thermal, fast-food, fast-food-hebrew, restaurant, settled-ticket, "
+            "and produce use their own locale defaults)"
         ),
     )
     parser.add_argument(
         "--language",
         choices=("english", "hebrew"),
         default=None,
-        help="pin the language for --layout infinite (default: seed-selected per receipt)",
+        help=(
+            "pin the language for --layout infinite or settled-ticket "
+            "(default: English for settled-ticket)"
+        ),
+    )
+    parser.add_argument(
+        "--settled-ticket-font", type=Path, help="font file for the settled-ticket layout"
     )
     parser.add_argument(
         "--shuffle-sections",
@@ -159,10 +167,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--photo",
         action=argparse.BooleanOptionalAction,
         default=None,
-        help=(
-            "apply the camera pass; only valid for the fast-food layouts, where "
-            "it is enabled by default"
-        ),
+        help=("apply the camera pass; enabled by default for fast-food and settled-ticket layouts"),
     )
     parser.add_argument(
         "--background",
@@ -308,16 +313,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     fast_food_layout = args.layout in ("fast-food", "fast-food-hebrew")
     infinite_layout = args.layout == "infinite"
-    if args.language is not None and not infinite_layout:
-        parser.error("--language requires --layout infinite")
+    if args.language is not None and not infinite_layout and args.layout != "settled-ticket":
+        parser.error("--language requires --layout infinite or --layout settled-ticket")
+    if args.settled_ticket_font is not None and args.layout != "settled-ticket":
+        parser.error("--settled-ticket-font requires --layout settled-ticket")
     if infinite_layout and args.shuffle_sections:
         parser.error("--shuffle-sections cannot be combined with --layout infinite")
     if infinite_layout and args.photo is True:
-        parser.error("--photo is only available for the fast-food layouts")
+        parser.error("--photo is only available for fast-food and settled-ticket layouts")
     if infinite_layout and args.profile is not None:
         parser.error("--profile cannot be combined with --layout infinite")
-    if args.background is not None and not fast_food_layout:
-        parser.error("--background requires a fast-food layout")
+    if args.background is not None and not fast_food_layout and args.layout != "settled-ticket":
+        parser.error("--background requires a fast-food layout or the settled-ticket layout")
     if not fast_food_layout and any(
         (
             args.fast_food_font,
@@ -352,6 +359,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "fast-food": LayoutConfig.fast_food(),
             "fast-food-hebrew": LayoutConfig.fast_food_hebrew(),
             "restaurant": LayoutConfig.restaurant(),
+            "settled-ticket": LayoutConfig.settled_ticket(),
             "produce": LayoutConfig.produce(),
             "infinite": LayoutConfig.infinite(language=args.language),
         }[args.layout]
@@ -370,6 +378,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "min_items": 4,
                 "vat_rate": 0.0825,
             }
+        if args.language is not None and args.layout == "settled-ticket":
+            content_settings["language"] = args.language
         if args.items is not None:
             content_settings["min_items"], content_settings["max_items"] = args.items
         toggles = {None: True, "on": True, "off": False, "auto": "auto"}
@@ -400,7 +410,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             semantic=SemanticConfig(enabled=args.semantic, profile_id=args.profile),
             **content_settings,
         )
-        generator = ReceiptGenerator(config=config, seed=args.seed)
+        generator = ReceiptGenerator(
+            config=config,
+            seed=args.seed,
+            fonts=FontBook(paths=(args.settled_ticket_font,)) if args.settled_ticket_font else None,
+        )
     except (ValueError, FileNotFoundError) as exc:
         parser.error(str(exc))
 

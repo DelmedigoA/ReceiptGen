@@ -16,6 +16,7 @@ from .models import ReceiptData
 from .produce import ProduceRenderer
 from .renderer import ReceiptRenderer
 from .restaurant import RestaurantRenderer
+from .settled_ticket import SettledTicketRenderer
 
 
 class Receipt:
@@ -55,12 +56,17 @@ class Receipt:
             height=layout.height,
             font_path=font_path,
             direction=config.direction,
-            ink={LayoutPreset.RESTAURANT: 55, LayoutPreset.PRODUCE: 32}.get(layout.preset, BLACK),
+            ink={
+                LayoutPreset.RESTAURANT: 55,
+                LayoutPreset.PRODUCE: 32,
+                LayoutPreset.SETTLED_TICKET: 45,
+            }.get(layout.preset, BLACK),
             horizontal_scale={
                 LayoutPreset.FAST_FOOD: 0.75,
                 LayoutPreset.FAST_FOOD_HEBREW: 0.82,
                 LayoutPreset.RESTAURANT: 0.64,
                 LayoutPreset.PRODUCE: 0.83,
+                LayoutPreset.SETTLED_TICKET: 0.64 if config.language == "english" else 0.78,
             }.get(layout.preset, 1.0),
         )
         self._data: ReceiptData | None = None
@@ -84,6 +90,8 @@ class Receipt:
         )
         if self._layout.preset is LayoutPreset.RESTAURANT:
             RestaurantRenderer(data, self._layout, self._canvas).render()
+        elif self._layout.preset is LayoutPreset.SETTLED_TICKET:
+            SettledTicketRenderer(data, self._layout, self._canvas).render()
         elif self._layout.preset is LayoutPreset.PRODUCE:
             ProduceRenderer(data, self._layout, self._canvas).render()
         else:

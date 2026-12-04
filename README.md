@@ -230,3 +230,19 @@ face explicitly; English fast-food faces are rejected for this preset. The same
 `--vary-fast-food`, `--stickers`, `--edge-print`, and `--items` options apply.
 
 [before and after examples](docs/examples/fast-food-hebrew/) use seed 22.
+
+### Settled ticket
+
+The opt-in `settled-ticket` preset renders a paid restaurant order in English
+or Hebrew, with a bold server and station row, cash tender and change, and
+settlement timestamps. Examples: [English image](docs/examples/settled-ticket/english.png)
+([JSON](docs/examples/settled-ticket/english.json)) and
+[Hebrew image](docs/examples/settled-ticket/hebrew.png)
+([JSON](docs/examples/settled-ticket/hebrew.json)).
+
+```sh
+uv run receiptgen --layout settled-ticket --language english --seed 208 --items 2 --no-photo --no-noise --no-rotation --json -o settled.png
+```
+
+See the [reference notes](docs/receipts/settled-ticket.md) for provenance and
+visual review status.
