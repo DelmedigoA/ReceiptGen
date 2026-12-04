@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+from copy import deepcopy
 
 import numpy as np
 from augraphy import (
@@ -239,6 +240,11 @@ DEFAULT_EFFECTS: dict[str, dict[str, object]] = {
     },
 }
 
+LOAD_DEFAULTS = deepcopy(DEFAULT_EFFECTS)
+LOAD_DEFAULTS["DirtyDrum"]["enabled"] = True
+LOAD_DEFAULTS["Letterpress"]["enabled"] = True
+LOAD_DEFAULTS["Letterpress"]["parameters"]["blur"] = 0
+
 _LIST_ARGUMENTS = {"scribbles_brightness_change"}
 
 
@@ -269,14 +275,16 @@ def _effects_from_payload(payload: dict[str, object]) -> dict[str, dict[str, obj
     return effects
 
 
-def render_noise_playground(payload: dict[str, object], *, seed: int = 7) -> Image.Image:
+def render_noise_playground(
+    payload: dict[str, object], *, receipt_seed: int = 7, noise_seed: int = 7
+) -> Image.Image:
     """Render one fixed receipt using the editable noise effect settings."""
     effects = _effects_from_payload(payload)
     receipt = generate_receipt(
         ReceiptConfig(layout=LayoutConfig.retail(), noise=NoiseConfig(enabled=False)),
-        seed=seed,
+        seed=receipt_seed,
     )
-    rng = random.Random(seed ^ 0xD3634A3)
+    rng = random.Random(noise_seed)
 
     def chance(name: str) -> float:
         effect = effects[name]
@@ -314,5 +322,5 @@ def render_noise_playground(payload: dict[str, object], *, seed: int = 7) -> Ima
         augmentation(**effects[name]["parameters"], p=chance(name))
         for name, augmentation in additional.items()
     )
-    pipeline = AugraphyPipeline(ink_phase=ink_phase, random_seed=(seed % (2**31 - 1)) or 1)
+    pipeline = AugraphyPipeline(ink_phase=ink_phase, random_seed=(noise_seed % (2**31 - 1)) or 1)
     return Image.fromarray(pipeline(np.asarray(receipt.image.convert("RGB"))))

@@ -15,7 +15,7 @@ from pathlib import Path
 from threading import Lock
 from typing import Annotated, Literal
 
-from examples.noise_playground import DEFAULT_EFFECTS, render_noise_playground
+from examples.noise_playground import DEFAULT_EFFECTS, LOAD_DEFAULTS, render_noise_playground
 from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
@@ -61,18 +61,18 @@ def noise_playground() -> FileResponse:
 
 @app.get("/api/noise-playground/settings")
 def noise_playground_settings() -> dict[str, object]:
-    """Return defaults for every editable noise effect."""
-    return DEFAULT_EFFECTS
+    """Return disabled settings and the first loadable default profile."""
+    return {"effects": DEFAULT_EFFECTS, "load_defaults": LOAD_DEFAULTS}
 
 
 @app.post("/api/noise-playground/render")
 def render_noise_playground_image(settings: dict[str, object]) -> Response:
     """Render one receipt with browser-edited noise settings."""
     try:
-        seed = int(settings.get("seed", 7))
-        if not 0 <= seed <= _MAX_SEED:
-            raise ValueError(f"Seed must be between 0 and {_MAX_SEED}")
-        image = render_noise_playground(settings, seed=seed)
+        noise_seed = int(settings.get("noise_seed", 7))
+        if not 0 <= noise_seed <= _MAX_SEED:
+            raise ValueError(f"Noise seed must be between 0 and {_MAX_SEED}")
+        image = render_noise_playground(settings, noise_seed=noise_seed)
     except (TypeError, ValueError, KeyError) as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     with BytesIO() as output:
