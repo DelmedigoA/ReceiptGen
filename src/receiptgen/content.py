@@ -13,6 +13,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from faker import Faker
 
+from . import cafe_note, closed_bill, grocery_vat, split_seat
 from .catalog import Catalog
 from .config import ReceiptConfig
 from .identifiers import (
@@ -38,6 +39,13 @@ from .models import (
     SettledTicketDetails,
 )
 
+_RECEIPT_BUILDERS = {
+    LayoutPreset.SPLIT_SEAT: split_seat.build_data,
+    LayoutPreset.GROCERY_VAT: grocery_vat.build_data,
+    LayoutPreset.CAFE_NOTE: cafe_note.build_data,
+    LayoutPreset.CLOSED_BILL: closed_bill.build_data,
+}
+
 
 def build_receipt_data(
     config: ReceiptConfig,
@@ -49,9 +57,11 @@ def build_receipt_data(
 ) -> ReceiptData:
     """Generate every value needed to draw one receipt.
 
-    The ``seed`` keyword is used by the semantic path. Legacy generation keeps
-    its original random draw order.
+    The semantic and bilingual layouts use ``seed`` for independent streams.
+    Legacy generation keeps its original random draw order.
     """
+    if builder := _RECEIPT_BUILDERS.get(preset):
+        return builder(config, seed=seed if seed is not None else rng.getrandbits(32))
     if preset is LayoutPreset.PRODUCE or (config.semantic is not None and config.semantic.enabled):
         from .semantics import build_semantic_data
 

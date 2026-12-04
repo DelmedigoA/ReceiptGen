@@ -1,0 +1,281 @@
+{
+  "seed": 108,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "english.png",
+  "layout": {
+    "preset": "grocery-vat",
+    "width": 398,
+    "height": 920,
+    "text_size": 18,
+    "sections": [
+      "store",
+      "details",
+      "items",
+      "summary",
+      "payment",
+      "footer"
+    ]
+  },
+  "store": "Orchard Lane Grocers",
+  "date": "27/01/2026",
+  "receipt_id": "4587",
+  "branch": "003",
+  "checkout": "003",
+  "phone": "+27 11 555 1883",
+  "fax": "",
+  "address": "211 Willow Road\nFairhaven, 0000",
+  "email": "",
+  "domain": "orchardlanegrocers.example",
+  "items": [
+    {
+      "code": "551634",
+      "name": "APPLES LOOSE",
+      "quantity": 0.984,
+      "unit_price": 16.73,
+      "total": 16.46,
+      "weighed": true,
+      "weighed_price": null,
+      "weight_unit": "kg"
+    },
+    {
+      "code": "368495",
+      "name": "DARK CHOC BAR",
+      "quantity": 4.0,
+      "unit_price": 19.75,
+      "total": 79.0,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "542196",
+      "name": "BROWN BREAD",
+      "quantity": 2.0,
+      "unit_price": 18.73,
+      "total": 37.46,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "279553",
+      "name": "ALMOND CHOC BAR",
+      "quantity": 1.0,
+      "unit_price": 14.23,
+      "total": 14.23,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "424841",
+      "name": "TOMATOES",
+      "quantity": 0.868,
+      "unit_price": 12.84,
+      "total": 11.15,
+      "weighed": true,
+      "weighed_price": null,
+      "weight_unit": "kg"
+    },
+    {
+      "code": "256129",
+      "name": "BANANAS LOOSE",
+      "quantity": 1.252,
+      "unit_price": 13.14,
+      "total": 16.45,
+      "weighed": true,
+      "weighed_price": null,
+      "weight_unit": "kg"
+    },
+    {
+      "code": "995733",
+      "name": "CHEDDAR CHEESE",
+      "quantity": 1.0,
+      "unit_price": 30.57,
+      "total": 30.57,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "665809",
+      "name": "ENGLISH CUCUMBER",
+      "quantity": 1.0,
+      "unit_price": 13.81,
+      "total": 13.81,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "331265",
+      "name": "RED GRAPES TUB",
+      "quantity": 1.0,
+      "unit_price": 28.26,
+      "total": 28.26,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "346872",
+      "name": "MILK CHOC BAR",
+      "quantity": 1.0,
+      "unit_price": 14.67,
+      "total": 14.67,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "219106",
+      "name": "CARRIER BAG",
+      "quantity": 1.0,
+      "unit_price": 1.44,
+      "total": 1.44,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "965195",
+      "name": "SUNFLOWER OIL",
+      "quantity": 1.0,
+      "unit_price": 20.24,
+      "total": 20.24,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "284351",
+      "name": "POTATOES",
+      "quantity": 4.0,
+      "unit_price": 26.6,
+      "total": 106.4,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "628746",
+      "name": "ORANGE JUICE",
+      "quantity": 1.0,
+      "unit_price": 32.9,
+      "total": 32.9,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 400.5,
+  "vat_rate": 0.15,
+  "vat": 22.54,
+  "total": 423.04,
+  "barcode": "4587",
+  "time": "10:42",
+  "payment_method": "CARD",
+  "grocery_vat": {
+    "currency": "ZAR",
+    "vat_number": "0087481423",
+    "slip_number": "4587",
+    "till_number": "003",
+    "cashier_id": "673",
+    "cashier": "NOAH",
+    "tendered": 423.04,
+    "change": 0.0,
+    "item_details": [
+      {
+        "pack_size": "",
+        "tax_code": "*",
+        "weight_kg": 0.984,
+        "price_per_kg": 16.73
+      },
+      {
+        "pack_size": "85GR",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "700GR",
+        "tax_code": "*",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "80GR",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "1KG",
+        "tax_code": "*",
+        "weight_kg": 0.868,
+        "price_per_kg": 12.84
+      },
+      {
+        "pack_size": "",
+        "tax_code": "*",
+        "weight_kg": 1.252,
+        "price_per_kg": 13.14
+      },
+      {
+        "pack_size": "250GR",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "1'S",
+        "tax_code": "*",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "TUB",
+        "tax_code": "*",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "80GR",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "24L",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "375ML",
+        "tax_code": "*",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "2KG",
+        "tax_code": "*",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "1L",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      }
+    ],
+    "vat_breakdown": [
+      {
+        "tax_code": "*",
+        "rate": 0.0,
+        "net": 250.23,
+        "vat": 0.0,
+        "gross": 250.23
+      },
+      {
+        "tax_code": "A",
+        "rate": 0.15,
+        "net": 150.27,
+        "vat": 22.54,
+        "gross": 172.81
+      }
+    ]
+  }
+}

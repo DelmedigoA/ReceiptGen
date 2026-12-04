@@ -100,12 +100,10 @@ checks. Semantic and produce receipts draw their menus from merchant profiles.
 
 ## Capture defaults
 
-Receipts render flat by default with scanner noise and rotation. The English
-and Hebrew fast-food presets are the only layouts that use the bundled
-light-wood tabletop. The camera pass is unavailable for every other preset;
-`--photo` and `PhotoConfig(enabled=True)` are rejected there. There are no
-procedural or alternate backgrounds. The fast-food camera path is unchanged, so
-existing fast-food seeds still render byte-for-byte.
+Most presets render flat by default. English and Hebrew fast-food use the
+camera pass by default. The settled ticket and closed bill can also use it via
+`--photo` or `PhotoConfig(enabled=True)`. All camera receipts use the bundled
+light-wood tabletop.
 
 ## Generate a produce receipt
 
@@ -231,18 +229,24 @@ face explicitly; English fast-food faces are rejected for this preset. The same
 
 [before and after examples](docs/examples/fast-food-hebrew/) use seed 22.
 
-### Settled ticket
+## Generate an English or Hebrew specialty receipt
 
-The opt-in `settled-ticket` preset renders a paid restaurant order in English
-or Hebrew, with a bold server and station row, cash tender and change, and
-settlement timestamps. Examples: [English image](docs/examples/settled-ticket/english.png)
-([JSON](docs/examples/settled-ticket/english.json)) and
-[Hebrew image](docs/examples/settled-ticket/hebrew.png)
-([JSON](docs/examples/settled-ticket/hebrew.json)).
+The following presets are opt-in. Choose the print language with `--language`
+or the `ReceiptConfig.language` field. Each example has a matching JSON sidecar.
+
+| Preset | Printed structure | English | Hebrew |
+| --- | --- | --- | --- |
+| `settled-ticket` | Phone order with a prominent settled status, tender, change, ticket number, and two timestamps | [Image](docs/examples/settled-ticket/english.png) · [JSON](docs/examples/settled-ticket/english.json) | [Image](docs/examples/settled-ticket/hebrew.png) · [JSON](docs/examples/settled-ticket/hebrew.json) |
+| `split-seat` | USD table check with long asterisk dividers, subtotals and tax by guest, and a combined balance | [Image](docs/examples/split-seat/english.png) · [JSON](docs/examples/split-seat/english.json) | [Image](docs/examples/split-seat/hebrew.png) · [JSON](docs/examples/split-seat/hebrew.json) |
+| `grocery-vat` | ZAR checkout with pack sizes, a weighed row, and a separate VAT table | [Image](docs/examples/grocery-vat/english.png) · [JSON](docs/examples/grocery-vat/english.json) | [Image](docs/examples/grocery-vat/hebrew.png) · [JSON](docs/examples/grocery-vat/hebrew.json) |
+| `cafe-note` | French café check with a slanted wordmark, euro total, and tax-inclusive prices | [Image](docs/examples/cafe-note/english.png) · [JSON](docs/examples/cafe-note/english.json) | [Image](docs/examples/cafe-note/hebrew.png) · [JSON](docs/examples/cafe-note/hebrew.json) |
+| `closed-bill` | Crêperie check with whole-rupiah amounts, cash tender, change, and a closing timestamp | [Image](docs/examples/closed-bill/english.png) · [JSON](docs/examples/closed-bill/english.json) | [Image](docs/examples/closed-bill/hebrew.png) · [JSON](docs/examples/closed-bill/hebrew.json) |
 
 ```sh
-uv run receiptgen --layout settled-ticket --language english --seed 208 --items 2 --no-photo --no-noise --no-rotation --json -o settled.png
+uv run receiptgen --layout split-seat --language hebrew --seed 50 --items 5 \
+  --no-photo --no-noise --no-rotation --json -o split-seat.png
 ```
 
-See the [reference notes](docs/receipts/settled-ticket.md) for provenance and
-visual review status.
+Use `--font PATH` to supply a body typeface. The fonts must support the selected
+language. The [layout review notes](docs/receipts/README.md) provide each
+example's seed, item count, reference, and variation details.

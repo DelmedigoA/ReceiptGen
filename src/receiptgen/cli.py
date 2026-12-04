@@ -20,7 +20,7 @@ from .config import (
     SemanticConfig,
 )
 from .generator import GeneratedReceipt, ReceiptGenerator
-from .layout import LayoutConfig
+from .layout import BILINGUAL_RECEIPT_PRESETS, CAMERA_PRESETS, LayoutConfig
 
 _SUFFIX_FORMATS = {".png": "png", ".jpg": "jpeg", ".jpeg": "jpeg", ".pdf": "pdf"}
 _EXTENSIONS = {"png": "png", "jpeg": "jpg", "pdf": "pdf"}
@@ -112,25 +112,30 @@ def _build_parser() -> argparse.ArgumentParser:
             "fast-food-hebrew",
             "restaurant",
             "settled-ticket",
+            "split-seat",
+            "grocery-vat",
+            "cafe-note",
+            "closed-bill",
             "produce",
             "infinite",
         ),
         default="random",
-        help=(
-            "receipt layout (thermal, fast-food, fast-food-hebrew, restaurant, settled-ticket, "
-            "and produce use their own locale defaults)"
-        ),
+        help="receipt layout; opt-in layouts use their own locale defaults",
     )
     parser.add_argument(
         "--language",
         choices=("english", "hebrew"),
         default=None,
         help=(
-            "pin the language for --layout infinite or settled-ticket "
-            "(default: English for settled-ticket)"
+            "pin the language for infinite, settled-ticket, split-seat, grocery-vat, "
+            "cafe-note, or closed-bill (default: English except infinite)"
         ),
     )
-    parser.add_argument(
+    font_group = parser.add_mutually_exclusive_group()
+    font_group.add_argument(
+        "--font", type=Path, help="body font file for a bilingual receipt layout"
+    )
+    font_group.add_argument(
         "--settled-ticket-font", type=Path, help="font file for the settled-ticket layout"
     )
     parser.add_argument(
@@ -167,14 +172,16 @@ def _build_parser() -> argparse.ArgumentParser:
         "--photo",
         action=argparse.BooleanOptionalAction,
         default=None,
-        help=("apply the camera pass; enabled by default for fast-food and settled-ticket layouts"),
+        help=(
+            "apply the camera pass to fast-food, settled-ticket, or closed-bill "
+            "(default: enabled for fast-food only)"
+        ),
     )
     parser.add_argument(
         "--background",
         choices=("light-wood",),
         help=(
-            "enable the camera pass with the bundled light-wood tabletop; "
-            "only valid for the fast-food layouts"
+            "enable the bundled light-wood tabletop for fast-food, settled-ticket, or closed-bill"
         ),
     )
     parser.add_argument(
@@ -313,18 +320,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     fast_food_layout = args.layout in ("fast-food", "fast-food-hebrew")
     infinite_layout = args.layout == "infinite"
-    if args.language is not None and not infinite_layout and args.layout != "settled-ticket":
-        parser.error("--language requires --layout infinite or --layout settled-ticket")
+    bilingual_layout = args.layout in BILINGUAL_RECEIPT_PRESETS
+    if args.language is not None and not (infinite_layout or bilingual_layout):
+        parser.error("--language requires infinite or a bilingual receipt layout")
+    if args.font is not None and not bilingual_layout:
+        parser.error("--font requires a bilingual receipt layout")
     if args.settled_ticket_font is not None and args.layout != "settled-ticket":
         parser.error("--settled-ticket-font requires --layout settled-ticket")
     if infinite_layout and args.shuffle_sections:
         parser.error("--shuffle-sections cannot be combined with --layout infinite")
-    if infinite_layout and args.photo is True:
-        parser.error("--photo is only available for fast-food and settled-ticket layouts")
+    if args.layout not in CAMERA_PRESETS:
+        if args.background is not None:
+            parser.error("--background requires a fast-food layout, settled-ticket, or closed-bill")
+        if args.photo is True:
+            parser.error("--photo requires a fast-food layout, settled-ticket, or closed-bill")
     if infinite_layout and args.profile is not None:
         parser.error("--profile cannot be combined with --layout infinite")
-    if args.background is not None and not fast_food_layout and args.layout != "settled-ticket":
-        parser.error("--background requires a fast-food layout or the settled-ticket layout")
     if not fast_food_layout and any(
         (
             args.fast_food_font,
@@ -360,6 +371,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             "fast-food-hebrew": LayoutConfig.fast_food_hebrew(),
             "restaurant": LayoutConfig.restaurant(),
             "settled-ticket": LayoutConfig.settled_ticket(),
+            "split-seat": LayoutConfig.split_seat(),
+            "grocery-vat": LayoutConfig.grocery_vat(),
+            "cafe-note": LayoutConfig.cafe_note(),
+            "closed-bill": LayoutConfig.closed_bill(),
             "produce": LayoutConfig.produce(),
             "infinite": LayoutConfig.infinite(language=args.language),
         }[args.layout]
@@ -378,7 +393,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "min_items": 4,
                 "vat_rate": 0.0825,
             }
-        if args.language is not None and args.layout == "settled-ticket":
+        if args.language is not None and bilingual_layout:
             content_settings["language"] = args.language
         if args.items is not None:
             content_settings["min_items"], content_settings["max_items"] = args.items
@@ -410,10 +425,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             semantic=SemanticConfig(enabled=args.semantic, profile_id=args.profile),
             **content_settings,
         )
+        font = args.font or args.settled_ticket_font
         generator = ReceiptGenerator(
             config=config,
             seed=args.seed,
-            fonts=FontBook(paths=(args.settled_ticket_font,)) if args.settled_ticket_font else None,
+            fonts=FontBook(paths=(font,)) if font else None,
         )
     except (ValueError, FileNotFoundError) as exc:
         parser.error(str(exc))

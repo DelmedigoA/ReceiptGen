@@ -7,7 +7,23 @@ from typing import Literal, Self, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .layout import INFINITE_MIN_WIDTH, INFINITE_WIDTH_RANGE, Layout, LayoutConfig, LayoutPreset
+from .layout import (
+    BILINGUAL_RECEIPT_PRESETS,
+    CAMERA_PRESETS,
+    INFINITE_MIN_WIDTH,
+    INFINITE_WIDTH_RANGE,
+    Layout,
+    LayoutConfig,
+    LayoutPreset,
+)
+
+_BILINGUAL_CONTENT_DEFAULTS = {
+    LayoutPreset.SETTLED_TICKET: ("en_US", 2, 2, 0.095),
+    LayoutPreset.SPLIT_SEAT: ("en_US", 5, 8, 0.07),
+    LayoutPreset.GROCERY_VAT: ("en_ZA", 10, 14, 0.15),
+    LayoutPreset.CAFE_NOTE: ("fr_FR", 3, 3, 0.10),
+    LayoutPreset.CLOSED_BILL: ("id_ID", 5, 5, 0.0),
+}
 
 
 class NoiseConfig(BaseModel):
@@ -57,9 +73,8 @@ class PhotoConfig(BaseModel):
 
     The pass turns a flat rendered receipt into a phone-photo scene: colored
     thermal paper, a bent page, the bundled light-wood tabletop, a contact
-    shadow, uneven lighting, and JPEG grain. It is available only for the
-    English and Hebrew fast-food layouts. Every other preset renders flat with
-    scanner noise and rotation.
+    shadow, uneven lighting, and JPEG grain. It is available for both fast-food
+    layouts, the settled ticket, and the closed bill.
 
     Attributes:
         enabled: Apply the photo pass. Disabled leaves a flat rendered image.
@@ -187,14 +202,13 @@ class ReceiptConfig(BaseModel):
             names from its merchant profiles to the available width.
         min_items: Fewest line items on a receipt.
         max_items: Most line items on a receipt.
-        vat_rate: VAT rate added to the item subtotal.
+        vat_rate: Tax rate. Grocery VAT and café prices already include tax.
         barcode_width: Rendered barcode width, clamped to the canvas width.
         noise: Scanner-noise settings.
         rotation: 2D and perspective rotation settings.
         photo: Camera-pass settings. ``None`` enables it for both fast-food
-            layouts and leaves every other preset flat. Enabling it for any
-            other preset is rejected; the pass always uses the bundled
-            light-wood tabletop.
+            layouts. The settled ticket and closed bill support explicit
+            enablement. The pass always uses the bundled light-wood tabletop.
         fast_food: Appearance overrides for both fast-food layouts.
         semantic: Opt-in coherent merchant and transaction generation.
     """
@@ -271,21 +285,21 @@ class ReceiptConfig(BaseModel):
                 **values,
             }
 
-        if preset == LayoutPreset.SETTLED_TICKET:
+        if preset in BILINGUAL_RECEIPT_PRESETS:
+            market, minimum, maximum, rate = _BILINGUAL_CONTENT_DEFAULTS[preset]
             language = values.get("language", "english")
             hebrew = language == "hebrew"
             defaults: dict[str, object] = {
                 "language": language,
-                "faker_locale": "he_IL" if hebrew else "en_US",
+                "faker_locale": "he_IL" if hebrew else market,
                 "direction": "rtl" if hebrew else "ltr",
                 "max_product_name_length": 30,
-                "min_items": 2,
-                "max_items": 2,
-                "vat_rate": 0.095,
+                "min_items": minimum,
+                "max_items": maximum,
+                "vat_rate": rate,
             }
-            if values.get("noise") is None:
+            if preset == LayoutPreset.SETTLED_TICKET:
                 defaults["noise"] = {"enabled": False}
-            if values.get("rotation") is None:
                 defaults["rotation"] = {"enabled": False}
             return {**defaults, **values}
 
@@ -330,29 +344,23 @@ class ReceiptConfig(BaseModel):
                 raise ValueError("infinite layout text size is too large for the allowed width")
             if self.semantic is not None and self.semantic.profile_id is not None:
                 raise ValueError("infinite layouts select a merchant profile for each transaction")
-        if self.layout.preset is LayoutPreset.SETTLED_TICKET and (
+        preset = self.layout.preset
+        if preset in BILINGUAL_RECEIPT_PRESETS and (
             (self.language, self.direction) not in (("english", "ltr"), ("hebrew", "rtl"))
         ):
-            raise ValueError("settled-ticket requires English LTR or Hebrew RTL content")
+            raise ValueError(f"{preset.value} requires English LTR or Hebrew RTL content")
+        if preset is LayoutPreset.CLOSED_BILL and self.vat_rate != 0.0:
+            raise ValueError("the closed-bill layout uses a zero tax rate")
         if (
-            self.layout.preset is LayoutPreset.SETTLED_TICKET
+            preset in BILINGUAL_RECEIPT_PRESETS
             and self.semantic is not None
             and self.semantic.enabled
         ):
-            raise ValueError("settled-ticket does not use semantic merchant profiles")
-        if (
-            self.photo is not None
-            and self.photo.enabled
-            and self.layout.preset
-            not in (
-                LayoutPreset.FAST_FOOD,
-                LayoutPreset.FAST_FOOD_HEBREW,
-                LayoutPreset.SETTLED_TICKET,
-            )
-        ):
+            raise ValueError(f"{preset.value} does not use semantic merchant profiles")
+        if self.photo is not None and self.photo.enabled and preset not in CAMERA_PRESETS:
             raise ValueError(
                 "the camera pass is only available for the fast-food layouts "
-                "and settled-ticket layout"
+                "and the settled-ticket and closed-bill layouts"
             )
         return self
 

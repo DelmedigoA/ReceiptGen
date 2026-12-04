@@ -129,6 +129,7 @@ class Canvas:
         fill: int | None = None,
         x_offset: int = 0,
         bold: bool = False,
+        direction: str | None = None,
     ) -> None:
         """Draw one line at the cursor and record its measured height.
 
@@ -140,7 +141,7 @@ class Canvas:
         font = self._font(font_size)
         gap = self.width - font.getlength(text) * self._horizontal_scale
         x = int(gap / x_factor) + x_offset
-        self.text_at(text, x=x, font_size=font_size, fill=fill, bold=bold)
+        self.text_at(text, x=x, font_size=font_size, fill=fill, bold=bold, direction=direction)
 
     def text_at(
         self,
@@ -216,11 +217,12 @@ class Canvas:
         pad: int = 0,
         fill: int | None = None,
         bold: bool = False,
+        direction: str | None = None,
     ) -> None:
         """Draw one line flush right, leaving ``pad`` pixels of margin."""
         font = self._font(font_size)
         x = max(0, int(self.width - font.getlength(text) * self._horizontal_scale - pad))
-        self.text_at(text, x=x, font_size=font_size, fill=fill, bold=bold)
+        self.text_at(text, x=x, font_size=font_size, fill=fill, bold=bold, direction=direction)
 
     def center_mask(self, mask: Image.Image) -> None:
         """Stamp a centered grayscale ink mask at the current row."""
