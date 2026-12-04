@@ -124,6 +124,8 @@ def _build_parser() -> argparse.ArgumentParser:
             "restaurant-check",
             "restaurant-check-hebrew",
             "retail",
+            "big-box",
+            "big-box-hebrew",
             "produce",
             "infinite",
         ),
@@ -411,12 +413,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             "produce": LayoutConfig.produce(),
             "infinite": LayoutConfig.infinite(language=args.language),
             "retail": LayoutConfig.retail(),
+            "big-box": LayoutConfig.big_box(),
+            "big-box-hebrew": LayoutConfig.big_box(),
         }[args.layout]
         if args.shuffle_sections:
             layout = layout.model_copy(
                 update={"shuffle_probability": args.shuffle_sections},
             )
         content_settings = {}
+        if args.layout == "big-box-hebrew":
+            content_settings["language"] = "hebrew"
         if args.layout == "thermal":
             content_settings = {
                 "language": "english",

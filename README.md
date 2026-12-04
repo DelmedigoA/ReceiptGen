@@ -362,3 +362,31 @@ example's seed, item count, reference, and variation details. The
 [table-service reference and replay bundle](assets/imitations/table-service/)
 preserves the original visual study.
 
+## Generate a big-box gift-card receipt
+
+The opt-in `big-box` preset prints a US cash sale and its gift-card activation
+record for the fictional Market Ridge store. The Hebrew variant mirrors the
+columns and localizes the store, merchandise, and payment text. Both render
+USD amounts. The gift card is exempt from the sample sales tax, which applies
+to merchandise only. Account numbers show a synthetic four-digit suffix.
+
+```sh
+uv run --locked receiptgen --layout big-box --seed 22 --json \
+  --no-photo --no-noise --no-rotation -o output/big-box.png
+uv run --locked receiptgen --layout big-box-hebrew --seed 22 --items 5 --json \
+  --no-photo --no-noise --no-rotation -o output/big-box-hebrew.png
+uv run --locked receiptgen --layout big-box --seed 22 --json \
+  --photo --no-noise --no-rotation -o output/big-box-photo.jpg
+```
+
+| Example | Image | Metadata |
+| --- | --- | --- |
+| English gift card only | [PNG](docs/examples/big-box.png) | [JSON](docs/examples/big-box.json) |
+| English photo of the same transaction | [JPEG](docs/examples/big-box-photo.jpg) | [JSON](docs/examples/big-box-photo.json) |
+| Hebrew gift card and merchandise | [PNG](docs/examples/big-box-hebrew.png) | [JSON](docs/examples/big-box-hebrew.json) |
+
+`--items` sets a line count or inclusive range including the gift card. Add
+`--photo` for a camera render. In Python, use
+`ReceiptConfig(layout=LayoutConfig.big_box())` and set `language="hebrew"`
+for RTL print. Pass a single-font `FontBook` to the generator to override the
+default typeface.

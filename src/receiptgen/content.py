@@ -14,6 +14,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from faker import Faker
 
 from . import cafe_note, closed_bill, grocery_vat, split_seat
+from .big_box import build_big_box_data
 from .canteen import build_canteen_data
 from .catalog import Catalog
 from .config import ReceiptConfig
@@ -69,6 +70,8 @@ def build_receipt_data(
         return builder(config, seed=seed if seed is not None else rng.getrandbits(32))
     if preset is LayoutPreset.CANTEEN_UK:
         return build_canteen_data(config, rng, seed=seed)
+    if preset is LayoutPreset.BIG_BOX:
+        return build_big_box_data(config, seed if seed is not None else rng.getrandbits(32))
     if preset is LayoutPreset.PRODUCE or (config.semantic is not None and config.semantic.enabled):
         from .semantics import build_semantic_data
 

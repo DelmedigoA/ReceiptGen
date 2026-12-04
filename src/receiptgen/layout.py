@@ -60,6 +60,7 @@ class LayoutPreset(StrEnum):
     RESTAURANT_CHECK_HEBREW = "restaurant-check-hebrew"
     RETAIL = "retail"
     CANTEEN_UK = "canteen-uk"
+    BIG_BOX = "big-box"
     PRODUCE = "produce"
     INFINITE = "infinite"
 
@@ -80,6 +81,7 @@ CAMERA_PRESETS: Final = (
     LayoutPreset.CLOSED_BILL,
     LayoutPreset.RETAIL,
     LayoutPreset.CANTEEN_UK,
+    LayoutPreset.BIG_BOX,
 )
 
 
@@ -237,6 +239,19 @@ RETAIL_SECTIONS: Final[tuple[Section, ...]] = (
     Section.STORE,
     Section.DETAILS,
     Section.RECEIPT_ID,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.BARCODE,
+    Section.DATE,
+    Section.FOOTER,
+)
+
+#: Section order for a big-box cash sale with a gift-card activation.
+BIG_BOX_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.RECEIPT_ID,
+    Section.STORE,
+    Section.DETAILS,
     Section.ITEMS,
     Section.SUMMARY,
     Section.PAYMENT,
@@ -533,6 +548,12 @@ _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
         text_size_divisor=IntRange.exact(23),
         sections=CANTEEN_UK_SECTIONS,
     ),
+    LayoutPreset.BIG_BOX: _PresetDefaults(
+        width=IntRange(minimum=380, maximum=420),
+        height=IntRange.exact(780),
+        text_size_divisor=IntRange.exact(25),
+        sections=BIG_BOX_SECTIONS,
+    ),
     LayoutPreset.FAST_FOOD: _PresetDefaults(
         width=IntRange(minimum=340, maximum=390),
         height=IntRange(minimum=750, maximum=1000),
@@ -721,6 +742,11 @@ class LayoutConfig(BaseModel):
     def retail(cls) -> Self:
         """Opt into the bilingual general merchandise checkout layout."""
         return cls(preset=LayoutPreset.RETAIL)
+
+    @classmethod
+    def big_box(cls) -> Self:
+        """Return the English/US big-box gift-card checkout."""
+        return cls(preset=LayoutPreset.BIG_BOX)
 
     def sample(
         self,

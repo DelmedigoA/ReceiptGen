@@ -401,6 +401,17 @@ class ReceiptConfig(BaseModel):
                 "barcode_width": 344,
                 **values,
             }
+        if preset == LayoutPreset.BIG_BOX:
+            hebrew = values.get("language") == "hebrew"
+            return {
+                "language": "hebrew" if hebrew else "english",
+                "faker_locale": "he_IL" if hebrew else "en_US",
+                "direction": "rtl" if hebrew else "ltr",
+                "min_items": 1,
+                "max_items": 1,
+                "vat_rate": 0.075,
+                **values,
+            }
         if preset == LayoutPreset.CANTEEN_UK:
             return {
                 "language": "english",
@@ -496,6 +507,13 @@ class ReceiptConfig(BaseModel):
             (self.language, self.direction) not in (("english", "ltr"), ("hebrew", "rtl"))
         ):
             raise ValueError("canteen-uk requires English LTR or Hebrew RTL content")
+        if self.layout.preset is LayoutPreset.BIG_BOX:
+            if (self.language, self.direction) not in (("english", "ltr"), ("hebrew", "rtl")):
+                raise ValueError("big-box requires English LTR or Hebrew RTL content")
+            if self.semantic is not None and (
+                self.semantic.enabled or self.semantic.profile_id is not None
+            ):
+                raise ValueError("big-box uses its own gift-card transaction model")
         return self
 
     def sample_layout(self, rng: random.Random) -> Layout:

@@ -215,6 +215,22 @@ class CanteenCheckout(BaseModel):
     card_last_four: str = Field(pattern=r"^[0-9]{4}$")
     cashless_tendered: float = Field(ge=0)
     cashier: str
+class BigBoxCheckout(BaseModel):
+    """Cash settlement and synthetic gift-card activation fields."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    language: Literal["english", "hebrew"]
+    currency: Literal["USD"] = "USD"
+    lane_operator: str
+    cash_tendered: float = Field(ge=0)
+    change: float = Field(ge=0)
+    account_last_four: str = Field(pattern=r"^[0-9]{4}$")
+    approval_code: str
+    activation_reference: str
+    beginning_balance: float = Field(default=0, ge=0)
+    activation_amount: float = Field(gt=0)
+    ending_balance: float = Field(gt=0)
 
 
 class ReceiptData(BaseModel):
@@ -251,6 +267,7 @@ class ReceiptData(BaseModel):
         produce: Market hours and cash checkout details for produce receipts.
         retail: Operator and masked card details for general retail receipts.
         canteen: Currency, VAT convention, and card checkout for UK canteen receipts.
+        big_box: Big-box cash settlement and gift-card activation details.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -387,6 +404,7 @@ class ReceiptData(BaseModel):
         if printed_final != expected_final:
             raise ValueError("paid restaurant final_total must include the tip")
         return self
+    big_box: BigBoxCheckout | None = None
 
     @model_serializer(mode="wrap")
     def _serialize(self, handler: SerializerFunctionWrapHandler):  # noqa: ANN202
@@ -426,6 +444,8 @@ class ReceiptData(BaseModel):
                 data.pop(key, None)
         if self.retail is None:
             data.pop("retail", None)
+        if self.big_box is None:
+            data.pop("big_box", None)
         return data
 
     def as_dict(self) -> dict[str, object]:
