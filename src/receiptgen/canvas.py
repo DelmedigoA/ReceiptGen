@@ -28,6 +28,9 @@ def text_height(font: ImageFont.FreeTypeFont, text: str) -> int:
     This reproduces the original measurement, including the font's ink offset,
     because layout coordinates depend on it.
     """
+    if "\n" in text:
+        lines = text.splitlines()
+        return sum(text_height(font, line) for line in lines)
     ascent, descent = font.getmetrics()
     (_, _), (_, offset_y) = font.font.getsize(text)
     return ascent - offset_y + descent
@@ -116,7 +119,12 @@ class Canvas:
         """Reduce ``preferred`` until ``text`` fits the available width."""
         limit = self.width if max_width is None else max_width
         size = max(minimum, preferred)
-        while size > minimum and self._font(size).getlength(text) * self._horizontal_scale > limit:
+        while (
+            size > minimum
+            and max((self._font(size).getlength(line) for line in text.splitlines()), default=0.0)
+            * self._horizontal_scale
+            > limit
+        ):
             size -= 1
         return size
 
@@ -128,6 +136,8 @@ class Canvas:
         font_size: int,
         fill: int | None = None,
         x_offset: int = 0,
+        bold: bool = False,
+        direction: str | None = None,
     ) -> None:
         """Draw one line at the cursor and record its measured height.
 
@@ -137,9 +147,10 @@ class Canvas:
         original layout's positioning scheme.
         """
         font = self._font(font_size)
-        gap = self.width - font.getlength(text) * self._horizontal_scale
+        width = max((font.getlength(line) for line in text.splitlines()), default=0.0)
+        gap = self.width - width * self._horizontal_scale
         x = int(gap / x_factor) + x_offset
-        self.text_at(text, x=x, font_size=font_size, fill=fill)
+        self.text_at(text, x=x, font_size=font_size, fill=fill, bold=bold, direction=direction)
 
     def text_at(
         self,
@@ -149,6 +160,7 @@ class Canvas:
         font_size: int,
         fill: int | None = None,
         direction: str | None = None,
+        bold: bool = False,
     ) -> None:
         """Draw one line at an explicit horizontal position.
 
@@ -159,13 +171,29 @@ class Canvas:
         ``direction`` overrides the canvas direction for one line. Use it for
         an LTR timestamp on an otherwise RTL receipt.
         """
+        if "\n" in text:
+            lines = text.splitlines()
+            for index, line in enumerate(lines):
+                self.text_at(
+                    line,
+                    x=x,
+                    font_size=font_size,
+                    fill=fill,
+                    direction=direction,
+                )
+                if index < len(lines) - 1:
+                    self.advance()
+            return
         font = self._font(font_size)
         text_direction = direction or self.direction
+        stroke_width = 1 if bold else 0
         line_height = text_height(font, text)
         self._ensure_height(self.y + line_height + 1)
 
         if self._horizontal_scale != 1.0:
-            left, top, right, bottom = font.getbbox(text, direction=text_direction)
+            left, top, right, bottom = font.getbbox(
+                text, direction=text_direction, stroke_width=stroke_width
+            )
             if right > left and bottom > top:
                 mask = Image.new("L", (right - left, bottom - top))
                 ImageDraw.Draw(mask).text(
@@ -174,6 +202,7 @@ class Canvas:
                     fill=255,
                     font=font,
                     direction=text_direction,
+                    stroke_width=stroke_width,
                 )
                 mask = mask.resize(
                     (max(1, round(mask.width * self._horizontal_scale)), mask.height),
@@ -190,6 +219,7 @@ class Canvas:
             fill=self.ink if fill is None else fill,
             font=font,
             direction=text_direction,
+            stroke_width=stroke_width,
         )
         self._line_height = line_height
 
@@ -208,11 +238,13 @@ class Canvas:
         font_size: int,
         pad: int = 0,
         fill: int | None = None,
+        bold: bool = False,
+        direction: str | None = None,
     ) -> None:
         """Draw one line flush right, leaving ``pad`` pixels of margin."""
         font = self._font(font_size)
         x = max(0, int(self.width - font.getlength(text) * self._horizontal_scale - pad))
-        self.text_at(text, x=x, font_size=font_size, fill=fill)
+        self.text_at(text, x=x, font_size=font_size, fill=fill, bold=bold, direction=direction)
 
     def center_mask(self, mask: Image.Image) -> None:
         """Stamp a centered grayscale ink mask at the current row."""
@@ -226,14 +258,36 @@ class Canvas:
         self._draw.line((pad, self.y, self.width - right_pad, self.y), fill=self.ink)
         self._line_height = 1
 
+    def dashed_rule(self, *, pad: int, dash: int = 8, gap: int = 6) -> None:
+        """Draw a one-pixel dashed rule between equal left and right insets."""
+        self._ensure_height(self.y + 1)
+        right = self.width - pad
+        x = pad
+        while x < right:
+            end = min(x + dash, right)
+            self._draw.line((x, self.y, end, self.y), fill=self.ink)
+            x = end + gap
+        self._line_height = 1
+
+    def double_rule(self, *, pad: int, gap: int = 3) -> None:
+        """Draw a pair of one-pixel rules separated by ``gap`` rows."""
+        self._ensure_height(self.y + gap + 1)
+        self._draw.line((pad, self.y, self.width - pad, self.y), fill=self.ink)
+        self._draw.line((pad, self.y + gap, self.width - pad, self.y + gap), fill=self.ink)
+        self._line_height = gap + 1
+
     def advance(self, space: int = 0) -> None:
         """Move the cursor below the previous line, plus ``space`` pixels."""
         self.y += self._line_height + space
 
-    def barcode(self, number: str, *, width: int, font_path: Path) -> int:
+    def barcode(
+        self, number: str, *, width: int, font_path: Path, bars_height: int | None = None
+    ) -> int:
         """Paste a Code39 barcode at the cursor and return its height."""
         barcode_width = min(width, self.width)
-        image = render_code39(number, width=barcode_width, font_path=font_path)
+        image = render_code39(
+            number, width=barcode_width, font_path=font_path, bars_height=bars_height
+        )
         self._ensure_height(self.y + image.height + 1)
 
         x = (self.width - barcode_width) // 2

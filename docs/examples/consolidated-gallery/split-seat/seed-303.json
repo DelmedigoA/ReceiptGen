@@ -1,0 +1,131 @@
+{
+  "seed": 303,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "seed-303.png",
+  "layout": {
+    "preset": "split-seat",
+    "width": 500,
+    "height": 1040,
+    "text_size": 18,
+    "sections": [
+      "store",
+      "details",
+      "items",
+      "summary",
+      "footer"
+    ]
+  },
+  "store": "Clover Yard Kitchen",
+  "date": "06/04/2026",
+  "receipt_id": "75563",
+  "branch": "",
+  "checkout": "",
+  "phone": "(212) 555-0174",
+  "fax": "",
+  "address": "24 Clover Walk\nBrookfield, NY 10012",
+  "email": "",
+  "domain": "",
+  "items": [
+    {
+      "code": "0007",
+      "name": "Sparkling Water",
+      "quantity": 1.0,
+      "unit_price": 2.25,
+      "total": 2.25,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "0001",
+      "name": "Iced Tea",
+      "quantity": 1.0,
+      "unit_price": 2.5,
+      "total": 2.5,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "0002",
+      "name": "Garden Flatbread",
+      "quantity": 1.0,
+      "unit_price": 12.0,
+      "total": 12.0,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "0005",
+      "name": "Grilled Sandwich",
+      "quantity": 1.0,
+      "unit_price": 9.0,
+      "total": 9.0,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "0007",
+      "name": "Sparkling Water",
+      "quantity": 1.0,
+      "unit_price": 2.25,
+      "total": 2.25,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "0004",
+      "name": "Lemon Soda",
+      "quantity": 1.0,
+      "unit_price": 2.75,
+      "total": 2.75,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 30.75,
+  "vat_rate": 0.07,
+  "vat": 2.15,
+  "total": 32.9,
+  "barcode": "",
+  "time": "03:53 PM",
+  "payment_method": null,
+  "split_seat": {
+    "currency": "USD",
+    "server": "Robin",
+    "table": "23/2",
+    "seats": [
+      {
+        "number": 1,
+        "item_count": 3,
+        "subtotal": 16.75,
+        "tax": 1.17,
+        "total": 17.92
+      },
+      {
+        "number": 2,
+        "item_count": 3,
+        "subtotal": 14.0,
+        "tax": 0.98,
+        "total": 14.98
+      }
+    ],
+    "suggested_gratuity": [
+      {
+        "rate": 18,
+        "tip": 5.54,
+        "total": 38.44
+      },
+      {
+        "rate": 20,
+        "tip": 6.15,
+        "total": 39.05
+      },
+      {
+        "rate": 22,
+        "tip": 6.77,
+        "total": 39.67
+      }
+    ]
+  }
+}

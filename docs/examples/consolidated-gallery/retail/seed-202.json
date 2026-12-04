@@ -1,0 +1,66 @@
+{
+  "seed": 202,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "seed-202.png",
+  "layout": {
+    "preset": "retail",
+    "width": 400,
+    "height": 750,
+    "text_size": 16,
+    "sections": [
+      "store",
+      "details",
+      "receipt_id",
+      "items",
+      "summary",
+      "payment",
+      "barcode",
+      "date",
+      "footer"
+    ]
+  },
+  "store": "FABLEBROOK MART",
+  "date": "02/22/2024",
+  "receipt_id": "77676",
+  "branch": "901",
+  "checkout": "24",
+  "phone": "(202) 555-0176",
+  "fax": "(202) 555-0176",
+  "address": "90 Lantern Way, Alder Crossing",
+  "email": "orders@retail.example",
+  "domain": "retail.example",
+  "items": [
+    {
+      "code": "7451265097321",
+      "name": "PHONE CABLE",
+      "quantity": 1.0,
+      "unit_price": 25.43,
+      "total": 25.43,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7872772747194",
+      "name": "DESK CALENDAR",
+      "quantity": 1.0,
+      "unit_price": 21.48,
+      "total": 21.48,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 46.91,
+  "vat_rate": 0.075,
+  "vat": 3.52,
+  "total": 50.43,
+  "barcode": "8666890771108158",
+  "time": "17:03:08",
+  "payment_method": "MASTERCARD",
+  "retail": {
+    "operator": "45",
+    "card_last_four": "5560",
+    "approval": "595834"
+  }
+}

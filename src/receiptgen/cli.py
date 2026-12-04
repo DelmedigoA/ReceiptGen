@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from . import __version__
+from .catalog import FontBook
 from .config import (
     FAST_FOOD_FONTS,
     FAST_FOOD_VARIATIONS,
@@ -19,7 +20,7 @@ from .config import (
     SemanticConfig,
 )
 from .generator import GeneratedReceipt, ReceiptGenerator
-from .layout import LayoutConfig
+from .layout import BILINGUAL_RECEIPT_PRESETS, CAMERA_PRESETS, LayoutConfig
 
 _SUFFIX_FORMATS = {".png": "png", ".jpg": "jpeg", ".jpeg": "jpeg", ".pdf": "pdf"}
 _EXTENSIONS = {"png": "png", "jpeg": "jpg", "pdf": "pdf"}
@@ -107,16 +108,52 @@ def _build_parser() -> argparse.ArgumentParser:
             "classic",
             "legacy",
             "thermal",
+            "canteen-uk",
+            "canteen-uk-hebrew",
             "fast-food",
             "fast-food-hebrew",
             "restaurant",
+            "settled-ticket",
+            "split-seat",
+            "grocery-vat",
+            "cafe-note",
+            "closed-bill",
+            "cafe",
+            "comalito",
+            "table-service",
+            "restaurant-check",
+            "restaurant-check-hebrew",
+            "retail",
+            "big-box",
+            "big-box-hebrew",
             "produce",
+            "infinite",
+            "kiosk",
+            "kiosk-hebrew",
         ),
         default="random",
+        help="receipt layout; opt-in layouts use their own locale defaults",
+    )
+    parser.add_argument(
+        "--language",
+        choices=("english", "hebrew"),
+        default=None,
         help=(
-            "receipt layout (thermal, fast-food, fast-food-hebrew, restaurant, and produce "
-            "use their own locale defaults)"
+            "pin the language for a bilingual receipt layout "
+            "(default: English except infinite, which is seed-selected per receipt)"
         ),
+    )
+    font_group = parser.add_mutually_exclusive_group()
+    font_group.add_argument(
+        "--font", type=Path, help="body font file for a bilingual receipt layout"
+    )
+    font_group.add_argument(
+        "--settled-ticket-font", type=Path, help="font file for the settled-ticket layout"
+    )
+    parser.add_argument(
+        "--table-service-font",
+        type=Path,
+        help="explicit font file for a table-service receipt (default: Gisha Bold)",
     )
     parser.add_argument(
         "--shuffle-sections",
@@ -127,8 +164,8 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--noise",
         action=argparse.BooleanOptionalAction,
-        default=True,
-        help="apply scanner noise (default: enabled)",
+        default=None,
+        help="apply scanner noise (default: enabled, except for paid restaurant checks)",
     )
     parser.add_argument(
         "--noise-scope",
@@ -145,7 +182,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--rotation",
         action=argparse.BooleanOptionalAction,
-        default=True,
+        default=None,
         help="apply 2D/3D page rotation (default: enabled)",
     )
     parser.add_argument(
@@ -153,14 +190,16 @@ def _build_parser() -> argparse.ArgumentParser:
         action=argparse.BooleanOptionalAction,
         default=None,
         help=(
-            "apply the photo-realistic camera pass; defaults to enabled for English "
-            "and fast-food layouts"
+            "apply the camera pass to fast-food, settled-ticket, or closed-bill "
+            "(default: enabled for fast-food only)"
         ),
     )
     parser.add_argument(
         "--background",
         choices=("light-wood",),
-        help="enable the photo pass with the bundled light-wood tabletop",
+        help=(
+            "enable the bundled light-wood tabletop for fast-food, settled-ticket, or closed-bill"
+        ),
     )
     parser.add_argument(
         "--items",
@@ -171,8 +210,21 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--fast-food-font",
         choices=FAST_FOOD_FONTS,
-        help="fast-food typeface, or auto to sample from the candidate pool (default: random)",
+        help="fast-food face; auto keeps its sampler and diverse opts into the expanded pool",
     )
+    for family in ("thermal", "restaurant", "produce", "infinite"):
+        parser.add_argument(
+            f"--{family}-font",
+            choices=(
+                "auto",
+                "share-tech-mono",
+                "till-check-mono",
+                "till-mono",
+                "ibm-plex-mono",
+                "noto-sans-mono",
+            ),
+            help=f"{family} typeface; use auto for seed-based sampling (default: unchanged)",
+        )
     parser.add_argument(
         "--vary-fast-food",
         nargs="+",
@@ -296,7 +348,44 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run the command-line interface and return a process exit code."""
     parser = _build_parser()
     args = parser.parse_args(argv)
-    if args.layout not in ("fast-food", "fast-food-hebrew") and any(
+    fast_food_layout = args.layout in ("fast-food", "fast-food-hebrew")
+    infinite_layout = args.layout == "infinite"
+    bilingual_layout = args.layout in BILINGUAL_RECEIPT_PRESETS or args.layout == "retail"
+    table_service_layout = args.layout == "table-service"
+    language_layout = (
+        bilingual_layout
+        or table_service_layout
+        or args.layout
+        in {
+            "big-box",
+            "big-box-hebrew",
+            "kiosk",
+            "kiosk-hebrew",
+            "canteen-uk",
+            "canteen-uk-hebrew",
+            "restaurant-check",
+            "restaurant-check-hebrew",
+            "comalito",
+        }
+    )
+    if args.language is not None and not (infinite_layout or language_layout):
+        parser.error("--language requires infinite or a bilingual receipt layout")
+    if args.font is not None and not bilingual_layout:
+        parser.error("--font requires a bilingual receipt layout")
+    if args.settled_ticket_font is not None and args.layout != "settled-ticket":
+        parser.error("--settled-ticket-font requires --layout settled-ticket")
+    if args.table_service_font is not None and not table_service_layout:
+        parser.error("--table-service-font requires --layout table-service")
+    if infinite_layout and args.shuffle_sections:
+        parser.error("--shuffle-sections cannot be combined with --layout infinite")
+    if args.layout not in CAMERA_PRESETS:
+        if args.background is not None:
+            parser.error("--background requires a fast-food layout, settled-ticket, or closed-bill")
+        if args.photo is True:
+            parser.error("--photo requires a fast-food layout, settled-ticket, or closed-bill")
+    if infinite_layout and args.profile is not None:
+        parser.error("--profile cannot be combined with --layout infinite")
+    if not fast_food_layout and any(
         (
             args.fast_food_font,
             args.stickers,
@@ -309,34 +398,76 @@ def main(argv: Sequence[str] | None = None) -> int:
             "--fast-food-font, --stickers, --edge-print, --vary-fast-food, and "
             "--no-fast-food-variation require a fast-food layout"
         )
+    family_font = {
+        "thermal": args.thermal_font,
+        "restaurant": args.restaurant_font,
+        "produce": args.produce_font,
+        "infinite": args.infinite_font,
+    }
+    if any(value is not None and name != args.layout for name, value in family_font.items()):
+        parser.error("each --<layout>-font option requires its matching --layout")
+    if (
+        args.layout == "infinite"
+        and args.infinite_font not in (None, "auto")
+        and args.language != "english"
+    ):
+        parser.error("an explicit --infinite-font requires --language english")
     if args.profile is not None and not args.semantic and args.layout != "produce":
         parser.error("--profile requires --semantic or --layout produce")
     output_format, out_is_file = _resolve_format(args.out, args.format, args.count, parser)
 
     try:
-        noise = NoiseConfig(
-            enabled=args.noise, probability=args.noise_probability, scope=args.noise_scope
+        noise = (
+            NoiseConfig(
+                enabled=args.noise, probability=args.noise_probability, scope=args.noise_scope
+            )
+            if args.noise is not None
+            else None
         )
-        rotation = RotationConfig(
-            enabled=args.rotation,
-            max_angle=args.max_angle,
-            perspective_probability=args.perspective_probability,
+        rotation = (
+            RotationConfig(
+                enabled=args.rotation,
+                max_angle=args.max_angle,
+                perspective_probability=args.perspective_probability,
+            )
+            if args.rotation is not None
+            else None
         )
         layout = {
             "random": LayoutConfig(),
             "classic": LayoutConfig.classic(),
             "legacy": LayoutConfig.legacy(),
             "thermal": LayoutConfig.thermal(),
+            "canteen-uk": LayoutConfig.canteen_uk(),
+            "canteen-uk-hebrew": LayoutConfig.canteen_uk(),
             "fast-food": LayoutConfig.fast_food(),
             "fast-food-hebrew": LayoutConfig.fast_food_hebrew(),
             "restaurant": LayoutConfig.restaurant(),
+            "settled-ticket": LayoutConfig.settled_ticket(),
+            "split-seat": LayoutConfig.split_seat(),
+            "grocery-vat": LayoutConfig.grocery_vat(),
+            "cafe-note": LayoutConfig.cafe_note(),
+            "closed-bill": LayoutConfig.closed_bill(),
+            "cafe": LayoutConfig.cafe(),
+            "comalito": LayoutConfig.comalito(),
+            "table-service": LayoutConfig.table_service(),
+            "restaurant-check": LayoutConfig.restaurant_check(),
+            "restaurant-check-hebrew": LayoutConfig.restaurant_check_hebrew(),
             "produce": LayoutConfig.produce(),
+            "infinite": LayoutConfig.infinite(language=args.language),
+            "retail": LayoutConfig.retail(),
+            "big-box": LayoutConfig.big_box(),
+            "big-box-hebrew": LayoutConfig.big_box(),
+            "kiosk": LayoutConfig.kiosk(),
+            "kiosk-hebrew": LayoutConfig.kiosk_hebrew(),
         }[args.layout]
         if args.shuffle_sections:
             layout = layout.model_copy(
                 update={"shuffle_probability": args.shuffle_sections},
             )
         content_settings = {}
+        if args.layout == "big-box-hebrew":
+            content_settings["language"] = "hebrew"
         if args.layout == "thermal":
             content_settings = {
                 "language": "english",
@@ -347,8 +478,17 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "min_items": 4,
                 "vat_rate": 0.0825,
             }
+        if args.language is not None and language_layout:
+            content_settings["language"] = args.language
+        if args.layout == "table-service":
+            content_settings["language"] = args.language or "english"
+            content_settings["table_service_font"] = (
+                str(args.table_service_font) if args.table_service_font is not None else None
+            )
         if args.items is not None:
             content_settings["min_items"], content_settings["max_items"] = args.items
+        if args.layout == "canteen-uk-hebrew":
+            content_settings["language"] = "hebrew"
         toggles = {None: True, "on": True, "off": False, "auto": "auto"}
         fast_food = FastFoodConfig(
             font=args.fast_food_font,
@@ -367,17 +507,33 @@ def main(argv: Sequence[str] | None = None) -> int:
             photo = PhotoConfig(enabled=args.photo is not False, background=args.background)
         elif args.photo is not None:
             photo = PhotoConfig(enabled=args.photo is not False)
-        config = ReceiptConfig(
-            layout=layout,
-            width=args.width,
-            noise=noise,
-            rotation=rotation,
-            photo=photo,
-            fast_food=fast_food,
-            semantic=SemanticConfig(enabled=args.semantic, profile_id=args.profile),
+        config_settings: dict[str, object] = {
+            "layout": layout,
+            "width": args.width,
+            "photo": photo,
+            "fast_food": fast_food,
+            "semantic": SemanticConfig(enabled=args.semantic, profile_id=args.profile),
             **content_settings,
+        }
+        for key, value in (
+            ("thermal_font", args.thermal_font),
+            ("restaurant_font", args.restaurant_font),
+            ("produce_font", args.produce_font),
+            ("infinite_font", args.infinite_font),
+        ):
+            if value is not None:
+                config_settings[key] = value
+        if noise is not None:
+            config_settings["noise"] = noise
+        if rotation is not None:
+            config_settings["rotation"] = rotation
+        config = ReceiptConfig(**config_settings)  # type: ignore[arg-type]
+        font = args.font or args.settled_ticket_font
+        generator = ReceiptGenerator(
+            config=config,
+            seed=args.seed,
+            fonts=FontBook(paths=(font,)) if font else None,
         )
-        generator = ReceiptGenerator(config=config, seed=args.seed)
     except (ValueError, FileNotFoundError) as exc:
         parser.error(str(exc))
 
@@ -388,7 +544,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         out_is_file=out_is_file,
     )
     for path in paths:
-        receipt = generator.generate()
+        try:
+            receipt = generator.generate()
+        except (ValueError, FileNotFoundError) as exc:
+            parser.error(str(exc))
         receipt.save(path, format=output_format)
         if args.with_metadata:
             receipt.save_metadata(path)

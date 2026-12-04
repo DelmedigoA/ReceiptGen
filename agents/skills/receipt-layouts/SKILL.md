@@ -1,16 +1,32 @@
 ---
 name: receipt-layouts
-description: Implement and review synthetic ReceiptGen families from receipt references. Use for paper and camera matching, independent seeded variation, visual approval, and exact replay of an approved example.
+description: Propose, implement, and review synthetic ReceiptGen families from receipt references. Select a Hugging Face dataset receipt for new proposals without a supplied reference, then use it for layout matching, seeded variation, and exact replay.
 ---
 
 # Receipt Layouts
 
 Read the repository's [agent instructions](../../../AGENTS.md) and the
-[layout implementation map](../../AGENTS.md). If given a specific reference,
-begin with that image. When discovering a family in a dataset, inspect a
-contact sheet for recurring patterns. Keep the exact supplied image bytes and
-record its origin, dataset row or path, and permission to retain it. Include
-the dataset revision or immutable URL when available.
+[layout implementation map](../../AGENTS.md).
+
+## Select a reference
+
+Use this step even for a proposal with no implementation. If the user supplies
+a specific reference, inspect that image first. Otherwise, browse
+[`docjay131/receipts-ocr-dataset`](https://huggingface.co/datasets/docjay131/receipts-ocr-dataset)
+on Hugging Face using the [dataset access and contact-sheet instructions](../../AGENTS.md#access).
+Inspect a labeled sample across the `train` split, then open promising receipts
+at full size. Pick one legible receipt that shows the defining sections and
+adds a layout pattern the existing presets do not cover. Use the photo to
+confirm the structure and the OCR text to find candidates.
+
+Show or link the selected receipt in the proposal. Record the dataset ID,
+split, zero-based row, and revision or immutable URL when available. Explain
+which visible features motivate the layout, which details may vary, and how
+the preset would use fictional merchant and transaction data. If no suitable
+row is available, explain the gap and ask for a reference.
+
+Keep the exact reference image bytes for comparison. For a supplied image,
+record its origin or path and permission to retain it.
 
 Start with the [receipt imitation review skill](../receipt-imitation-review/SKILL.md)
 and ask how the user wants to review the result before changing the renderer.
@@ -27,13 +43,17 @@ and ask how the user wants to review the result before changing the renderer.
 2. Describe the section order and content rules before editing the generator.
    Give a new family an opt-in preset. Use fictional names, logos, and
    transaction details. Check subtotal and tax against the synthetic items.
+   Implement and verify the family in every supported language as described
+   below.
 3. Generate the flat layout first with `--no-photo --no-noise --no-rotation`.
    Check that real content can fit each column and that the footer stays on
    the page for both short and long orders. Toggle decorations independently
    if the family supports it. Add back print, folds, shadows, lighting, and
-   compression after the layout aligns. Keep camera and separate rotation
-   from compounding. For fast-food, the default scanner noise applies to the
-   receipt inside the camera pass.
+   compression after the layout aligns, but only for the fast-food family. Every
+   other family stays flat with scanner noise and rotation. Reuse the bundled
+   light-wood tabletop; do not add a new surface. Keep camera and separate
+   rotation from compounding. For fast-food, the default scanner noise applies
+   to the receipt inside the camera pass.
 4. Keep a single comparison seed and fixed settings while adjusting one
    detail at a time. Show the original beside every candidate. Resize both
    using one uniform scale per image so the measured paper widths match.
@@ -55,10 +75,13 @@ and ask how the user wants to review the result before changing the renderer.
 ## Specify component variation
 
 Describe the reference as components future layouts can reuse. Include paper
-geometry, print zones, reverse print, decorations, surface, camera pose, and
-lighting when present. Mark each component fixed, subtly varied, or broadly
-varied. Record what stays recognizable, which choices are common, which are
-rare, and which combinations require other components. For example, keep the
+geometry, print zones, reverse print, decorations, camera pose, and lighting
+when present. The surface is fixed to the bundled light-wood tabletop and is
+only used by the fast-food family. Do not propose another tabletop or scene
+props. Mark
+each component fixed, subtly varied, or broadly varied. Record what stays
+recognizable, which choices are common, which are rare, and which combinations
+require other components. For example, keep the
 pickup number and totals readable, give camera rolls a bias toward upright,
 and let edge text vary in placement, wording, and ink.
 
@@ -69,6 +92,26 @@ verification evidence for every new or revised imitation.
 For typography, compare matched glyph crops at the same paper width, record
 the font files and redistribution licenses, and use equal odds only among
 fonts the user approves for that receipt family. Keep explicit overrides.
+
+## Support every language
+
+Implement each new layout family in every language ReceiptGen supports
+(currently English and Hebrew). Make each language selectable through the
+CLI and Python API. Use localized labels, catalogues, and fonts, and mirror
+the reading order where needed for RTL. Check bidirectional alignment in
+rows that mix Hebrew with prices, identifiers, or punctuation. Keep the
+family's transaction rules when changing the print language unless the
+request also changes the market.
+
+## Include examples with each PR
+
+Commit at least one synthetic example image and its matching JSON sidecar per
+language for each new preset. Link the pairs from the README and the preset's
+PR. Give the exact CLI commands and seeds so a reviewer can regenerate them.
+If a preset has distinct transaction forms, show the forms that change the
+printed structure. Include the reference comparison and mixed-seed sheet in
+the review material. Keep draft reference images and replay bundles outside
+the repository until the visual approval step below.
 
 ## Capture and verify a replay
 
@@ -128,8 +171,9 @@ set so a later renderer revision can evolve independently.
 The fast-food reference is train row 20 (zero-based) of
 `docjay131/receipts-ocr-dataset`, cached at `/tmp/receipts-ocr/all/020.jpg`.
 Recover the row using the [dataset instructions](../../AGENTS.md#access) if
-needed. The seed-22 candidate uses the bundled Share Tech Mono font and
-native tabletop photo, and is reproducible with the command above. The
+needed. The seed-22 candidate uses the bundled Share Tech Mono font and the
+bundled light-wood tabletop, the only supported surface, and is reproducible
+with the command above. The
 pickup number and indented combo modifiers are structural. Use
 `--fast-food-font`, `--stickers`, `--edge-print`, and `--items` to
 exercise independent options. For count, use an integer or an inclusive range.

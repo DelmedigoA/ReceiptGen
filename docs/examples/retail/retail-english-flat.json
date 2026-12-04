@@ -1,0 +1,75 @@
+{
+  "seed": 24,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "retail-english-flat.png",
+  "layout": {
+    "preset": "retail",
+    "width": 400,
+    "height": 750,
+    "text_size": 16,
+    "sections": [
+      "store",
+      "details",
+      "receipt_id",
+      "items",
+      "summary",
+      "payment",
+      "barcode",
+      "date",
+      "footer"
+    ]
+  },
+  "store": "LARKVALE SUPPLY",
+  "date": "10/17/2025",
+  "receipt_id": "93839",
+  "branch": "507",
+  "checkout": "9",
+  "phone": "(202) 555-0191",
+  "fax": "(202) 555-0191",
+  "address": "24 Lantern Way, Alder Crossing",
+  "email": "orders@retail.example",
+  "domain": "retail.example",
+  "items": [
+    {
+      "code": "7924465651579",
+      "name": "TRVL TOOTHBRSH",
+      "quantity": 1.0,
+      "unit_price": 34.3,
+      "total": 34.3,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7428151915614",
+      "name": "CAMP LANTERN",
+      "quantity": 1.0,
+      "unit_price": 44.25,
+      "total": 44.25,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7792116346633",
+      "name": "COTTON SLIPPER",
+      "quantity": 1.0,
+      "unit_price": 3.97,
+      "total": 3.97,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 82.52,
+  "vat_rate": 0.075,
+  "vat": 6.19,
+  "total": 88.71,
+  "barcode": "ONT-2QNYMM5WJLYCZ5",
+  "time": "21:16:31",
+  "payment_method": "MASTERCARD",
+  "retail": {
+    "operator": "80",
+    "card_last_four": "7157",
+    "approval": "408683"
+  }
+}

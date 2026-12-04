@@ -6,8 +6,8 @@ description: Guide user review of a new or revised ReceiptGen imitation. Ask how
 # Receipt imitation review
 
 Use this skill when creating or revising a receipt imitation. Read the
-[receipt-layouts skill](../receipt-layouts/SKILL.md) for measurement, rendering,
-and exact replay.
+[receipt-layouts skill](../receipt-layouts/SKILL.md) for reference selection,
+measurement, rendering, and exact replay.
 
 ## Ask first
 
@@ -18,7 +18,7 @@ Inspect the source and collect baseline evidence while waiting.
 
 ## Review and iterate
 
-1. Show the supplied reference with a full candidate. Ask the user which parts
+1. Show the selected reference with a full candidate. Ask the user which parts
    should stay fixed, vary subtly, or vary broadly. Record their decisions
    in the review notes. Mark undecided details as open.
 2. Study the printed wording as carefully as the shapes. Record capitalization,
@@ -48,15 +48,18 @@ Inspect the source and collect baseline evidence while waiting.
    totals hierarchy, and footer wording. Keep each iteration focused. Change
    one related group at a time, regenerate the same seed and transaction, and
    compare again. This makes it clear whether a visual change helped.
-6. Once the flat print is legible and aligned, add the camera treatment for a
-   photographed reference. Match the paper's share of the frame, tilt,
-   perspective, surface, shadows, lighting, folds, and print fade. Tune the
-   camera while retaining the same transaction. Check the paper edges and
-   footer after the effects, and confirm a repeated seed gives the same photo.
+6. Once the flat print is legible and aligned, add the camera treatment only
+   for the fast-food family. Every other family stays flat. Match the paper's
+   share of the frame, tilt, perspective, shadows, lighting, folds, and print
+   fade. The surface is fixed to the bundled light-wood tabletop; do not add a
+   different tabletop or scene props. Tune the camera while retaining the same
+   transaction. Check the paper edges and footer after the effects, and confirm
+   a repeated seed gives the same photo.
 7. After the single-seed comparison, render a mixed batch of at least eight
    seeds. Check that the desired source features stay recognizable across
-   varying baskets, receipt lengths, and merchant profiles. Keep the example
-   receipt's flat and photographed versions paired with their matching JSON.
+   varying baskets, receipt lengths, and merchant profiles. For fast-food, keep
+   the example receipt's flat and photographed versions paired with their
+   matching JSON.
 8. Share each meaningful revision with the user. Say what changed and ask
    about the next visual decision. Apply their feedback, regenerate the
    comparison, and repeat until they approve a specific candidate. If the
@@ -66,7 +69,8 @@ Inspect the source and collect baseline evidence while waiting.
    and dependencies of each variation. Capture the approved candidate's
    replay inputs using the implementation skill. Include the full comparison,
    matched crops, batch sheet, exact commands, reference provenance, and
-   settings in the PR or linked review material. Keep draft and approved
+   settings in the PR or linked review material. Link a synthetic image and
+   matching JSON for each supported language in the PR. Keep draft and approved
    outputs distinct throughout the review.
 
 ### Worked comparison

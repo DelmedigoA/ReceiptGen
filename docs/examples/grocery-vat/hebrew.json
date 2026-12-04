@@ -1,0 +1,279 @@
+{
+  "seed": 13,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "hebrew.png",
+  "layout": {
+    "preset": "grocery-vat",
+    "width": 398,
+    "height": 920,
+    "text_size": 18,
+    "sections": [
+      "store",
+      "details",
+      "items",
+      "summary",
+      "payment",
+      "footer"
+    ]
+  },
+  "store": "מזווה הערבה",
+  "date": "04/06/2026",
+  "receipt_id": "3857",
+  "branch": "010",
+  "checkout": "010",
+  "phone": "+27 11 555 1434",
+  "fax": "",
+  "address": "פיירהייבן\n164 דרך הערבה",
+  "email": "hello@willowpantry.example",
+  "domain": "willowpantry.example",
+  "items": [
+    {
+      "code": "314369",
+      "name": "נקניקיות מעושנות",
+      "quantity": 1.0,
+      "unit_price": 47.04,
+      "total": 47.04,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "577960",
+      "name": "חטיף שוקולד חלב",
+      "quantity": 1.0,
+      "unit_price": 13.3,
+      "total": 13.3,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "217160",
+      "name": "תפוחי אדמה",
+      "quantity": 3.0,
+      "unit_price": 21.27,
+      "total": 63.81,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "156844",
+      "name": "מלפפון אנגלי",
+      "quantity": 4.0,
+      "unit_price": 11.3,
+      "total": 45.2,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "836894",
+      "name": "מיץ תפוזים",
+      "quantity": 1.0,
+      "unit_price": 31.02,
+      "total": 31.02,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "855041",
+      "name": "ענבים אדומים",
+      "quantity": 1.0,
+      "unit_price": 24.22,
+      "total": 24.22,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "565028",
+      "name": "שמן חמניות",
+      "quantity": 1.0,
+      "unit_price": 18.82,
+      "total": 18.82,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "811626",
+      "name": "רוטב ווסטר",
+      "quantity": 2.0,
+      "unit_price": 14.78,
+      "total": 29.56,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "518009",
+      "name": "חטיף שוקולד מריר",
+      "quantity": 4.0,
+      "unit_price": 14.23,
+      "total": 56.92,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "399652",
+      "name": "אורז ארוך",
+      "quantity": 1.0,
+      "unit_price": 13.71,
+      "total": 13.71,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "309796",
+      "name": "בננות בתפזורת",
+      "quantity": 0.475,
+      "unit_price": 16.14,
+      "total": 7.67,
+      "weighed": true,
+      "weighed_price": null,
+      "weight_unit": "kg"
+    },
+    {
+      "code": "141744",
+      "name": "יוגורט טבעי",
+      "quantity": 1.0,
+      "unit_price": 18.8,
+      "total": 18.8,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "778150",
+      "name": "חצאי אפרסק",
+      "quantity": 3.0,
+      "unit_price": 35.81,
+      "total": 107.43,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "882733",
+      "name": "לחם מלא",
+      "quantity": 1.0,
+      "unit_price": 16.97,
+      "total": 16.97,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 454.81,
+  "vat_rate": 0.15,
+  "vat": 39.66,
+  "total": 494.47,
+  "barcode": "3857",
+  "time": "08:57",
+  "payment_method": "CARD",
+  "grocery_vat": {
+    "currency": "ZAR",
+    "vat_number": "0079612603",
+    "slip_number": "3857",
+    "till_number": "010",
+    "cashier_id": "930",
+    "cashier": "ALEX",
+    "tendered": 494.47,
+    "change": 0.0,
+    "item_details": [
+      {
+        "pack_size": "500GR",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "80GR",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "2KG",
+        "tax_code": "*",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "1'S",
+        "tax_code": "*",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "1L",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "TUB",
+        "tax_code": "*",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "375ML",
+        "tax_code": "*",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "125ML",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "85GR",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "500GR",
+        "tax_code": "*",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "",
+        "tax_code": "*",
+        "weight_kg": 0.475,
+        "price_per_kg": 16.14
+      },
+      {
+        "pack_size": "500GR",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "400GR",
+        "tax_code": "A",
+        "weight_kg": null,
+        "price_per_kg": null
+      },
+      {
+        "pack_size": "700GR",
+        "tax_code": "*",
+        "weight_kg": null,
+        "price_per_kg": null
+      }
+    ],
+    "vat_breakdown": [
+      {
+        "tax_code": "*",
+        "rate": 0.0,
+        "net": 190.4,
+        "vat": 0.0,
+        "gross": 190.4
+      },
+      {
+        "tax_code": "A",
+        "rate": 0.15,
+        "net": 264.41,
+        "vat": 39.66,
+        "gross": 304.07
+      }
+    ]
+  }
+}

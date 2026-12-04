@@ -1,0 +1,104 @@
+{
+  "seed": 101,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "seed-101.png",
+  "layout": {
+    "preset": "canteen-uk",
+    "width": 393,
+    "height": 750,
+    "text_size": 17,
+    "sections": [
+      "store",
+      "details",
+      "items",
+      "summary",
+      "payment",
+      "receipt_id"
+    ]
+  },
+  "store": "Alder Dining Hall",
+  "date": "22/06/2024",
+  "receipt_id": "18244",
+  "branch": "057",
+  "checkout": "1",
+  "phone": "",
+  "fax": "",
+  "address": "7 Fenwick Yard\nAlder Exchange",
+  "email": "",
+  "domain": "alder.example",
+  "items": [
+    {
+      "code": "C006",
+      "name": "Roast Chicken",
+      "quantity": 1.0,
+      "unit_price": 6.5,
+      "total": 6.5,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "C005",
+      "name": "Cheese Toastie",
+      "quantity": 2.0,
+      "unit_price": 3.95,
+      "total": 7.9,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "C011",
+      "name": "Shortbread",
+      "quantity": 1.0,
+      "unit_price": 0.95,
+      "total": 0.95,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "C016",
+      "name": "Orchard Cider",
+      "quantity": 2.0,
+      "unit_price": 3.75,
+      "total": 7.5,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "C001",
+      "name": "Fish & Chips",
+      "quantity": 2.0,
+      "unit_price": 6.25,
+      "total": 12.5,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "C013",
+      "name": "Flat White",
+      "quantity": 1.0,
+      "unit_price": 2.35,
+      "total": 2.35,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 31.42,
+  "vat_rate": 0.2,
+  "vat": 6.28,
+  "total": 37.7,
+  "barcode": "",
+  "time": "21:15",
+  "payment_method": "MASTERCARD",
+  "canteen": {
+    "currency": "GBP",
+    "language": "english",
+    "prices_include_vat": true,
+    "wordmark": "ALDER",
+    "vat_reference": "GB DEMO-057",
+    "card_last_four": "0893",
+    "cashless_tendered": 37.7,
+    "cashier": "ELLIS"
+  }
+}

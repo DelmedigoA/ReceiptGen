@@ -1,0 +1,235 @@
+{
+  "seed": 1,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "produce.png",
+  "layout": {
+    "preset": "infinite",
+    "width": 358,
+    "height": 786,
+    "text_size": 14,
+    "sections": [
+      "store",
+      "details",
+      "date",
+      "items",
+      "summary",
+      "payment",
+      "receipt_id"
+    ],
+    "transaction_preset": "produce",
+    "language": "english",
+    "header_style": "thermal",
+    "items_style": "produce",
+    "totals_style": "classic",
+    "spacing": "airy",
+    "rule_style": "double",
+    "font_index": 2
+  },
+  "store": "Orchard Lane Market",
+  "date": "09-19-2023",
+  "receipt_id": "96048",
+  "branch": "014",
+  "checkout": "03",
+  "phone": "(503) 555-0118",
+  "fax": "(503) 555-0118",
+  "address": "128 Orchard Lane\nAlder Crossing  OR  97045",
+  "email": "hello@orchardlanemarket.example",
+  "domain": "orchardlanemarket.example",
+  "items": [
+    {
+      "code": "7158049842510",
+      "name": "R-BEANS GREEN",
+      "quantity": 1.03,
+      "unit_price": 2.79,
+      "total": 2.87,
+      "weighed": true,
+      "weighed_price": 2.79,
+      "category": "produce",
+      "weight_unit": "lb"
+    },
+    {
+      "code": "7200794924413",
+      "name": "A-APPLE GALA LOOSE",
+      "quantity": 2.66,
+      "unit_price": 2.29,
+      "total": 6.09,
+      "weighed": true,
+      "weighed_price": 2.29,
+      "category": "produce",
+      "weight_unit": "lb"
+    },
+    {
+      "code": "7419319953079",
+      "name": "PEANUT BUTTER CRMY SALTED",
+      "quantity": 1.0,
+      "unit_price": 4.69,
+      "total": 4.69,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "staple"
+    },
+    {
+      "code": "7492416351615",
+      "name": "ORANGES NAVEL LOOSE",
+      "quantity": 0.36,
+      "unit_price": 1.79,
+      "total": 0.64,
+      "weighed": true,
+      "weighed_price": 1.79,
+      "category": "produce",
+      "weight_unit": "lb"
+    },
+    {
+      "code": "7766659210194",
+      "name": "GRAPES RED SEEDLESS",
+      "quantity": 1.94,
+      "unit_price": 2.99,
+      "total": 5.8,
+      "weighed": true,
+      "weighed_price": 2.99,
+      "category": "produce",
+      "weight_unit": "lb"
+    },
+    {
+      "code": "7715788252991",
+      "name": "ONIONS RED LOOSE",
+      "quantity": 0.72,
+      "unit_price": 1.29,
+      "total": 0.93,
+      "weighed": true,
+      "weighed_price": 1.29,
+      "category": "produce",
+      "weight_unit": "lb"
+    },
+    {
+      "code": "7208123706325",
+      "name": "EGGS 1 DOZ LARGE BROWN",
+      "quantity": 1.0,
+      "unit_price": 4.99,
+      "total": 4.99,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "staple"
+    },
+    {
+      "code": "7752680637185",
+      "name": "MILK WHOLE HALF GAL",
+      "quantity": 1.0,
+      "unit_price": 3.89,
+      "total": 3.89,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "staple"
+    },
+    {
+      "code": "7737794914406",
+      "name": "R-SPINACH BABY 5 OZ",
+      "quantity": 1.0,
+      "unit_price": 3.29,
+      "total": 3.29,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "produce"
+    },
+    {
+      "code": "7787662178170",
+      "name": "PASTA PENNE RIGATE 16 OZ",
+      "quantity": 1.0,
+      "unit_price": 2.39,
+      "total": 2.39,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "staple"
+    },
+    {
+      "code": "7250229696664",
+      "name": "OLIVE OIL EXTRA VIRGIN",
+      "quantity": 1.0,
+      "unit_price": 9.99,
+      "total": 9.99,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "staple"
+    },
+    {
+      "code": "7029781796216",
+      "name": "R-BASIL FRESH 2 OZ",
+      "quantity": 3.0,
+      "unit_price": 2.59,
+      "total": 7.77,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "produce"
+    },
+    {
+      "code": "7020603738959",
+      "name": "BREAD SOURDOUGH SLICED",
+      "quantity": 1.0,
+      "unit_price": 5.49,
+      "total": 5.49,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "staple"
+    },
+    {
+      "code": "7225461412984",
+      "name": "BLUEBERRIES 1 PINT",
+      "quantity": 1.0,
+      "unit_price": 4.29,
+      "total": 4.29,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "produce"
+    },
+    {
+      "code": "7366197290979",
+      "name": "A-APPLE HONEYCRISP LOOSE",
+      "quantity": 1.21,
+      "unit_price": 3.49,
+      "total": 4.22,
+      "weighed": true,
+      "weighed_price": 3.49,
+      "category": "produce",
+      "weight_unit": "lb"
+    },
+    {
+      "code": "7789368629632",
+      "name": "R-CILANTRO FRESH BUNCH",
+      "quantity": 1.0,
+      "unit_price": 0.99,
+      "total": 0.99,
+      "weighed": false,
+      "weighed_price": null,
+      "category": "produce"
+    }
+  ],
+  "subtotal": 68.33,
+  "vat_rate": 0.0,
+  "vat": 0.0,
+  "total": 68.33,
+  "barcode": "Z6Q9WLXGR4EDZXBT7I",
+  "time": "1:59PM",
+  "payment_method": "CASH",
+  "produce": {
+    "profile_id": "orchard-lane-market",
+    "hours": "OPEN 8:00AM TO 9:00PM DAILY",
+    "item_count": 18,
+    "cashier": "Reed, Morgan",
+    "cash_tendered": 70.0,
+    "change": 1.67
+  },
+  "settings": {
+    "layout": {
+      "preset": "infinite",
+      "infinite_language": null
+    },
+    "noise": {
+      "enabled": false
+    },
+    "rotation": {
+      "enabled": false
+    }
+  }
+}

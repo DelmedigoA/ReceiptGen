@@ -1,0 +1,30 @@
+{
+  "merchant": "Comalito",
+  "timestamp": "2024-01-22T19:14:26",
+  "order_number": "R6241",
+  "service": "Dine in",
+  "table": "T4",
+  "guests": 2,
+  "status": "Unpaid",
+  "currency": "SGD",
+  "items": [
+    {
+      "quantity": 1,
+      "name": "Adobo Quesadilla",
+      "amount": "15.00"
+    },
+    {
+      "quantity": 1,
+      "name": "Asada Quesadilla",
+      "amount": "19.00"
+    }
+  ],
+  "subtotal": "34.00",
+  "service_charge": "3.40",
+  "gst": "3.37",
+  "total_payable": "40.77",
+  "uen": "DEMO-6241",
+  "address": "42 Ember Lane, Singapore",
+  "email": "hello@comalito.example",
+  "footer": "Ask us what\u2019s on the griddle next time you visit :)"
+}

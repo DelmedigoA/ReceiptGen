@@ -1,0 +1,104 @@
+{
+  "seed": 104,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "english.png",
+  "layout": {
+    "preset": "restaurant-check",
+    "width": 660,
+    "height": 1260,
+    "text_size": 22,
+    "sections": [
+      "store",
+      "details",
+      "receipt_id",
+      "items",
+      "summary",
+      "payment",
+      "gratuity"
+    ]
+  },
+  "store": "Cinder Fig Kitchen",
+  "date": "3/4/23",
+  "receipt_id": "364526",
+  "branch": "1",
+  "checkout": "1",
+  "phone": "213 555 0116",
+  "fax": "213 555 0116",
+  "address": "750 Lantern Way\nCedar Vale, CA 00000",
+  "email": "hello@cinderfigkitchen.example",
+  "domain": "www.cinderfigkitchen.example",
+  "items": [
+    {
+      "code": "7611276003693",
+      "name": "Pickled Carrots",
+      "quantity": 1.0,
+      "unit_price": 19.5,
+      "total": 19.5,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7368591490456",
+      "name": "Smoked Beans",
+      "quantity": 1.0,
+      "unit_price": 20.5,
+      "total": 20.5,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7301697912808",
+      "name": "Horchata Flan",
+      "quantity": 1.0,
+      "unit_price": 14.5,
+      "total": 14.5,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7207541970317",
+      "name": "Grilled Hanger Steak",
+      "quantity": 1.0,
+      "unit_price": 24.5,
+      "total": 24.5,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7965855844560",
+      "name": "Nopales Salad",
+      "quantity": 1.0,
+      "unit_price": 7.5,
+      "total": 7.5,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7279650182322",
+      "name": "Pickled Carrots",
+      "quantity": 1.0,
+      "unit_price": 10.0,
+      "total": 10.0,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 96.5,
+  "vat_rate": 0.08875,
+  "vat": 8.56,
+  "total": 105.06,
+  "barcode": "C2NKU3QHTH485V6J1H",
+  "time": "9:09 PM",
+  "payment_method": "VISA",
+  "paid_restaurant": {
+    "server": "Iris K",
+    "table": "20",
+    "card_brand": "VISA",
+    "card_last_four": "2933",
+    "tip_rate": 20,
+    "tip": 19.3,
+    "final_total": 124.36
+  }
+}

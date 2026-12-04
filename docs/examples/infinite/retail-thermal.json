@@ -1,0 +1,98 @@
+{
+  "seed": 4,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "retail-thermal.png",
+  "layout": {
+    "preset": "infinite",
+    "width": 436,
+    "height": 1036,
+    "text_size": 19,
+    "sections": [
+      "store",
+      "branch",
+      "date",
+      "items",
+      "summary",
+      "barcode",
+      "receipt_id",
+      "payment"
+    ],
+    "transaction_preset": "thermal",
+    "language": "english",
+    "header_style": "classic",
+    "items_style": "legacy",
+    "totals_style": "thermal",
+    "spacing": "tight",
+    "rule_style": "double",
+    "font_index": 1
+  },
+  "store": "Harvest Market",
+  "date": "10/15/2024",
+  "receipt_id": "76409",
+  "branch": "1",
+  "checkout": "4",
+  "phone": "(512) 555-0118",
+  "fax": "(512) 555-0118",
+  "address": "22 Orchard Rd, Cedar Vale, TX 78702",
+  "email": "hello@harvestmarket.example",
+  "domain": "harvestmarket.example",
+  "items": [
+    {
+      "code": "7514858533459",
+      "name": "Cucumbers",
+      "quantity": 0.257,
+      "unit_price": 1.49,
+      "total": 0.38,
+      "weighed": true,
+      "weighed_price": 1.49
+    },
+    {
+      "code": "7533592882197",
+      "name": "2% Reduced Fat Milk",
+      "quantity": 1.0,
+      "unit_price": 4.19,
+      "total": 4.19,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7704156427003",
+      "name": "Fuji Apples",
+      "quantity": 0.368,
+      "unit_price": 2.79,
+      "total": 1.03,
+      "weighed": true,
+      "weighed_price": 2.79
+    },
+    {
+      "code": "7771140850790",
+      "name": "Coffee",
+      "quantity": 3.0,
+      "unit_price": 7.99,
+      "total": 23.97,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 29.57,
+  "vat_rate": 0.0825,
+  "vat": 2.44,
+  "total": 32.01,
+  "barcode": "9136365732482071",
+  "time": "08:16",
+  "payment_method": "MASTERCARD",
+  "settings": {
+    "layout": {
+      "preset": "infinite",
+      "infinite_language": null
+    },
+    "noise": {
+      "enabled": false
+    },
+    "rotation": {
+      "enabled": false
+    }
+  }
+}

@@ -1,0 +1,140 @@
+{
+  "seed": 101,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "seed-101.png",
+  "layout": {
+    "preset": "cafe",
+    "width": 735,
+    "height": 1346,
+    "text_size": 30,
+    "sections": [
+      "store",
+      "details",
+      "receipt_id",
+      "date",
+      "separator",
+      "items",
+      "summary",
+      "payment",
+      "footer"
+    ]
+  },
+  "store": "JUNIPER CAFE PTE LTD",
+  "date": "03/16/2024",
+  "receipt_id": "JUN824650",
+  "branch": "1",
+  "checkout": "1",
+  "phone": "+65 6186 2080",
+  "fax": "",
+  "address": "330 Fable Lane\nSingapore 000000",
+  "email": "",
+  "domain": "",
+  "items": [
+    {
+      "code": "7333235148794",
+      "name": "MEE GORENG THAI",
+      "quantity": 2.0,
+      "unit_price": 13.2,
+      "total": 26.4,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7395847855286",
+      "name": "MASALA TEA ICE LARGE",
+      "quantity": 1.0,
+      "unit_price": 9.7,
+      "total": 9.7,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7564840520082",
+      "name": "MASALA TEA ICE LARGE",
+      "quantity": 2.0,
+      "unit_price": 11.0,
+      "total": 22.0,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7837636877674",
+      "name": "ROSE MILK LARGE",
+      "quantity": 1.0,
+      "unit_price": 11.6,
+      "total": 11.6,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7610550616836",
+      "name": "GARLIC NOODLE COMBO",
+      "quantity": 2.0,
+      "unit_price": 1.4,
+      "total": 2.8,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7478363854838",
+      "name": "GARLIC NOODLE COMBO",
+      "quantity": 1.0,
+      "unit_price": 14.9,
+      "total": 14.9,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7498163205510",
+      "name": "ROSEMARY CHICKEN CHOP",
+      "quantity": 1.0,
+      "unit_price": 10.7,
+      "total": 10.7,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7572594932350",
+      "name": "EGG FLATBREAD",
+      "quantity": 1.0,
+      "unit_price": 8.0,
+      "total": 8.0,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7937800969753",
+      "name": "TRADITIONAL BEEF BOWL",
+      "quantity": 1.0,
+      "unit_price": 8.4,
+      "total": 8.4,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7725572246034",
+      "name": "TRADITIONAL BEEF BOWL",
+      "quantity": 1.0,
+      "unit_price": 11.6,
+      "total": 11.6,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 126.1,
+  "vat_rate": 0.09,
+  "vat": 11.35,
+  "total": 137.45,
+  "barcode": "5811550267544806",
+  "time": "08:56 PM",
+  "payment_method": "MASTERCARD",
+  "cafe_order_time": "08:56 PM",
+  "cafe_cashier": "NOOR",
+  "cafe_waiter": "SIVA",
+  "cafe_tax_cents": 1135,
+  "cafe_rounding_cents": 0,
+  "cafe_tender_cents": 13745,
+  "cafe_change_cents": 0
+}

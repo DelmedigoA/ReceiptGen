@@ -1,0 +1,100 @@
+{
+  "seed": 22,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "big-box-hebrew.png",
+  "layout": {
+    "preset": "big-box",
+    "width": 388,
+    "height": 780,
+    "text_size": 15,
+    "sections": [
+      "receipt_id",
+      "store",
+      "details",
+      "items",
+      "summary",
+      "payment",
+      "barcode",
+      "footer"
+    ]
+  },
+  "store": "מרקט רידג׳",
+  "date": "09/08/2023",
+  "receipt_id": "03631123",
+  "branch": "0142",
+  "checkout": "19",
+  "phone": "(614) 555-0142",
+  "fax": "",
+  "address": "דרך מרקט רידג׳ 820\nברוקמיר, אוהיו 43000",
+  "email": "",
+  "domain": "marketridge.example",
+  "items": [
+    {
+      "code": "990000000000",
+      "name": "כרטיס מתנה",
+      "quantity": 1.0,
+      "unit_price": 100.0,
+      "total": 100.0,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "990000000006",
+      "name": "מחברת",
+      "quantity": 1.0,
+      "unit_price": 1.79,
+      "total": 1.79,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "990000000003",
+      "name": "תערובת אגוזים",
+      "quantity": 1.0,
+      "unit_price": 4.98,
+      "total": 4.98,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "990000000006",
+      "name": "מחברת",
+      "quantity": 1.0,
+      "unit_price": 1.79,
+      "total": 1.79,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "990000000004",
+      "name": "נורת לד",
+      "quantity": 1.0,
+      "unit_price": 6.47,
+      "total": 6.47,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 115.03,
+  "vat_rate": 0.075,
+  "vat": 1.13,
+  "total": 116.16,
+  "barcode": "01421903631123",
+  "time": "16:29:00",
+  "payment_method": "מזומן",
+  "big_box": {
+    "language": "hebrew",
+    "currency": "USD",
+    "lane_operator": "41111",
+    "cash_tendered": 120.0,
+    "change": 3.84,
+    "account_last_four": "4756",
+    "approval_code": "TEST51",
+    "activation_reference": "DEMO4688",
+    "beginning_balance": 0.0,
+    "activation_amount": 100.0,
+    "ending_balance": 100.0
+  }
+}

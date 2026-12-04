@@ -1,0 +1,108 @@
+{
+  "seed": 5,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "retail-legacy.png",
+  "layout": {
+    "preset": "infinite",
+    "width": 394,
+    "height": 883,
+    "text_size": 17,
+    "sections": [
+      "receipt_id",
+      "date",
+      "store",
+      "details",
+      "checkout",
+      "domain",
+      "branch",
+      "items",
+      "summary"
+    ],
+    "transaction_preset": "legacy",
+    "language": "hebrew",
+    "header_style": "produce",
+    "items_style": "classic",
+    "totals_style": "restaurant",
+    "spacing": "tight",
+    "rule_style": "dashed",
+    "font_index": 0
+  },
+  "store": "שוק הטרי",
+  "date": "28-10-2024",
+  "receipt_id": "17025",
+  "branch": "1",
+  "checkout": "2",
+  "phone": "03-6543210",
+  "fax": "03-6543211",
+  "address": "רחוב האור 12, תל אביב 61000",
+  "email": "hello@shukhatri.example",
+  "domain": "shukhatri.example",
+  "items": [
+    {
+      "code": "7533455643213",
+      "name": "מלפפון בייבי",
+      "quantity": 1.17,
+      "unit_price": 10.9,
+      "total": 12.75,
+      "weighed": true,
+      "weighed_price": 10.9
+    },
+    {
+      "code": "7828012611429",
+      "name": "קישואים.",
+      "quantity": 1.247,
+      "unit_price": 8.9,
+      "total": 11.1,
+      "weighed": true,
+      "weighed_price": 8.9
+    },
+    {
+      "code": "7379848043271",
+      "name": "בצל ירוק",
+      "quantity": 0.769,
+      "unit_price": 6.9,
+      "total": 5.31,
+      "weighed": true,
+      "weighed_price": 6.9
+    },
+    {
+      "code": "7258508160125",
+      "name": "אבוקדו",
+      "quantity": 1.666,
+      "unit_price": 12.5,
+      "total": 20.83,
+      "weighed": true,
+      "weighed_price": 12.5
+    },
+    {
+      "code": "7722071609689",
+      "name": "פומלית.",
+      "quantity": 0.163,
+      "unit_price": 12.9,
+      "total": 2.1,
+      "weighed": true,
+      "weighed_price": 12.9
+    }
+  ],
+  "subtotal": 52.09,
+  "vat_rate": 0.18,
+  "vat": 9.38,
+  "total": 61.47,
+  "barcode": "5234083309649853",
+  "time": null,
+  "payment_method": null,
+  "settings": {
+    "layout": {
+      "preset": "infinite",
+      "infinite_language": null
+    },
+    "noise": {
+      "enabled": false
+    },
+    "rotation": {
+      "enabled": false
+    }
+  }
+}

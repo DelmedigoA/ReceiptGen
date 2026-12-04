@@ -1,5 +1,8 @@
 # English produce-heavy grocery receipt
 
+> **Superseded:** the produce camera pass was removed. Produce always renders
+> flat; the camera pass is only available for the fast-food layouts.
+
 ## Intent
 
 `produce` is an opt-in US grocery preset for testing receipt extraction on baskets with fresh fruit and vegetables sold by weight and by the unit. It generates a fictional market receipt with narrow paper, compact item rows, and a cash checkout. The existing random sampler continues to choose `legacy` and `classic`.
@@ -22,9 +25,9 @@ The chosen design uses the existing semantic transaction builder and a small pro
 | Basket | Broad | Choose 12–18 lines uniformly by default. `--items` accepts a count or inclusive range. For three or more lines, sample an integer produce quota from `ceil(0.60 × lines)` through `floor(0.80 × lines)`, inclusive. Use one produce line for one- and two-line orders. |
 | Pricing | Broad | Choose the weighed quota uniformly from a strict majority through all produce lines. Each profile supplies 16 weighed produce, eight unit produce, and ten unit staples. Pick distinct products until their pool is exhausted, then allow repeats. Weights are uniform from 0.35–3.00 lb in 0.01 lb increments. Unit quantities of one, two, or three have weights of 4:1:1. Compute each line in cents with half-up rounding and print the same quantity and unit price used in the calculation. |
 | Checkout | Fixed rules, broad values | The fictional profiles use zero tax for their grocery baskets. Cash is rounded up to the next $5 denomination, with exact cash on multiples of $5. Count each weighed row as one scan and each unit-priced quantity as its scanned pieces. Sample the checkout time within printed business hours. A separate stream keyed by the transaction barcode selects one of five fictional cashier names with equal probability. Print the surname and given name beside ITEMS. |
-| Capture | Explicit camera | `--photo` frames the receipt almost edge-to-edge vertically on dark horizontal boards. The paper has a small tilt, a contact shadow, and a fold crossing the middle of the basket. The CLI retains its normal scan and rotation behavior. Pass `--no-photo --no-noise --no-rotation` for a flat render. |
+| Capture | Flat only | Produce renders flat with scanner noise and rotation. The camera pass is fast-food only. |
 
-Use separate seeded streams for profile, basket count, product selection, quantities, transaction identity, and font. At a fixed seed, font and capture changes preserve the transaction data. The produce profile engine runs by default in both Python and the CLI. Merchant profiles supply the category and pricing data required by produce. Pre-existing presets retain their own default and semantic paths. The sidecar identifies pounds and produce-specific checkout data, and pre-existing sidecars keep their schema.
+Use separate seeded streams for profile, basket count, product selection, quantities, transaction identity, and font. At a fixed seed, font changes preserve the transaction data. The produce profile engine runs by default in both Python and the CLI. Merchant profiles supply the category and pricing data required by produce. Pre-existing presets retain their own default and semantic paths. The sidecar identifies pounds and produce-specific checkout data, and pre-existing sidecars keep their schema.
 
 ## Checkout wording
 
@@ -32,6 +35,6 @@ Shelf labels use the product first and qualify it with variety, preparation, siz
 
 ## Verification and review
 
-Verify the CLI and Python defaults, the full default basket range, small explicit counts, row arithmetic, cash/change, item count, flat rendering at the minimum width, and a deterministic photo. Compare existing presets against the base revision with identical seeds and settings. Run the repository format, lint, and test checks.
+Verify the CLI and Python defaults, the full default basket range, small explicit counts, row arithmetic, cash/change, item count, and flat rendering at the minimum width. Compare existing presets against the base revision with identical seeds and settings. Run the repository format, lint, and test checks.
 
-The PR carries a flat PNG, a camera JPEG, both JSON sidecars and a reference comparison. The independent review packet includes a full reference/candidate pair, paper-width-matched views of the header, item rows, totals, and glyphs, and a contact sheet of eight seeds. Keep the draft comparison and its replay snapshot outside the approved imitation archive pending a visual decision.
+The PR carries a flat PNG, its JSON sidecar, and a reference comparison. The independent review packet includes a full reference/candidate pair, paper-width-matched views of the header, item rows, totals, and glyphs, and a contact sheet of eight seeds. Keep the draft comparison and its replay snapshot outside the approved imitation archive pending a visual decision.
