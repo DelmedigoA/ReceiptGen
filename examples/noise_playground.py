@@ -177,7 +177,7 @@ DEFAULT_EFFECTS: dict[str, dict[str, object]] = {
         },
     },
     "Lighting gradient": {
-        "enabled": True,
+        "enabled": False,
         "probability": 0.28,
         "parameters": {
             "light_position": None,
@@ -225,7 +225,7 @@ DEFAULT_EFFECTS: dict[str, dict[str, object]] = {
         },
     },
     "Shadow cast": {
-        "enabled": True,
+        "enabled": False,
         "probability": 0.5,
         "parameters": {
             "shadow_side": "random",
