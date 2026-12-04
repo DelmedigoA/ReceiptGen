@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="Browse and regenerate ReceiptGen layouts." />
+    <link rel="icon" href="data:," />
+    <title>Receipt layouts · ReceiptGen</title>
+    <style>
+      :root { color-scheme: light; font: 16px/1.45 system-ui, sans-serif; color: #17212f; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #fff; }
+      header { max-width: 1120px; margin: auto; padding: 28px 20px 18px; }
+      header a { color: inherit; text-decoration: none; }
+      header p { margin: 6px 0 0; color: #64748b; }
+      h1 { margin: 0; font-size: 1.6rem; letter-spacing: -.03em; }
+      main { max-width: 1120px; margin: auto; padding: 0 20px 40px; }
+      #layouts { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+      article { min-width: 0; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; }
+      .preview { display: grid; place-items: center; min-height: 270px; padding: 12px; background: #f8fafc; }
+      .preview img { display: block; width: auto; max-width: 100%; height: 245px; object-fit: contain; }
+      .meta { padding: 10px 12px 12px; }
+      h2 { margin: 0 0 8px; font-size: .98rem; font-weight: 600; }
+      .controls { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 6px 8px; font-size: .82rem; color: #475569; }
+      .seed { font-variant-numeric: tabular-nums; }
+      .background-control { grid-column: 1 / -1; }
+      label { display: inline-flex; align-items: center; gap: 5px; }
+      input { accent-color: #17212f; }
+      button { width: 30px; height: 30px; padding: 0; border: 1px solid #cbd5e1; border-radius: 6px; background: white; color: #17212f; font: inherit; font-size: 1.1rem; cursor: pointer; }
+      button:hover { background: #f1f5f9; }
+      .preview img { cursor: zoom-in; }
+      dialog { width: min(92vw, 760px); max-height: 92vh; padding: 16px; border: 1px solid #cbd5e1; border-radius: 12px; background: white; }
+      dialog::backdrop { background: rgb(15 23 42 / 72%); }
+      dialog img { display: block; max-width: 100%; max-height: calc(92vh - 60px); margin: auto; object-fit: contain; }
+      dialog button { display: block; margin: 0 0 12px auto; width: auto; padding: 3px 10px; font-size: .9rem; }
+      button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+      #status { padding: 30px 0; color: #64748b; }
+      @media (max-width: 480px) { header { padding-top: 20px; } #layouts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .preview { min-height: 220px; padding: 8px; } .preview img { height: 196px; } .meta { padding: 8px; } .controls { gap: 5px; font-size: .76rem; } }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1><a href="/">ReceiptGen</a> / Receipt layouts</h1>
+      <p>Choose a layout, add document noise or the wood camera treatment, or generate a new seed.</p>
+      <p><a href="/noise-playground.html">Open noise playground</a></p>
+    </header>
+    <main>
+      <p id="status" role="status">Loading layouts…</p>
+      <section id="layouts" aria-label="Receipt layouts"></section>
+    <dialog id="zoom" aria-label="Receipt preview"><button type="button" id="close-zoom">Close</button><img alt="Larger receipt preview" /></dialog>
+    </main>
+    <script type="module">
+      const root = document.querySelector("#layouts");
+      const status = document.querySelector("#status");
+      const zoom = document.querySelector("#zoom");
+      const zoomImage = zoom.querySelector("img");
+      document.querySelector("#close-zoom").addEventListener("click", () => zoom.close());
+      zoom.addEventListener("click", (event) => {
+        if (event.target === zoom) zoom.close();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && zoom.open) zoom.close();
+      });
+      const maxSeed = 2 ** 32 - 1;
+
+      function receiptUrl(layout, seed, noise, background, cameraNoise) {
+        const query = new URLSearchParams({
+          seed: String(seed),
+          noise: noise ? "true" : "false",
+          background: background ? "true" : "false",
+          camera_noise: cameraNoise ? "true" : "false",
+        });
+        return `/api/receipts/${encodeURIComponent(layout)}?${query}`;
+      }
+
+      function makeCard(layout, index) {
+        const seed = 220 + index;
+        const card = document.createElement("article");
+        const preview = document.createElement("div");
+        preview.className = "preview";
+        const image = document.createElement("img");
+        image.alt = `${layout.name} receipt preview`;
+        image.loading = "lazy";
+        image.src = receiptUrl(layout.id, seed, false, false);
+        image.title = "Open a larger receipt preview";
+        image.addEventListener("click", () => {
+          zoomImage.src = image.src;
+          zoomImage.alt = `${layout.name} receipt, larger preview`;
+          zoom.showModal();
+        });
+        preview.append(image);
+
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        const title = document.createElement("h2");
+        title.textContent = layout.name;
+        const controls = document.createElement("div");
+        controls.className = "controls";
+        const seedLabel = document.createElement("span");
+        seedLabel.className = "seed";
+        seedLabel.textContent = `Seed ${seed}`;
+        const label = document.createElement("label");
+        const noise = document.createElement("input");
+        noise.type = "checkbox";
+        noise.setAttribute("aria-label", `Add noise to ${layout.name}`);
+        label.append(noise, "Noise");
+        const backgroundLabel = document.createElement("label");
+        backgroundLabel.className = "background-control";
+        const background = document.createElement("input");
+        background.type = "checkbox";
+        background.setAttribute("aria-label", `Add background to ${layout.name}`);
+        backgroundLabel.append(background, "Add background");
+        const cameraNoiseLabel = document.createElement("label");
+        cameraNoiseLabel.className = "background-control";
+        const cameraNoise = document.createElement("input");
+        cameraNoise.type = "checkbox";
+        cameraNoise.disabled = true;
+        cameraNoise.setAttribute("aria-label", `Add camera noise to ${layout.name}`);
+        cameraNoiseLabel.append(cameraNoise, "Camera noise");
+        const next = document.createElement("button");
+        next.type = "button";
+        next.textContent = ">";
+        next.setAttribute("aria-label", `Generate a new ${layout.name} seed`);
+
+        let currentSeed = seed;
+        const update = () => {
+          image.src = receiptUrl(layout.id, currentSeed, noise.checked, background.checked, cameraNoise.checked);
+          seedLabel.textContent = `Seed ${currentSeed}`;
+        };
+        noise.addEventListener("change", update);
+        background.addEventListener("change", () => {
+          cameraNoise.disabled = !background.checked;
+          if (!background.checked) cameraNoise.checked = false;
+          update();
+        });
+        cameraNoise.addEventListener("change", update);
+        next.addEventListener("click", () => {
+          currentSeed = crypto.getRandomValues(new Uint32Array(1))[0] % maxSeed;
+          update();
+        });
+        controls.append(seedLabel, label, next, backgroundLabel, cameraNoiseLabel);
+        meta.append(title, controls);
+        card.append(preview, meta);
+        return card;
+      }
+
+      try {
+        const response = await fetch("/api/layouts");
+        if (!response.ok) throw new Error(`Layout list returned ${response.status}`);
+        const layouts = await response.json();
+        root.replaceChildren(...layouts.map(makeCard));
+        status.hidden = true;
+      } catch (error) {
+        status.textContent = `Could not load receipt layouts. Start the ReceiptGen API and reload. ${error}`;
+      }
+    </script>
+  </body>
+</html>

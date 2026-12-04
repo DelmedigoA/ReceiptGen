@@ -1,10 +1,7 @@
-"""Layout presets, section order, and randomized page settings.
+"""English layout presets, section order, and randomized page settings.
 
-A layout is sampled once and can then be reused for many invoices. The default
-configuration mixes the two Israeli templates and randomizes page geometry,
-text size, and section presence. :meth:`LayoutConfig.classic` preserves the
-fixed 448x888 single-receipt layout. The English/US grocery, English fast-food,
-and Hebrew fast-food templates are opt-in.
+A sampled layout can be reused for many receipts. The default sampler covers
+the current mockup families and varies page geometry, text size, and sections.
 """
 
 from __future__ import annotations
@@ -43,11 +40,7 @@ class Section(StrEnum):
 class LayoutPreset(StrEnum):
     """Visual template used to draw sections."""
 
-    LEGACY = "legacy"
-    CLASSIC = "classic"
-    THERMAL = "thermal"
     FAST_FOOD = "fast-food"
-    FAST_FOOD_HEBREW = "fast-food-hebrew"
     RESTAURANT = "restaurant"
     SETTLED_TICKET = "settled-ticket"
     SPLIT_SEAT = "split-seat"
@@ -59,81 +52,17 @@ class LayoutPreset(StrEnum):
     COMALITO = "comalito"
     TABLE_SERVICE = "table-service"
     RESTAURANT_CHECK = "restaurant-check"
-    RESTAURANT_CHECK_HEBREW = "restaurant-check-hebrew"
     RETAIL = "retail"
     CANTEEN_UK = "canteen-uk"
     BIG_BOX = "big-box"
     KIOSK = "kiosk"
-    KIOSK_HEBREW = "kiosk-hebrew"
     PRODUCE = "produce"
+    BBQ = "bbq"
+    FUEL = "fuel"
+    PHARMACY = "pharmacy"
+    WAREHOUSE = "warehouse"
     INFINITE = "infinite"
 
-
-BILINGUAL_RECEIPT_PRESETS: Final = (
-    LayoutPreset.SETTLED_TICKET,
-    LayoutPreset.SPLIT_SEAT,
-    LayoutPreset.GROCERY_VAT,
-    LayoutPreset.CAFE_NOTE,
-    LayoutPreset.CLOSED_BILL,
-    LayoutPreset.CAFE,
-)
-
-CAMERA_PRESETS: Final = (
-    LayoutPreset.FAST_FOOD,
-    LayoutPreset.FAST_FOOD_HEBREW,
-    LayoutPreset.SETTLED_TICKET,
-    LayoutPreset.CLOSED_BILL,
-    LayoutPreset.RETAIL,
-    LayoutPreset.CANTEEN_UK,
-    LayoutPreset.BIG_BOX,
-    LayoutPreset.KIOSK,
-    LayoutPreset.KIOSK_HEBREW,
-)
-
-
-#: Section order used by the original notebook and published dataset.
-LEGACY_SECTIONS: Final[tuple[Section, ...]] = (
-    Section.DATE,
-    Section.STORE,
-    Section.DETAILS,
-    Section.SEPARATOR,
-    Section.ITEMS,
-    Section.SUMMARY,
-    Section.BARCODE,
-    Section.RECEIPT_ID,
-    Section.CHECKOUT,
-)
-
-#: Section order used by the original repository's single-receipt layout.
-CLASSIC_SECTIONS: Final[tuple[Section, ...]] = (
-    Section.STORE,
-    Section.DETAILS,
-    Section.DOMAIN,
-    Section.RECEIPT_ID,
-    Section.BRANCH,
-    Section.CHECKOUT,
-    Section.DATE,
-    Section.SEPARATOR,
-    Section.ITEMS,
-    Section.SUMMARY,
-    Section.BARCODE,
-)
-
-#: Section order used by the English/US thermal receipt template.
-THERMAL_SECTIONS: Final[tuple[Section, ...]] = (
-    Section.STORE,
-    Section.DETAILS,
-    Section.DATE,
-    Section.BRANCH,
-    Section.CHECKOUT,
-    Section.RECEIPT_ID,
-    Section.SEPARATOR,
-    Section.ITEMS,
-    Section.SUMMARY,
-    Section.PAYMENT,
-    Section.FOOTER,
-    Section.BARCODE,
-)
 
 #: Section order used by the fast-food order receipt template.
 FAST_FOOD_SECTIONS: Final[tuple[Section, ...]] = (
@@ -148,9 +77,6 @@ FAST_FOOD_SECTIONS: Final[tuple[Section, ...]] = (
     Section.SEPARATOR,
     Section.RECEIPT_ID,
 )
-
-#: The Hebrew fast-food layout keeps the same order and RTL paper geometry.
-FAST_FOOD_HEBREW_SECTIONS: Final[tuple[Section, ...]] = FAST_FOOD_SECTIONS
 
 #: Section order used by the unpaid table-service restaurant check.
 RESTAURANT_SECTIONS: Final[tuple[Section, ...]] = (
@@ -251,6 +177,40 @@ PRODUCE_SECTIONS: Final[tuple[Section, ...]] = (
     Section.FOOTER,
 )
 
+#: English warehouse-club receipt with a dense item table and register footer.
+WAREHOUSE_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.RECEIPT_ID,
+    Section.FOOTER,
+)
+
+#: English pharmacy slip with pickup barcode and insurance settlement.
+PHARMACY_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.DATE,
+    Section.RECEIPT_ID,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.BARCODE,
+    Section.FOOTER,
+)
+
+#: English fuel receipt with pump, payment authorization, and loyalty details.
+FUEL_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.DATE,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.FOOTER,
+)
+
 #: General merchandise checkout with a card block and transaction barcode.
 RETAIL_SECTIONS: Final[tuple[Section, ...]] = (
     Section.STORE,
@@ -299,13 +259,9 @@ CANTEEN_UK_SECTIONS: Final[tuple[Section, ...]] = (
     Section.RECEIPT_ID,
 )
 
-#: The Hebrew kiosk keeps the same order with mirrored RTL columns.
-KIOSK_HEBREW_SECTIONS: Final[tuple[Section, ...]] = KIOSK_SECTIONS
-
-#: Presets that the default random sampler may choose. English presets are opt-in.
-RANDOM_PRESETS: Final[tuple[LayoutPreset, ...]] = (
-    LayoutPreset.LEGACY,
-    LayoutPreset.CLASSIC,
+#: Layouts available to the seeded random sampler. Infinite is a meta-layout.
+RANDOM_PRESETS: Final[tuple[LayoutPreset, ...]] = tuple(
+    preset for preset in LayoutPreset if preset is not LayoutPreset.INFINITE
 )
 
 
@@ -354,10 +310,9 @@ class InfiniteLayout(Layout):
 
     width: int = Field(ge=INFINITE_MIN_WIDTH)
     transaction_preset: LayoutPreset
-    language: Literal["english", "hebrew"]
-    header_style: Literal["classic", "thermal", "produce", "fast_food", "restaurant"]
-    items_style: Literal["legacy", "classic", "thermal", "produce", "fast_food", "restaurant"]
-    totals_style: Literal["classic", "thermal", "produce", "fast_food", "restaurant"]
+    header_style: Literal["standard", "produce", "fast_food", "restaurant"]
+    items_style: Literal["standard", "produce", "fast_food", "restaurant"]
+    totals_style: Literal["standard", "produce", "fast_food", "restaurant"]
     spacing: Literal["tight", "regular", "airy"]
     rule_style: Literal["dashed", "solid", "double"]
     font_index: int = Field(ge=0, le=2)
@@ -369,19 +324,8 @@ class InfiniteLayout(Layout):
             raise ValueError("an infinite layout must use the infinite preset")
         if self.text_size > self.width // 10:
             raise ValueError("infinite layout text size cannot exceed one tenth of its width")
-        language_by_preset = {
-            LayoutPreset.LEGACY: "hebrew",
-            LayoutPreset.CLASSIC: "hebrew",
-            LayoutPreset.FAST_FOOD_HEBREW: "hebrew",
-            LayoutPreset.THERMAL: "english",
-            LayoutPreset.FAST_FOOD: "english",
-            LayoutPreset.RESTAURANT: "english",
-            LayoutPreset.PRODUCE: "english",
-        }
         if self.transaction_preset is LayoutPreset.INFINITE:
             raise ValueError("infinite cannot be a transaction preset")
-        if language_by_preset.get(self.transaction_preset) != self.language:
-            raise ValueError("transaction preset and language are incompatible")
         sections = self.sections
         if not sections or len(sections) != len(set(sections)):
             raise ValueError("infinite layout sections must be nonempty and unique")
@@ -402,13 +346,10 @@ class InfiniteLayout(Layout):
             raise ValueError("items must precede summary")
         if sections.index(Section.STORE) > sections.index(Section.ITEMS):
             raise ValueError("store must precede items")
-        payment_supported = self.transaction_preset not in (
-            LayoutPreset.LEGACY,
-            LayoutPreset.CLASSIC,
-        )
+        payment_supported = True
         payment_required = payment_supported
         if Section.PAYMENT in sections and not payment_supported:
-            raise ValueError("payment is not available for Hebrew retail transactions")
+            raise ValueError("payment is not available for retail transactions")
         if payment_required and Section.PAYMENT not in sections:
             raise ValueError("this transaction requires a payment section")
         if Section.PAYMENT in sections and sections.index(Section.SUMMARY) > sections.index(
@@ -419,10 +360,7 @@ class InfiniteLayout(Layout):
             raise ValueError("footer must be the final section")
         if self.transaction_preset is LayoutPreset.RESTAURANT and Section.DETAILS not in sections:
             raise ValueError("a restaurant check needs its table and server details")
-        fast_food = self.transaction_preset in (
-            LayoutPreset.FAST_FOOD,
-            LayoutPreset.FAST_FOOD_HEBREW,
-        )
+        fast_food = self.transaction_preset is LayoutPreset.FAST_FOOD
         if (Section.ORDER_NUMBER in sections) != fast_food:
             raise ValueError("order number is required only for fast-food transactions")
         if fast_food and sections.index(Section.ORDER_NUMBER) > sections.index(Section.ITEMS):
@@ -440,24 +378,7 @@ class InfiniteLayout(Layout):
 def _infinite_allowed_sections(preset: LayoutPreset) -> tuple[Section, ...]:
     """Return the drawing handlers available for a transaction preset."""
     common = (Section.STORE, Section.DETAILS, Section.ITEMS, Section.SUMMARY, Section.PAYMENT)
-    if preset in (LayoutPreset.LEGACY, LayoutPreset.CLASSIC, LayoutPreset.THERMAL):
-        transaction_sections = (
-            tuple(section for section in common if section is not Section.PAYMENT)
-            if preset in (LayoutPreset.LEGACY, LayoutPreset.CLASSIC)
-            else common
-        )
-        return (
-            *transaction_sections,
-            Section.DOMAIN,
-            Section.RECEIPT_ID,
-            Section.BRANCH,
-            Section.CHECKOUT,
-            Section.DATE,
-            Section.SEPARATOR,
-            Section.FOOTER,
-            Section.BARCODE,
-        )
-    if preset in (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW):
+    if preset is LayoutPreset.FAST_FOOD:
         return (
             *common,
             Section.ORDER_NUMBER,
@@ -484,24 +405,6 @@ class _PresetDefaults:
 
 
 _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
-    LayoutPreset.LEGACY: _PresetDefaults(
-        width=IntRange(minimum=350, maximum=400),
-        height=IntRange(minimum=800, maximum=1000),
-        text_size_divisor=IntRange(minimum=30, maximum=35),
-        sections=LEGACY_SECTIONS,
-    ),
-    LayoutPreset.CLASSIC: _PresetDefaults(
-        width=IntRange(minimum=400, maximum=448),
-        height=IntRange(minimum=800, maximum=1100),
-        text_size_divisor=IntRange(minimum=30, maximum=35),
-        sections=CLASSIC_SECTIONS,
-    ),
-    LayoutPreset.THERMAL: _PresetDefaults(
-        width=IntRange(minimum=360, maximum=420),
-        height=IntRange(minimum=750, maximum=1100),
-        text_size_divisor=IntRange(minimum=28, maximum=32),
-        sections=THERMAL_SECTIONS,
-    ),
     LayoutPreset.RESTAURANT: _PresetDefaults(
         width=IntRange(minimum=370, maximum=400),
         height=IntRange.exact(750),
@@ -568,12 +471,6 @@ _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
         text_size_divisor=IntRange.exact(30),
         sections=RESTAURANT_CHECK_SECTIONS,
     ),
-    LayoutPreset.RESTAURANT_CHECK_HEBREW: _PresetDefaults(
-        width=IntRange.exact(660),
-        height=IntRange.exact(1260),
-        text_size_divisor=IntRange.exact(30),
-        sections=RESTAURANT_CHECK_SECTIONS,
-    ),
     LayoutPreset.PRODUCE: _PresetDefaults(
         width=IntRange(minimum=380, maximum=420),
         height=IntRange.exact(950),
@@ -598,11 +495,11 @@ _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
         text_size_divisor=IntRange(minimum=21, maximum=23),
         sections=FAST_FOOD_SECTIONS,
     ),
-    LayoutPreset.FAST_FOOD_HEBREW: _PresetDefaults(
-        width=IntRange(minimum=340, maximum=390),
-        height=IntRange(minimum=750, maximum=1000),
-        text_size_divisor=IntRange(minimum=21, maximum=23),
-        sections=FAST_FOOD_HEBREW_SECTIONS,
+    LayoutPreset.BBQ: _PresetDefaults(
+        width=IntRange.exact(400),
+        height=IntRange.exact(800),
+        text_size_divisor=IntRange.exact(32),
+        sections=RESTAURANT_SECTIONS,
     ),
     LayoutPreset.RETAIL: _PresetDefaults(
         width=IntRange.exact(400),
@@ -610,17 +507,29 @@ _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
         text_size_divisor=IntRange.exact(25),
         sections=RETAIL_SECTIONS,
     ),
+    LayoutPreset.WAREHOUSE: _PresetDefaults(
+        width=IntRange(minimum=380, maximum=420),
+        height=IntRange(minimum=850, maximum=950),
+        text_size_divisor=IntRange(minimum=23, maximum=24),
+        sections=WAREHOUSE_SECTIONS,
+    ),
+    LayoutPreset.PHARMACY: _PresetDefaults(
+        width=IntRange(minimum=380, maximum=420),
+        height=IntRange(minimum=820, maximum=960),
+        text_size_divisor=IntRange(minimum=23, maximum=25),
+        sections=PHARMACY_SECTIONS,
+    ),
+    LayoutPreset.FUEL: _PresetDefaults(
+        width=IntRange(minimum=360, maximum=396),
+        height=IntRange.exact(760),
+        text_size_divisor=IntRange.exact(16),
+        sections=FUEL_SECTIONS,
+    ),
     LayoutPreset.KIOSK: _PresetDefaults(
         width=IntRange(minimum=390, maximum=430),
         height=IntRange(minimum=1000, maximum=1200),
         text_size_divisor=IntRange(minimum=26, maximum=28),
         sections=KIOSK_SECTIONS,
-    ),
-    LayoutPreset.KIOSK_HEBREW: _PresetDefaults(
-        width=IntRange(minimum=390, maximum=430),
-        height=IntRange(minimum=1000, maximum=1200),
-        text_size_divisor=IntRange(minimum=26, maximum=28),
-        sections=KIOSK_HEBREW_SECTIONS,
     ),
 }
 
@@ -629,15 +538,12 @@ class LayoutConfig(BaseModel):
     """Rules for sampling concrete layouts.
 
     With no overrides, a random Israeli preset is chosen and every receipt gets
-    a realistic page size and text size. Pass :meth:`classic` for the exact
-    448x888 layout, :meth:`legacy` for the randomized notebook template only,
-    :meth:`thermal` for US grocery, or :meth:`fast_food` for fast food.
+    a realistic page size and text size. Select a layout factory such as
+    :meth:`fast_food` to pin one family.
 
     Attributes:
         preset: Template to use. ``None`` chooses one of the Israeli presets at
             random per layout.
-        infinite_language: Pin the infinite preset to one language. ``None``
-            samples from the existing English and Hebrew transaction types.
         width: Canvas width range; ``None`` uses the preset's range.
         height: Initial canvas height range; ``None`` uses the preset's range.
         text_size_divisor: Text size is ``width // divisor``; ``None`` uses the
@@ -650,7 +556,6 @@ class LayoutConfig(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     preset: LayoutPreset | None = None
-    infinite_language: Literal["english", "hebrew"] | None = None
     width: IntRange | None = None
     height: IntRange | None = None
     text_size_divisor: IntRange | None = None
@@ -672,8 +577,6 @@ class LayoutConfig(BaseModel):
             raise ValueError("layout height must be at least 200 px")
         if self.text_size_divisor is not None and self.text_size_divisor.minimum < 10:
             raise ValueError("text size divisor must be at least 10")
-        if self.infinite_language is not None and self.preset is not LayoutPreset.INFINITE:
-            raise ValueError("infinite_language is only valid for the infinite preset")
         if (
             self.preset is LayoutPreset.INFINITE
             and self.width is not None
@@ -689,39 +592,14 @@ class LayoutConfig(BaseModel):
         return self
 
     @classmethod
-    def infinite(cls, *, language: Literal["english", "hebrew"] | None = None) -> Self:
-        """Return a cross-family design sampler for English and Hebrew receipts."""
-        return cls(preset=LayoutPreset.INFINITE, infinite_language=language)
-
-    @classmethod
-    def classic(cls) -> Self:
-        """Return the fixed 448x888 layout from the single-receipt design."""
-        return cls(
-            preset=LayoutPreset.CLASSIC,
-            width=IntRange.exact(448),
-            height=IntRange.exact(888),
-            text_size_divisor=IntRange.exact(32),
-        )
-
-    @classmethod
-    def legacy(cls) -> Self:
-        """Return the randomized notebook template only."""
-        return cls(preset=LayoutPreset.LEGACY)
-
-    @classmethod
-    def thermal(cls) -> Self:
-        """Return the English/US thermal receipt template only."""
-        return cls(preset=LayoutPreset.THERMAL)
+    def infinite(cls) -> Self:
+        """Return a cross-family English design sampler."""
+        return cls(preset=LayoutPreset.INFINITE)
 
     @classmethod
     def fast_food(cls) -> Self:
         """Return the English/US fast-food order receipt template."""
         return cls(preset=LayoutPreset.FAST_FOOD)
-
-    @classmethod
-    def fast_food_hebrew(cls) -> Self:
-        """Return the Hebrew RTL fast-food order receipt template."""
-        return cls(preset=LayoutPreset.FAST_FOOD_HEBREW)
 
     @classmethod
     def restaurant(cls) -> Self:
@@ -730,7 +608,7 @@ class LayoutConfig(BaseModel):
 
     @classmethod
     def settled_ticket(cls) -> Self:
-        """Return the bilingual settled restaurant-ticket layout."""
+        """Return the English settled restaurant-ticket layout."""
         return cls(preset=LayoutPreset.SETTLED_TICKET)
 
     @classmethod
@@ -745,22 +623,22 @@ class LayoutConfig(BaseModel):
 
     @classmethod
     def cafe_note(cls) -> Self:
-        """Return the compact French café check."""
+        """Return the compact English café check."""
         return cls(preset=LayoutPreset.CAFE_NOTE)
 
     @classmethod
     def closed_bill(cls) -> Self:
-        """Return the Indonesian cash-paid crêperie bill."""
+        """Return the cash-paid café bill."""
         return cls(preset=LayoutPreset.CLOSED_BILL)
 
     @classmethod
     def cafe(cls) -> Self:
-        """Return the dense English/ Hebrew café POS receipt layout."""
+        """Return the dense English café POS receipt layout."""
         return cls(preset=LayoutPreset.CAFE)
 
     @classmethod
     def tea_bar(cls) -> Self:
-        """Return the English/Hebrew tea-bar queue-ticket layout."""
+        """Return the English tea-bar queue-ticket layout."""
         return cls(preset=LayoutPreset.TEA_BAR)
 
     @classmethod
@@ -770,18 +648,13 @@ class LayoutConfig(BaseModel):
 
     @classmethod
     def table_service(cls) -> Self:
-        """Return the bilingual discounted table-service receipt layout."""
+        """Return the English discounted table-service receipt layout."""
         return cls(preset=LayoutPreset.TABLE_SERVICE)
 
     @classmethod
     def restaurant_check(cls) -> Self:
         """Return the English/US paid table-service check."""
         return cls(preset=LayoutPreset.RESTAURANT_CHECK)
-
-    @classmethod
-    def restaurant_check_hebrew(cls) -> Self:
-        """Return the Hebrew RTL paid table-service check."""
-        return cls(preset=LayoutPreset.RESTAURANT_CHECK_HEBREW)
 
     @classmethod
     def canteen_uk(cls) -> Self:
@@ -795,8 +668,28 @@ class LayoutConfig(BaseModel):
 
     @classmethod
     def retail(cls) -> Self:
-        """Opt into the bilingual general merchandise checkout layout."""
+        """Return the English general merchandise checkout layout."""
         return cls(preset=LayoutPreset.RETAIL)
+
+    @classmethod
+    def bbq(cls) -> Self:
+        """Return the English cash barbecue-restaurant receipt."""
+        return cls(preset=LayoutPreset.BBQ)
+
+    @classmethod
+    def fuel(cls) -> Self:
+        """Return the English fuel-pump receipt."""
+        return cls(preset=LayoutPreset.FUEL)
+
+    @classmethod
+    def pharmacy(cls) -> Self:
+        """Return the English pharmacy pickup slip."""
+        return cls(preset=LayoutPreset.PHARMACY)
+
+    @classmethod
+    def warehouse(cls) -> Self:
+        """Return the English warehouse-club checkout receipt."""
+        return cls(preset=LayoutPreset.WAREHOUSE)
 
     @classmethod
     def big_box(cls) -> Self:
@@ -807,11 +700,6 @@ class LayoutConfig(BaseModel):
     def kiosk(cls) -> Self:
         """Return the English self-order kiosk ticket and card slip."""
         return cls(preset=LayoutPreset.KIOSK)
-
-    @classmethod
-    def kiosk_hebrew(cls) -> Self:
-        """Return the Hebrew RTL self-order kiosk ticket and card slip."""
-        return cls(preset=LayoutPreset.KIOSK_HEBREW)
 
     def sample(
         self,
@@ -863,29 +751,10 @@ class LayoutConfig(BaseModel):
     ) -> InfiniteLayout:
         """Sample transaction context, compatible sections, and reusable styles."""
         seed = rng.getrandbits(128)
-        language_presets = {
-            "english": (
-                LayoutPreset.THERMAL,
-                LayoutPreset.FAST_FOOD,
-                LayoutPreset.RESTAURANT,
-                LayoutPreset.PRODUCE,
-            ),
-            "hebrew": (
-                LayoutPreset.LEGACY,
-                LayoutPreset.CLASSIC,
-                LayoutPreset.FAST_FOOD_HEBREW,
-            ),
-        }
-        languages = (
-            (self.infinite_language,)
-            if self.infinite_language is not None
-            else ("english", "hebrew")
-        )
-        pairs = tuple(
-            (language, preset) for language in languages for preset in language_presets[language]
-        )
         transaction_rng = _derived_rng(seed, "transaction")
-        language, transaction_preset = transaction_rng.choice(pairs)
+        transaction_preset = transaction_rng.choice(
+            (LayoutPreset.FAST_FOOD, LayoutPreset.RESTAURANT, LayoutPreset.PRODUCE)
+        )
 
         if width is None:
             width_range = self.width or INFINITE_WIDTH_RANGE
@@ -917,13 +786,12 @@ class LayoutConfig(BaseModel):
         )
         section_rng = _derived_rng(seed, "sections")
         sections = _sample_infinite_sections(transaction_preset, section_rng)
-        header_styles = ("classic", "thermal", "produce", "fast_food", "restaurant")
-        item_styles = ("legacy", "classic", "thermal", "produce", "fast_food", "restaurant")
-        total_styles = ("classic", "thermal", "produce", "fast_food", "restaurant")
+        header_styles = ("standard", "produce", "fast_food", "restaurant")
+        item_styles = ("standard", "produce", "fast_food", "restaurant")
+        total_styles = ("standard", "produce", "fast_food", "restaurant")
         return InfiniteLayout(
             preset=LayoutPreset.INFINITE,
             transaction_preset=transaction_preset,
-            language=language,
             width=sampled_width,
             height=sampled_height,
             text_size=sampled_text_size,
@@ -960,11 +828,9 @@ def _sample_infinite_sections(preset: LayoutPreset, rng: random.Random) -> tuple
     ]
     if preset is LayoutPreset.RESTAURANT and Section.DETAILS not in optional:
         optional.append(Section.DETAILS)
-    if preset in (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW):
+    if preset is LayoutPreset.FAST_FOOD:
         optional.append(Section.ORDER_NUMBER)
-    payment_required = preset not in (LayoutPreset.LEGACY, LayoutPreset.CLASSIC)
-    if payment_required:
-        optional.append(Section.PAYMENT)
+    optional.append(Section.PAYMENT)
     if preset is LayoutPreset.RESTAURANT and rng.random() < 0.58:
         optional.append(Section.GRATUITY)
 
@@ -977,7 +843,7 @@ def _sample_infinite_sections(preset: LayoutPreset, rng: random.Random) -> tuple
         after_store.append(Section.DATE)
     receipt_position = before_store if rng.random() < 0.5 else after_items
     receipt_position.append(Section.RECEIPT_ID)
-    if preset in (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW):
+    if preset is LayoutPreset.FAST_FOOD:
         pickup_position = before_store if rng.random() < 0.5 else after_store
         pickup_position.append(Section.ORDER_NUMBER)
     for section in optional:

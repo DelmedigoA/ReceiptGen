@@ -6,9 +6,9 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from receiptgen import Catalog, FontBook, NoiseConfig, ReceiptConfig, ReceiptGenerator
+from receiptgen import Catalog, FontBook, LayoutConfig, NoiseConfig, ReceiptConfig, ReceiptGenerator
 from receiptgen import generator as generator_module
-from receiptgen.noise import apply_noise
+from receiptgen.rendering.noise import apply_noise
 
 
 def _blank_receipt() -> Image.Image:
@@ -48,7 +48,7 @@ def test_large_seed_is_reduced_for_opencv() -> None:
 def test_config_seed_makes_noise_reproducible() -> None:
     """``NoiseConfig.seed`` seeds the pass when no explicit seed is passed."""
     source = _blank_receipt()
-    config = NoiseConfig(probability=1.0, letterpress_probability=1.0, seed=5)
+    config = NoiseConfig(enabled=True, probability=1.0, letterpress_probability=1.0, seed=5)
 
     first = apply_noise(source, config)
     second = apply_noise(source, config)
@@ -59,7 +59,7 @@ def test_config_seed_makes_noise_reproducible() -> None:
 def test_noise_changes_the_image_and_is_seeded() -> None:
     """Enabled noise changes pixels and repeats exactly with the same seed."""
     source = _blank_receipt()
-    config = NoiseConfig(probability=1.0, letterpress_probability=1.0)
+    config = NoiseConfig(enabled=True, probability=1.0, letterpress_probability=1.0)
 
     first = apply_noise(source, config, seed=3)
     second = apply_noise(source, config, seed=3)
@@ -68,12 +68,12 @@ def test_noise_changes_the_image_and_is_seeded() -> None:
     assert np.array_equal(np.asarray(first), np.asarray(second))
 
 
-def test_generator_applies_noise_by_default(
+def test_generator_noise_is_explicitly_enabled(
     monkeypatch: pytest.MonkeyPatch,
     catalog: Catalog,
     fonts: FontBook,
 ) -> None:
-    """The generator calls the noise pass and marks the result as noisy."""
+    """Opting into noise calls the pass and marks the result as noisy."""
     calls: list[int | None] = []
 
     def fake_noise(
@@ -88,7 +88,12 @@ def test_generator_applies_noise_by_default(
         return image.convert("RGB")
 
     monkeypatch.setattr(generator_module, "apply_noise", fake_noise)
-    generator = ReceiptGenerator(ReceiptConfig(), seed=21, catalog=catalog, fonts=fonts)
+    generator = ReceiptGenerator(
+        ReceiptConfig(layout=LayoutConfig.retail(), noise=NoiseConfig(enabled=True)),
+        seed=21,
+        catalog=catalog,
+        fonts=fonts,
+    )
 
     receipt = generator.generate()
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 from receiptgen import FontBook
-from receiptgen.canvas import Canvas, text_height
+from receiptgen.rendering.canvas import Canvas, text_height
 
 
 def test_text_draws_ink_and_tracks_line_height(fonts: FontBook) -> None:
@@ -109,7 +109,7 @@ def test_padding_adds_blank_rows_above_and_below(fonts: FontBook) -> None:
 
 
 def test_rule_stays_inside_the_requested_padding(fonts: FontBook) -> None:
-    """Dashed rules are inset so thermal text keeps a paper margin."""
+    """Dashed rules are inset so long text keeps a paper margin."""
     canvas = Canvas(width=320, height=160, font_path=fonts.paths[0])
 
     canvas.rule(font_size=12, pad=40)

@@ -9,15 +9,14 @@ from pathlib import Path
 
 import pytest
 from PIL import ImageOps
-from pydantic import ValidationError
 
 from receiptgen import Catalog, FontBook, ReceiptConfig, ReceiptGenerator
-from receiptgen.canvas import Canvas
 from receiptgen.cli import main
-from receiptgen.config import NoiseConfig, PhotoConfig, RotationConfig, SemanticConfig
+from receiptgen.config import NoiseConfig, RotationConfig, SemanticConfig
+from receiptgen.data.profiles import profiles_for_preset
+from receiptgen.data.resources import resource_dir
 from receiptgen.layout import PRODUCE_SECTIONS, RANDOM_PRESETS, LayoutConfig, LayoutPreset
-from receiptgen.profiles import profiles_for_preset
-from receiptgen.resources import language_dir
+from receiptgen.rendering.canvas import Canvas
 
 _FLAT = {
     "noise": NoiseConfig(enabled=False),
@@ -32,8 +31,8 @@ def test_produce_defaults_and_baskets() -> None:
     profiles = {
         profile.profile_id: profile for profile in profiles_for_preset(LayoutPreset.PRODUCE)
     }
-    assert RANDOM_PRESETS == (LayoutPreset.LEGACY, LayoutPreset.CLASSIC)
-    assert (config.language, config.faker_locale, config.direction) == ("english", "en_US", "ltr")
+    assert LayoutPreset.PRODUCE in RANDOM_PRESETS
+    assert config.faker_locale == "en_US"
     sizes = set()
     merchants = set()
     cent = Decimal("0.01")
@@ -45,7 +44,6 @@ def test_produce_defaults_and_baskets() -> None:
         profile = profiles[checkout.profile_id]
         assert receipt.layout.sections == PRODUCE_SECTIONS
         assert 380 <= receipt.layout.width <= 420
-        assert not receipt.photo
         assert data.store == profile.store and data.address == profile.address
         assert data.time is not None and profile.hours is not None
         hour = datetime.strptime(data.time, "%I:%M%p").hour
@@ -168,24 +166,12 @@ def test_produce_appearance_overrides_keep_data_and_replay() -> None:
     replay = generator.generate(seed=22, layout=flat.layout)
     assert replay.image.tobytes() == flat.image.tobytes() and replay.data == flat.data
 
-    font = language_dir("english") / "fast_food/fonts/IBMPlexMono-Regular.ttf"
+    font = resource_dir("english") / "fast_food/fonts/IBMPlexMono-Regular.ttf"
     alternative_font = ReceiptGenerator(
         ReceiptConfig(layout=layout, **_FLAT), fonts=FontBook((font,))
     ).generate(seed=22)
     assert alternative_font.data == flat.data
     assert alternative_font.image.tobytes() != flat.image.tobytes()
-
-
-def test_produce_rejects_the_camera_pass(tmp_path: Path) -> None:
-    """Produce is always flat; the camera pass is fast-food only."""
-    layout = LayoutConfig.produce()
-    with pytest.raises(ValidationError, match="fast-food"):
-        ReceiptConfig(layout=layout, photo=PhotoConfig())
-
-    output = tmp_path / "produce.png"
-    with pytest.raises(SystemExit) as error:
-        main(["--layout", "produce", "--seed", "22", "--photo", "-o", str(output)])
-    assert error.value.code == 2
 
 
 def test_produce_cli_pins_a_profile_and_writes_metadata(tmp_path: Path) -> None:
@@ -200,9 +186,7 @@ def test_produce_cli_pins_a_profile_and_writes_metadata(tmp_path: Path) -> None:
                 "cedar-row-market",
                 "--seed",
                 "22",
-                "--no-photo",
                 "--no-noise",
-                "--no-rotation",
                 "--json",
                 "--quiet",
                 "-o",

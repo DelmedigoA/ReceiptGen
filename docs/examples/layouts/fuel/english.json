@@ -1,0 +1,68 @@
+{
+  "seed": 2204,
+  "noisy": false,
+  "rotated": false,
+  "wrinkles": true,
+  "background": false,
+  "image": "english.png",
+  "layout": {
+    "preset": "fuel",
+    "width": 363,
+    "height": 760,
+    "text_size": 22,
+    "sections": [
+      "store",
+      "details",
+      "date",
+      "items",
+      "summary",
+      "payment",
+      "footer"
+    ]
+  },
+  "store": "HARBOR",
+  "date": "01/08/2023",
+  "receipt_id": "3334909",
+  "branch": "9388",
+  "checkout": "5",
+  "phone": "(715) 643-5761",
+  "fax": "(715) 643-5761",
+  "address": "Bristol, TN 37620",
+  "email": "support@fuel.example",
+  "domain": "www.fuel.example",
+  "items": [
+    {
+      "code": "1420",
+      "name": "Premium",
+      "quantity": 8.2,
+      "unit_price": 3.156,
+      "total": 25.88,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 25.88,
+  "vat_rate": 0.0,
+  "vat": 0.0,
+  "total": 25.88,
+  "barcode": "456358587032",
+  "time": "07:28",
+  "payment_method": "MASTERCARD",
+  "fuel": {
+    "store_number": "665908",
+    "city": "Bristol",
+    "region": "TN",
+    "postal": "37620",
+    "pump": "08",
+    "grade": "Premium",
+    "gallons": 8.2,
+    "price_per_gallon": 3.156,
+    "card_last_four": "2961",
+    "terminal": "00759324291",
+    "approval": "3A57E6",
+    "trans_type": "CAPTURE",
+    "entry_method": "SWIPE",
+    "points_earned": 382,
+    "points_balance": 18722
+  }
+}

@@ -1,19 +1,19 @@
 # English produce-heavy grocery receipt
 
-> **Superseded:** the produce camera pass was removed. Produce always renders
-> flat; the camera pass is only available for the fast-food layouts.
+This design record documents the flat English produce family and its seeded
+transaction rules.
 
 ## Intent
 
-`produce` is an opt-in US grocery preset for testing receipt extraction on baskets with fresh fruit and vegetables sold by weight and by the unit. It generates a fictional market receipt with narrow paper, compact item rows, and a cash checkout. The existing random sampler continues to choose `legacy` and `classic`.
+`produce` is an English grocery preset for testing receipt extraction on baskets with fresh fruit and vegetables sold by weight and by the unit. It generates a fictional market receipt with narrow paper, compact item rows, and a cash checkout. The default sampler chooses among the supported mockup families.
 
 ## Reference and approach
 
 The reference is [train row 190](https://huggingface.co/datasets/docjay131/receipts-ocr-dataset/viewer/default/train?row=190#row-viewer) of `docjay131/receipts-ocr-dataset`, revision `ffb6088ef715689558289378fd26259f02f9910e`. The dataset card identifies the license as MIT. The cached JPEG is 688 × 1024 and has SHA-256 `ccfa2d70de2e66514fe63e20f939ed7379557d42bfbdb31e3b58336743cb3839`.
 
-The photo shows warm paper on wood with a horizontal fold. The paper is about 420–440 px wide across the printed area. Item names start about 3–4% of the local paper width from the left edge, item amounts end around 83%, and totals and tender end around 93%. The item pitch is about 4–5% of paper width. The centered header includes the merchant, contact details, and hours. A gap leads into the item list, with no column headings or rule. The closeout prints subtotal, total, cash, change, item count, a timestamp and transaction identifiers, then a centered shopping footer. The reference has sparse unit-multiplier details. The frequent weight rows in `produce` are a deliberate change.
+The reference image shows warm paper on wood with a horizontal fold. The printed paper is about 420–440 px wide. Item names start about 3–4% of the paper width from the left edge, item amounts end around 83%, and totals and tender end around 93%. The item pitch is about 4–5% of paper width. The centered header includes the merchant, contact details, and hours. A gap leads into the item list, with no column headings or rule. The closeout prints subtotal, total, cash, change, item count, a timestamp and transaction identifiers, then a centered shopping footer. The reference has sparse unit-multiplier details. The frequent weight rows in `produce` are a deliberate change.
 
-The chosen design uses the existing semantic transaction builder and a small produce renderer built on `Canvas`. Merchant profiles keep contact fields and prices together, and the validator reconciles every printed amount. A thermal renderer variant would share more drawing code but would couple different spacing and section order. A separate transaction builder would duplicate pricing and validation. Rewards and discounts would require new printed fields and arithmetic, and the existing `thermal` preset already covers general grocery.
+The chosen design uses the semantic transaction builder and a small produce renderer built on the shared canvas. Merchant profiles keep contact fields and prices together, and the validator reconciles every printed amount. The produce layout owns its distinct spacing and section order while reusing transaction validation.
 
 ## Receipt and variation
 
@@ -25,9 +25,9 @@ The chosen design uses the existing semantic transaction builder and a small pro
 | Basket | Broad | Choose 12–18 lines uniformly by default. `--items` accepts a count or inclusive range. For three or more lines, sample an integer produce quota from `ceil(0.60 × lines)` through `floor(0.80 × lines)`, inclusive. Use one produce line for one- and two-line orders. |
 | Pricing | Broad | Choose the weighed quota uniformly from a strict majority through all produce lines. Each profile supplies 16 weighed produce, eight unit produce, and ten unit staples. Pick distinct products until their pool is exhausted, then allow repeats. Weights are uniform from 0.35–3.00 lb in 0.01 lb increments. Unit quantities of one, two, or three have weights of 4:1:1. Compute each line in cents with half-up rounding and print the same quantity and unit price used in the calculation. |
 | Checkout | Fixed rules, broad values | The fictional profiles use zero tax for their grocery baskets. Cash is rounded up to the next $5 denomination, with exact cash on multiples of $5. Count each weighed row as one scan and each unit-priced quantity as its scanned pieces. Sample the checkout time within printed business hours. A separate stream keyed by the transaction barcode selects one of five fictional cashier names with equal probability. Print the surname and given name beside ITEMS. |
-| Capture | Flat only | Produce renders flat with scanner noise and rotation. The camera pass is fast-food only. |
+| Rendering | Standalone flat document | Noise, rotation, and perspective are disabled by default and can be enabled as document-level effects. |
 
-Use separate seeded streams for profile, basket count, product selection, quantities, transaction identity, and font. At a fixed seed, font changes preserve the transaction data. The produce profile engine runs by default in both Python and the CLI. Merchant profiles supply the category and pricing data required by produce. Pre-existing presets retain their own default and semantic paths. The sidecar identifies pounds and produce-specific checkout data, and pre-existing sidecars keep their schema.
+Use separate seeded streams for profile, basket count, product selection, quantities, transaction identity, and font. At a fixed seed, font changes preserve the transaction data. The produce profile engine runs by default in both Python and the CLI. Merchant profiles supply the category and pricing data required by produce. The sidecar identifies pounds and produce-specific checkout data.
 
 ## Checkout wording
 

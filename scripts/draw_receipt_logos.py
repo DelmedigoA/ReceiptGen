@@ -8,7 +8,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from receiptgen.resources import resources_root
+from receiptgen.data.resources import resources_root
 
 _SCALE = 5
 _SIZE = 128

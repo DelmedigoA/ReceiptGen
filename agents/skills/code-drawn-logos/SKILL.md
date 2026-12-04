@@ -22,7 +22,7 @@ as geometry.
   small details.
 - Build with a small number of filled forms. Use negative space for important
   separations and interior cuts. Keep stroke and gap widths large enough to
-  survive resizing and thermal printing.
+  survive resizing and narrow receipt printing.
 - Supersample raster marks before reducing them to their target size. Inspect
   the final marks at both native size and the intended print size. Check for
   tangencies, accidental gaps, thin details, and collisions with nearby text.

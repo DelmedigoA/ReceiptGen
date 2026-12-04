@@ -1,0 +1,68 @@
+{
+  "seed": 2204,
+  "noisy": false,
+  "rotated": false,
+  "wrinkles": true,
+  "background": false,
+  "image": "english.png",
+  "layout": {
+    "preset": "comalito",
+    "width": 392,
+    "height": 947,
+    "text_size": 21,
+    "sections": [
+      "store",
+      "details",
+      "receipt_id",
+      "separator",
+      "items",
+      "summary",
+      "payment",
+      "gratuity"
+    ]
+  },
+  "store": "Comalito",
+  "date": "09 Jun 2023",
+  "receipt_id": "31938",
+  "branch": "1",
+  "checkout": "LQ_POS2",
+  "phone": "+65 6000 6241",
+  "fax": "+65 6000 6241",
+  "address": "42 Ember Lane, Singapore",
+  "email": "hello@comalito.example",
+  "domain": "comalito.example",
+  "items": [
+    {
+      "code": "7568698005396",
+      "name": "Asada Quesadilla",
+      "quantity": 1.0,
+      "unit_price": 17.0,
+      "total": 17.0,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7950621292329",
+      "name": "Adobo Quesadilla",
+      "quantity": 1.0,
+      "unit_price": 14.0,
+      "total": 14.0,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 31.0,
+  "vat_rate": 0.09,
+  "vat": 3.07,
+  "total": 37.17,
+  "barcode": "9319849717725901",
+  "time": "7:05:13AM",
+  "payment_method": null,
+  "comalito": {
+    "table": "T10",
+    "guests": 2,
+    "service_charge": 3.1,
+    "uen": "DEMO-6241"
+  },
+  "service_charge": 3.1
+}

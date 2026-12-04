@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Tune receipt noise settings and preview one receipt." />
+    <title>Noise playground · ReceiptGen</title>
+    <style>
+      :root { color-scheme: light; font: 15px/1.45 system-ui, sans-serif; color: #17212f; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #f8fafc; }
+      header { padding: 18px 24px; border-bottom: 1px solid #e2e8f0; background: white; }
+      header a { color: inherit; text-decoration: none; }
+      h1 { display: inline; margin: 0; font-size: 1.25rem; }
+      header p { margin: 4px 0 0; color: #64748b; }
+      main { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(300px, 420px); gap: 24px; max-width: 1320px; margin: auto; padding: 24px; }
+      #settings { display: grid; gap: 10px; align-content: start; }
+      #settings-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+      #settings-actions button { padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: white; color: #17212f; font: inherit; cursor: pointer; }
+      details { border: 1px solid #dbe3ec; border-radius: 9px; background: white; overflow: hidden; }
+      summary { padding: 11px 14px; font-weight: 650; cursor: pointer; }
+      .effect-body { padding: 0 14px 14px; }
+      .top-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 12px; }
+      label { display: flex; align-items: center; gap: 7px; color: #334155; }
+      .probability { flex: 1; min-width: 220px; }
+      .probability input { flex: 1; }
+      .parameters { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 9px 12px; }
+      .parameter { display: grid; gap: 4px; font-size: .82rem; color: #475569; }
+      input[type=number], input[type=text] { width: 100%; min-width: 0; padding: 6px 7px; border: 1px solid #cbd5e1; border-radius: 5px; font: inherit; }
+      .array { display: flex; gap: 6px; }
+      .array input { flex: 1; }
+      aside { position: sticky; top: 16px; align-self: start; border: 1px solid #dbe3ec; border-radius: 10px; padding: 14px; background: white; }
+      aside h2 { margin: 0 0 10px; font-size: 1rem; }
+      #preview { display: block; width: 100%; max-height: calc(100vh - 150px); object-fit: contain; background: #f1f5f9; }
+      #apply { width: 100%; margin: 14px 0 0; padding: 11px; border: 0; border-radius: 7px; background: #17212f; color: white; font: inherit; font-weight: 600; cursor: pointer; }
+      #seed-row { margin-top: 12px; color: #475569; font-size: .88rem; }
+      #apply:disabled { opacity: .55; cursor: wait; }
+      #status { min-height: 1.4em; color: #64748b; font-size: .85rem; }
+      :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+      @media (max-width: 850px) { main { grid-template-columns: 1fr; padding: 14px; } aside { position: static; grid-row: 1; } #preview { max-height: 55vh; } }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1><a href="/">ReceiptGen</a> / Noise playground</h1>
+      <p>Tune the full settings for one seeded receipt, then apply them to see the result.</p>
+    </header>
+    <main>
+      <section aria-label="Noise settings">
+        <div id="settings-actions">
+          <button id="load-defaults" type="button">Load defaults</button>
+          <button id="load-saved" type="button">Load saved</button>
+          <button id="save-settings" type="button">Save settings</button>
+          <button id="randomize" type="button">Randomize</button>
+          <button id="disable-all" type="button">Disable all</button>
+        </div>
+        <input id="settings-file" type="file" accept="application/json,.json" hidden />
+        <div id="settings"></div>
+      </section>
+      <aside>
+        <h2>Receipt preview</h2>
+        <img id="preview" alt="Receipt preview" />
+        <div id="seed-row"><span id="seed-label">Noise seed 7 · Receipt seed stays fixed</span></div>
+        <button id="apply" type="button">Apply changes</button>
+        <p id="status" role="status"></p>
+      </aside>
+    </main>
+    <script type="module">
+      const root = document.querySelector("#settings");
+      const preview = document.querySelector("#preview");
+      const apply = document.querySelector("#apply");
+      const seedLabel = document.querySelector("#seed-label");
+      const status = document.querySelector("#status");
+      const settingsFile = document.querySelector("#settings-file");
+      let definitions = {};
+      let loadDefaults = {};
+      let currentNoiseSeed = 7;
+      const controls = new Map();
+
+      function parameterControl(key, value) {
+        const label = document.createElement("label");
+        label.className = "parameter";
+        label.textContent = key;
+        if (value === null) {
+          const input = document.createElement("input");
+          input.type = "text";
+          input.placeholder = "optional";
+          label.append(input);
+          return { label, read: () => input.value.trim() === "" ? null : input.value, write: (next) => input.value = next ?? "" };
+        }
+        if (Array.isArray(value)) {
+          const group = document.createElement("span");
+          group.className = "array";
+          const inputs = value.map((part) => {
+            const input = document.createElement("input");
+            input.type = typeof part === "number" ? "number" : "text";
+            if (typeof part === "number") {
+              input.step = Number.isInteger(part) ? "1" : "0.01";
+              input.value = String(part);
+            } else input.value = part;
+            group.append(input);
+            return input;
+          });
+          label.append(group);
+          return {
+            label,
+            read: () => inputs.map((input, i) => typeof value[i] === "number" ? Number(input.value) : input.value),
+            write: (next) => inputs.forEach((input, i) => input.value = String(next[i])),
+            randomize: () => inputs.forEach((input, i) => {
+              if (key.toLowerCase().includes("color")) input.value = String(Math.floor(Math.random() * 256));
+              else {
+                const original = Number(value[i]);
+                const scale = Math.max(Math.abs(original) * 0.5, 1);
+                let next = Math.max(0, original + (Math.random() * 2 - 1) * scale);
+                if (Number.isInteger(original)) next = Math.round(next);
+                if (/kernel|ksize/i.test(key) && Number.isInteger(next) && next % 2 === 0) next += 1;
+                input.value = String(next);
+              }
+            }),
+          };
+        }
+        if (typeof value === "boolean") {
+          const input = document.createElement("input");
+          input.type = "checkbox";
+          input.checked = value;
+          label.append(input);
+          return { label, read: () => input.checked, write: (next) => input.checked = Boolean(next), randomize: () => input.checked = Math.random() < 0.5 };
+        }
+        const input = document.createElement("input");
+        input.type = typeof value === "number" ? "number" : "text";
+        if (typeof value === "number") input.step = Number.isInteger(value) ? "1" : "0.01";
+        input.value = String(value);
+        label.append(input);
+        return {
+          label,
+          read: () => typeof value === "number" ? Number(input.value) : input.value,
+          write: (next) => input.value = String(next ?? ""),
+          randomize: () => {
+            if (typeof value !== "number" || key === "numba_jit") return;
+            const scale = Math.max(Math.abs(value) * 0.5, 1);
+            let next = Math.max(0, value + (Math.random() * 2 - 1) * scale);
+            if (Number.isInteger(value)) next = Math.round(next);
+            input.value = String(next);
+          },
+        };
+      }
+
+      function makeEffect(name, definition) {
+        const panel = document.createElement("details");
+        panel.open = name === "NoiseTexturize";
+        const summary = document.createElement("summary");
+        summary.textContent = name;
+        const body = document.createElement("div");
+        body.className = "effect-body";
+        const row = document.createElement("div");
+        row.className = "top-row";
+        const enabled = document.createElement("input");
+        enabled.type = "checkbox";
+        enabled.checked = definition.enabled;
+        const enableLabel = document.createElement("label");
+        enableLabel.append(enabled, "Enabled");
+        const chance = document.createElement("input");
+        chance.type = "range";
+        chance.min = "0";
+        chance.max = "1";
+        chance.step = "0.01";
+        chance.value = String(definition.probability);
+        const chanceText = document.createElement("output");
+        chanceText.textContent = Number(chance.value).toFixed(2);
+        chance.addEventListener("input", () => chanceText.textContent = Number(chance.value).toFixed(2));
+        const chanceLabel = document.createElement("label");
+        chanceLabel.className = "probability";
+        chanceLabel.append("Probability", chance, chanceText);
+        row.append(enableLabel, chanceLabel);
+        const parameterGrid = document.createElement("div");
+        parameterGrid.className = "parameters";
+        const parameterControls = {};
+        for (const [key, value] of Object.entries(definition.parameters)) {
+          const editor = parameterControl(key, value);
+          parameterControls[key] = editor;
+          parameterGrid.append(editor.label);
+        }
+        body.append(row, parameterGrid);
+        panel.append(summary, body);
+        controls.set(name, { enabled, chance, chanceText, parameters: parameterControls });
+        return panel;
+      }
+
+      function collectSettings() {
+        const settings = {};
+        for (const [name, control] of controls) {
+          const parameters = {};
+          for (const [key, editor] of Object.entries(control.parameters)) parameters[key] = editor.read();
+          settings[name] = { enabled: control.enabled.checked, probability: Number(control.chance.value), parameters };
+        }
+        settings.noise_seed = currentNoiseSeed;
+        return settings;
+      }
+
+      function loadSettings(settings, message) {
+        for (const [name, control] of controls) {
+          const effect = settings[name];
+          if (!effect) continue;
+          control.enabled.checked = effect.enabled;
+          control.chance.value = String(effect.probability);
+          control.chanceText.textContent = Number(effect.probability).toFixed(2);
+          for (const [key, editor] of Object.entries(control.parameters)) {
+            if (key in effect.parameters) editor.write(effect.parameters[key]);
+          }
+        }
+        if (Number.isInteger(settings.noise_seed) && settings.noise_seed >= 0) {
+          currentNoiseSeed = settings.noise_seed;
+          seedLabel.textContent = `Noise seed ${currentNoiseSeed} · Receipt seed stays fixed`;
+        }
+        status.textContent = message;
+      }
+
+      document.querySelector("#load-defaults").addEventListener("click", () => loadSettings(loadDefaults, "Default settings loaded. Apply them to render."));
+      document.querySelector("#save-settings").addEventListener("click", async () => {
+        const contents = JSON.stringify(collectSettings(), null, 2);
+        try {
+          if (window.showSaveFilePicker) {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: "ReceiptGen Noise Settings.json",
+              types: [{ description: "JSON settings", accept: { "application/json": [".json"] } }],
+            });
+            const writable = await handle.createWritable();
+            await writable.write(contents);
+            await writable.close();
+          } else {
+            const file = new Blob([contents], { type: "application/json" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(file);
+            link.download = "ReceiptGen Noise Settings.json";
+            link.click();
+            URL.revokeObjectURL(link.href);
+          }
+          status.textContent = "Settings saved to a JSON file.";
+        } catch (error) {
+          status.textContent = error.name === "AbortError" ? "Save cancelled." : `Could not save settings: ${error}`;
+        }
+      });
+      document.querySelector("#load-saved").addEventListener("click", async () => {
+        try {
+          let text;
+          if (window.showOpenFilePicker) {
+            const [handle] = await window.showOpenFilePicker({
+              multiple: false,
+              types: [{ description: "ReceiptGen settings", accept: { "application/json": [".json"] } }],
+            });
+            text = await (await handle.getFile()).text();
+          } else {
+            settingsFile.value = "";
+            settingsFile.click();
+            return;
+          }
+          const saved = JSON.parse(text);
+          loadSettings(saved, "Settings loaded from file. Apply them to render.");
+        } catch (error) {
+          status.textContent = error.name === "AbortError" ? "Load cancelled." : `Could not load settings: ${error}`;
+        }
+      });
+      settingsFile.addEventListener("change", async () => {
+        const file = settingsFile.files?.[0];
+        if (!file) return;
+        try { loadSettings(JSON.parse(await file.text()), "Settings loaded from file. Apply them to render."); }
+        catch { status.textContent = "The selected file is not valid ReceiptGen settings JSON."; }
+      });
+      document.querySelector("#randomize").addEventListener("click", () => {
+        for (const control of controls.values()) {
+          control.enabled.checked = Math.random() < 0.5;
+          control.chance.value = String(Math.round(Math.random() * 100) / 100);
+          control.chanceText.textContent = Number(control.chance.value).toFixed(2);
+        }
+        status.textContent = "Effect switches and probabilities randomized; parameter ranges preserved. Apply them to render.";
+      });
+      document.querySelector("#disable-all").addEventListener("click", () => {
+        for (const control of controls.values()) control.enabled.checked = false;
+        status.textContent = "All effects disabled. Apply them to render the clean receipt.";
+      });
+
+      async function applySettings(advanceSeed = false) {
+        if (advanceSeed) {
+          currentNoiseSeed = (currentNoiseSeed + 1) % (2 ** 32);
+          seedLabel.textContent = `Noise seed ${currentNoiseSeed} · Receipt seed stays fixed`;
+        }
+        apply.disabled = true;
+        status.textContent = "Rendering receipt…";
+        try {
+          const response = await fetch("/api/noise-playground/render", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(collectSettings()),
+          });
+          if (!response.ok) throw new Error(await response.text());
+          const url = URL.createObjectURL(await response.blob());
+          const previous = preview.src;
+          preview.src = url;
+          if (previous.startsWith("blob:")) URL.revokeObjectURL(previous);
+          status.textContent = "Receipt updated.";
+        } catch (error) {
+          status.textContent = `Could not render receipt: ${error}`;
+        } finally {
+          apply.disabled = false;
+        }
+      }
+
+      apply.addEventListener("click", () => applySettings(true));
+      try {
+        const response = await fetch("/api/noise-playground/settings");
+        if (!response.ok) throw new Error(`Settings request returned ${response.status}`);
+        const data = await response.json();
+        definitions = data.effects;
+        loadDefaults = data.load_defaults;
+        currentNoiseSeed = data.noise_seed ?? 7;
+        seedLabel.textContent = `Noise seed ${currentNoiseSeed} · Receipt seed stays fixed`;
+        root.replaceChildren(...Object.entries(definitions).map(([name, definition]) => makeEffect(name, definition)));
+        await applySettings();
+      } catch (error) {
+        status.textContent = `Could not load settings. Start the ReceiptGen API and reload. ${error}`;
+      }
+    </script>
+  </body>
+</html>

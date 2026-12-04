@@ -5,13 +5,12 @@ build-backend = "hatchling.build"
 [project]
 name = "receiptgen"
 dynamic = ["version"]
-description = "Synthetic Israeli and US thermal receipts with randomized layouts, scanner noise, and photo-realistic rendering."
+description = "Generate seeded synthetic receipts as flat document images and structured data."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "augraphy @ git+https://github.com/sparkfish/augraphy@ed4dcbdaf7b1da6ef59ac60816f96ea253da4c9b",
     "faker>=25",
-    "jupyter>=1.1.1",
     "numpy>=1.26",
     "pillow>=11",
     "pydantic>=2.7",
@@ -41,7 +40,7 @@ packages = ["src/receiptgen"]
 
 [tool.hatch.build.targets.sdist]
 include = ["src/receiptgen", "tests", "docs", "examples", "agents", "README.md", "pyproject.toml"]
-exclude = ["/.opencode", "/notebooks", "/opencode.json", "/AGENTS.md", "/docs/marketing-channels.md"]
+exclude = ["/.opencode", "/notebooks", "/opencode.json", "/AGENTS.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

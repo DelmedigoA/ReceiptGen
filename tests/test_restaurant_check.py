@@ -1,4 +1,4 @@
-"""Tests for the paid English and Hebrew restaurant-check layouts."""
+"""Tests for the paid restaurant-check layout."""
 
 from __future__ import annotations
 
@@ -29,9 +29,9 @@ def test_english_paid_check_reconciles_and_replays() -> None:
     again = generator.generate(seed=104)
     data = receipt.data
 
-    assert config.language == "english" and config.direction == "ltr"
+    assert config.faker_locale == "en_US"
     assert config.noise.enabled is False
-    assert RANDOM_PRESETS == (LayoutPreset.LEGACY, LayoutPreset.CLASSIC)
+    assert LayoutPreset.RESTAURANT_CHECK in RANDOM_PRESETS
     assert len(data.items) == 6
     assert data.store == "Cinder Fig Kitchen"
     assert Decimal(str(data.subtotal)) == Decimal("96.50")
@@ -46,28 +46,7 @@ def test_english_paid_check_reconciles_and_replays() -> None:
     assert "paid_restaurant" in data.as_dict()
     assert "restaurant" not in data.as_dict()
     assert receipt.image.tobytes() == again.image.tobytes()
-    assert not receipt.noisy and not receipt.photo
-
-
-def test_hebrew_paid_check_has_rtl_localized_content() -> None:
-    """The Hebrew variant uses translated menu data and right-to-left settings."""
-    config = ReceiptConfig(
-        layout=LayoutConfig.restaurant_check_hebrew(),
-        min_items=3,
-        max_items=3,
-        noise=NoiseConfig(enabled=False),
-        rotation=RotationConfig(enabled=False),
-    )
-    receipt = ReceiptGenerator(config).generate(seed=27)
-    data = receipt.data
-
-    assert config.language == "hebrew" and config.direction == "rtl"
-    assert data.store == "מטבח תאנת הגחלת"
-    assert all(any("\u0590" <= char <= "\u05ff" for char in item.name) for item in data.items)
-    assert data.paid_restaurant is not None
-    assert data.paid_restaurant.card_brand == "VISA"
-    assert receipt.image.width == receipt.layout.width
-    assert not receipt.noisy and not receipt.photo
+    assert not receipt.noisy and not receipt.rotated
 
 
 def test_paid_check_rejects_inconsistent_amounts() -> None:
@@ -148,7 +127,6 @@ def test_paid_check_cli_defaults_to_clean_and_writes_metadata(tmp_path: Path) ->
                 "104",
                 "--items",
                 "6",
-                "--no-rotation",
                 "--json",
                 "--quiet",
                 "-o",

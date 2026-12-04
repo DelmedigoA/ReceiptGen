@@ -1,0 +1,102 @@
+{
+  "seed": 2204,
+  "noisy": false,
+  "rotated": false,
+  "wrinkles": true,
+  "background": false,
+  "image": "english.png",
+  "layout": {
+    "preset": "pharmacy",
+    "width": 383,
+    "height": 837,
+    "text_size": 15,
+    "sections": [
+      "store",
+      "details",
+      "date",
+      "receipt_id",
+      "items",
+      "summary",
+      "payment",
+      "barcode",
+      "footer"
+    ]
+  },
+  "store": "NORTHGATE PHARMACY",
+  "date": "10/28/2023",
+  "receipt_id": "299255",
+  "branch": "752",
+  "checkout": "01",
+  "phone": "(526) 400-8338",
+  "fax": "(526) 400-8338",
+  "address": "88 Foundry Ave.\nCedar Vale, CA 00000",
+  "email": "rx@northgatepharmacy.example",
+  "domain": "northgatepharmacy.example",
+  "items": [
+    {
+      "code": "7894637027586",
+      "name": "GABAPENTIN 300 MG CAP",
+      "quantity": 30.0,
+      "unit_price": 1.34,
+      "total": 40.2,
+      "weighed": false,
+      "weighed_price": null,
+      "rx_number": "6116007",
+      "days_supply": 30,
+      "refills": 3
+    },
+    {
+      "code": "7784967221427",
+      "name": "LISINOPRIL 10 MG TAB",
+      "quantity": 90.0,
+      "unit_price": 0.23,
+      "total": 20.7,
+      "weighed": false,
+      "weighed_price": null,
+      "rx_number": "4414892",
+      "days_supply": 90,
+      "refills": 0
+    },
+    {
+      "code": "7862169194163",
+      "name": "OMEPRAZOLE 20 MG CAP",
+      "quantity": 90.0,
+      "unit_price": 1.39,
+      "total": 125.1,
+      "weighed": false,
+      "weighed_price": null,
+      "rx_number": "6906059",
+      "days_supply": 90,
+      "refills": 0
+    },
+    {
+      "code": "7749645650753",
+      "name": "HYDROCHLOROTHIAZIDE 25 MG TAB",
+      "quantity": 90.0,
+      "unit_price": 1.13,
+      "total": 101.7,
+      "weighed": false,
+      "weighed_price": null,
+      "rx_number": "6309350",
+      "days_supply": 90,
+      "refills": 0
+    }
+  ],
+  "subtotal": 287.7,
+  "vat_rate": 0.0,
+  "vat": 0.0,
+  "total": 83.43,
+  "barcode": "6RS05DCXW7SSENGRBI",
+  "time": "2:48 PM",
+  "payment_method": "MASTERCARD",
+  "pharmacy": {
+    "patient": "CASEY MORGAN",
+    "prescriber": "DR. ELLIS WARREN",
+    "plan": "MERIDIAN CARE",
+    "insurance_paid": 204.27,
+    "rx_count": 4,
+    "pharmacist": "MK, PHARMD",
+    "card_last_four": "5145",
+    "approval": "555227"
+  }
+}

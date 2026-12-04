@@ -1,0 +1,73 @@
+{
+  "seed": 2204,
+  "noisy": false,
+  "rotated": false,
+  "wrinkles": true,
+  "background": false,
+  "image": "english.png",
+  "layout": {
+    "preset": "settled-ticket",
+    "width": 420,
+    "height": 620,
+    "text_size": 17,
+    "sections": [
+      "store",
+      "details",
+      "order_number",
+      "separator",
+      "items",
+      "summary",
+      "payment",
+      "footer"
+    ]
+  },
+  "store": "MARIGOLD HEARTH",
+  "date": "02/19/2018",
+  "receipt_id": "837063",
+  "branch": "3",
+  "checkout": "3",
+  "phone": "(646) 555-1401",
+  "fax": "(646) 555-1401",
+  "address": "705 Orchard Street\nNew York, NY 10012",
+  "email": "hello@marigoldhearth.example",
+  "domain": "marigoldhearth.example",
+  "items": [
+    {
+      "code": "7293745807683",
+      "name": "Jicama Citrus Slaw",
+      "quantity": 1.0,
+      "unit_price": 19.74,
+      "total": 19.74,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7428420333707",
+      "name": "Pineapple Tepache",
+      "quantity": 1.0,
+      "unit_price": 18.29,
+      "total": 18.29,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 38.03,
+  "vat_rate": 0.095,
+  "vat": 3.61,
+  "total": 41.64,
+  "barcode": "5633454573170157",
+  "time": "10:31:16 AM",
+  "payment_method": null,
+  "settled_ticket": {
+    "server": "Jules",
+    "station": 3,
+    "order_number": "837063",
+    "customer_name": "CASEY",
+    "guests": 2,
+    "ticket_number": 90,
+    "created_at": "02/19/2018 10:03:58 AM",
+    "settled_at": "02/19/2018 10:31:16 AM",
+    "cash_tendered": 45.0,
+    "change": 3.36
+  }
+}

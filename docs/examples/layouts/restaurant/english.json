@@ -1,0 +1,91 @@
+{
+  "seed": 2204,
+  "noisy": false,
+  "rotated": false,
+  "wrinkles": true,
+  "background": false,
+  "image": "english.png",
+  "layout": {
+    "preset": "restaurant",
+    "width": 400,
+    "height": 750,
+    "text_size": 20,
+    "sections": [
+      "store",
+      "details",
+      "receipt_id",
+      "separator",
+      "items",
+      "summary",
+      "payment",
+      "gratuity"
+    ]
+  },
+  "store": "Little Mesa Cantina",
+  "date": "6/16/24",
+  "receipt_id": "594276",
+  "branch": "1",
+  "checkout": "1",
+  "phone": "213 555 0116",
+  "fax": "213 555 0116",
+  "address": "108 Clover Walk\nAlder Crossing, CA 00000",
+  "email": "hello@littlemesacantina.example",
+  "domain": "www.littlemesacantina.example",
+  "items": [
+    {
+      "code": "7932424102213",
+      "name": "Nopales Salad",
+      "quantity": 1.0,
+      "unit_price": 25.5,
+      "total": 25.5,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7370200685628",
+      "name": "Charred Poblano",
+      "quantity": 1.0,
+      "unit_price": 26.0,
+      "total": 26.0,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7566901119797",
+      "name": "Squash Blossom Taco",
+      "quantity": 1.0,
+      "unit_price": 14.5,
+      "total": 14.5,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 66.0,
+  "vat_rate": 0.0775,
+  "vat": 5.12,
+  "total": 71.12,
+  "barcode": "81EGPJB3-G4F46826S",
+  "time": "9:03 PM",
+  "payment_method": null,
+  "restaurant": {
+    "server": "Ellis M",
+    "table": "18",
+    "suggested_gratuity": [
+      {
+        "rate": 18,
+        "tip": 11.88,
+        "total": 83.0
+      },
+      {
+        "rate": 20,
+        "tip": 13.2,
+        "total": 84.32
+      },
+      {
+        "rate": 22,
+        "tip": 14.52,
+        "total": 85.64
+      }
+    ]
+  }
+}

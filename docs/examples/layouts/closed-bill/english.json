@@ -1,0 +1,97 @@
+{
+  "seed": 2204,
+  "noisy": false,
+  "rotated": false,
+  "wrinkles": true,
+  "background": false,
+  "image": "english.png",
+  "layout": {
+    "preset": "closed-bill",
+    "width": 620,
+    "height": 800,
+    "text_size": 25,
+    "sections": [
+      "store",
+      "details",
+      "items",
+      "summary",
+      "payment",
+      "footer"
+    ]
+  },
+  "store": "Batter & Bloom",
+  "date": "05/05/2026",
+  "receipt_id": "A548459421306",
+  "branch": "1",
+  "checkout": "1",
+  "phone": "021 555 5982",
+  "fax": "021 555 5982",
+  "address": "25 Jl. Taman Sari\nJakarta, Menteng",
+  "email": "hello@batterandbloom.example",
+  "domain": "batterandbloom.example",
+  "items": [
+    {
+      "code": "1786900",
+      "name": "Honey Crepe",
+      "quantity": 2.0,
+      "unit_price": 45000.0,
+      "total": 90000.0,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "4462201",
+      "name": "Coconut Pancake",
+      "quantity": 2.0,
+      "unit_price": 54000.0,
+      "total": 108000.0,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "1912102",
+      "name": "Pandan Cake",
+      "quantity": 1.0,
+      "unit_price": 51000.0,
+      "total": 51000.0,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "5988503",
+      "name": "Lime Soda",
+      "quantity": 1.0,
+      "unit_price": 27000.0,
+      "total": 27000.0,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "6416504",
+      "name": "Milk Coffee",
+      "quantity": 1.0,
+      "unit_price": 18000.0,
+      "total": 18000.0,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 294000.0,
+  "vat_rate": 0.0,
+  "vat": 0.0,
+  "total": 294000.0,
+  "barcode": "25IAF1ST4R8Q13HJKS",
+  "time": "12:43",
+  "payment_method": "CASH",
+  "closed_bill": {
+    "guests": 3,
+    "operator": "Ayu",
+    "pos_title": "Cashier",
+    "check_number": 6624,
+    "social_handle": "@batterandbloom.example",
+    "currency": "IDR",
+    "cash_tendered": 300000.0,
+    "change": 6000.0,
+    "closed_at": "05/05/2026 13:07"
+  }
+}

@@ -15,7 +15,7 @@ from receiptgen import (
     ReceiptGenerator,
     RotationConfig,
 )
-from receiptgen.rotation import apply_rotation
+from receiptgen.rendering.rotation import apply_rotation
 
 
 def _sample_receipt() -> Image.Image:
@@ -46,7 +46,7 @@ def test_zero_effects_return_the_original() -> None:
 def test_2d_rotation_expands_the_canvas_and_is_seeded() -> None:
     """In-plane rotation adds scan margins and repeats for the same seed."""
     image = _sample_receipt()
-    config = RotationConfig(max_angle=5.0, max_perspective=0.0)
+    config = RotationConfig(enabled=True, max_angle=5.0, max_perspective=0.0)
 
     first = apply_rotation(image, config, seed=2)
     second = apply_rotation(image, config, seed=2)
@@ -60,6 +60,7 @@ def test_perspective_tilt_changes_pixels_and_is_seeded() -> None:
     """Perspective warping adds a white border and repeats for the same seed."""
     image = _sample_receipt()
     config = RotationConfig(
+        enabled=True,
         max_angle=0.0,
         perspective_probability=1.0,
         max_perspective=0.03,
@@ -73,18 +74,18 @@ def test_perspective_tilt_changes_pixels_and_is_seeded() -> None:
     assert first.tobytes() == second.tobytes()
 
 
-def test_generator_rotation_flag_is_reported(
+def test_generator_default_skips_rotation(
     catalog: Catalog,
     fonts: FontBook,
 ) -> None:
-    """Default generation applies rotation and records that it did."""
+    """Basic generation keeps the document unrotated."""
     config = ReceiptConfig(
-        layout=LayoutConfig.classic(),
+        layout=LayoutConfig.retail(),
         noise=NoiseConfig(enabled=False),
     )
     receipt = ReceiptGenerator(config, seed=4, catalog=catalog, fonts=fonts).generate()
 
-    assert receipt.rotated is True
+    assert receipt.rotated is False
     assert receipt.image.mode == "L"
 
 
@@ -94,7 +95,7 @@ def test_generator_can_skip_rotation(
 ) -> None:
     """Disabling rotation restores the untransformed page dimensions."""
     config = ReceiptConfig(
-        layout=LayoutConfig.classic(),
+        layout=LayoutConfig.retail(),
         noise=NoiseConfig(enabled=False),
         rotation=RotationConfig(enabled=False),
     )
@@ -102,6 +103,24 @@ def test_generator_can_skip_rotation(
 
     assert receipt.rotated is False
     assert receipt.image.width == receipt.layout.width
+
+
+def test_generator_can_enable_rotation(
+    catalog: Catalog,
+    fonts: FontBook,
+) -> None:
+    """Explicit rotation transforms the page and records the setting."""
+    config = ReceiptConfig(
+        layout=LayoutConfig.retail(),
+        noise=NoiseConfig(
+            enabled=True,
+            rotation=RotationConfig(enabled=True, max_angle=4.0, seed=7),
+            seed=7,
+        ),
+    )
+    receipt = ReceiptGenerator(config, seed=4, catalog=catalog, fonts=fonts).generate()
+    assert receipt.rotated is True
+    assert receipt.image.width >= receipt.layout.width
 
 
 def test_rotation_settings_are_validated() -> None:

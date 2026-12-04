@@ -1,0 +1,77 @@
+{
+  "seed": 2204,
+  "noisy": false,
+  "rotated": false,
+  "wrinkles": true,
+  "background": false,
+  "image": "english.png",
+  "layout": {
+    "preset": "canteen-uk",
+    "width": 376,
+    "height": 750,
+    "text_size": 16,
+    "sections": [
+      "store",
+      "details",
+      "items",
+      "summary",
+      "payment",
+      "receipt_id"
+    ]
+  },
+  "store": "Alder Dining Hall",
+  "date": "05/02/2024",
+  "receipt_id": "73519",
+  "branch": "057",
+  "checkout": "1",
+  "phone": "",
+  "fax": "",
+  "address": "7 Fenwick Yard\nAlder Exchange",
+  "email": "",
+  "domain": "alder.example",
+  "items": [
+    {
+      "code": "C008",
+      "name": "Apple Crumble",
+      "quantity": 1.0,
+      "unit_price": 2.75,
+      "total": 2.75,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "C006",
+      "name": "Roast Chicken",
+      "quantity": 1.0,
+      "unit_price": 6.5,
+      "total": 6.5,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "C011",
+      "name": "Shortbread",
+      "quantity": 1.0,
+      "unit_price": 0.95,
+      "total": 0.95,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 8.5,
+  "vat_rate": 0.2,
+  "vat": 1.7,
+  "total": 10.2,
+  "barcode": "",
+  "time": "08:00",
+  "payment_method": "MASTERCARD",
+  "canteen": {
+    "currency": "GBP",
+    "prices_include_vat": true,
+    "wordmark": "ALDER",
+    "vat_reference": "GB DEMO-057",
+    "card_last_four": "2461",
+    "cashless_tendered": 10.2,
+    "cashier": "ELLIS"
+  }
+}

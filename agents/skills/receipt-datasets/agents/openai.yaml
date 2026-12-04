@@ -1,4 +1,4 @@
 interface:
   display_name: "ReceiptGen Datasets"
-  short_description: "Enrich ReceiptGen catalogs and add languages"
-  default_prompt: "Use $receipt-datasets to enrich a ReceiptGen catalog or build and validate a new language dataset."
+  short_description: "Enrich and validate ReceiptGen catalogs"
+  default_prompt: "Use $receipt-datasets to enrich or validate English receipt catalogs. Future locale integration requires coordinated generator, resource, and documentation changes."

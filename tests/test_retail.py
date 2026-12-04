@@ -1,4 +1,4 @@
-"""Exercise the retail preset through the generator and CLI."""
+"""Exercise the English retail preset through the generator and CLI."""
 
 from __future__ import annotations
 
@@ -11,27 +11,19 @@ from PIL import ImageOps
 
 from receiptgen import Catalog, LayoutConfig, ReceiptConfig, ReceiptGenerator
 from receiptgen.cli import main
-from receiptgen.config import NoiseConfig, PhotoConfig, RotationConfig
 
 
-@pytest.mark.parametrize(
-    ("language", "direction", "count"), [("english", "ltr", 1), ("hebrew", "rtl", 60)]
-)
-def test_retail_register_arithmetic_and_fit(language: str, direction: str, count: int) -> None:
+@pytest.mark.parametrize("count", [1, 60])
+def test_retail_register_arithmetic_and_fit(count: int) -> None:
     """Render narrow orders at both length extremes with coherent repeat purchases."""
     config = ReceiptConfig(
         layout=LayoutConfig.retail(),
-        language=language,
         width=200,
         height=200,
         min_items=count,
         max_items=count,
-        photo=PhotoConfig(enabled=False),
-        noise=NoiseConfig(enabled=False),
-        rotation=RotationConfig(enabled=False),
     )
-    assert config.direction == direction
-    catalog = Catalog.load(f"{language}/retail", max_product_name_length=24)
+    catalog = Catalog.load("english/retail", max_product_name_length=24)
     generator = ReceiptGenerator(config, catalog=Catalog(catalog.products[:1], catalog.stores))
     result = generator.generate(seed=22)
     repeated = generator.generate(seed=22)
@@ -53,31 +45,14 @@ def test_retail_register_arithmetic_and_fit(language: str, direction: str, count
         assert result.image.height > result.layout.height
 
 
-@pytest.mark.parametrize("language", ["english", "hebrew"])
-def test_retail_cli_metadata(language: str, tmp_path: Path) -> None:
-    """Generate a photographed receipt and matching card metadata for either locale."""
-    target = tmp_path / f"retail-{language}.jpg"
-    assert (
-        main(
-            [
-                "--layout",
-                "retail",
-                "--language",
-                language,
-                "--seed",
-                "22",
-                "--quiet",
-                "--json",
-                "--no-noise",
-                "--no-rotation",
-                "-o",
-                str(target),
-            ]
-        )
-        == 0
-    )
+def test_retail_cli_writes_clean_metadata(tmp_path: Path) -> None:
+    """The CLI writes the retail card details and matching image metadata."""
+    target = tmp_path / "retail.jpg"
+    assert main(["--layout", "retail", "--seed", "22", "--json", "-o", str(target)]) == 0
     data = json.loads(target.with_suffix(".json").read_text(encoding="utf-8"))
-    assert target.is_file() and data["photo"]
+    assert target.is_file()
+    assert data["layout"]["preset"] == "retail"
+    assert data["noisy"] is False and data["rotated"] is False
     assert data["image"] == target.name
     assert data["payment_method"] in {"VISA", "MASTERCARD"}
     assert len(data["retail"]["card_last_four"]) == 4

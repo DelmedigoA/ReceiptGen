@@ -18,12 +18,12 @@ from pydantic import (
     model_validator,
 )
 
-from .cafe_note import CafeNoteDetails
-from .closed_bill import ClosedBillDetails
 from .config import ReceiptConfig
-from .grocery_vat import GroceryVatDetails
 from .layout import Layout
-from .tea_bar import TeaBarDetails
+from .layouts.cafe_note import CafeNoteDetails
+from .layouts.closed_bill import ClosedBillDetails
+from .layouts.grocery_vat import GroceryVatDetails
+from .layouts.tea_bar import TeaBarDetails
 
 _RGB_FORMATS = frozenset({"JPEG", "PDF"})
 
@@ -52,6 +52,10 @@ class LineItem(BaseModel):
         modifiers: Child rows printed separately with their own optional charges.
         category: Produce or staple classification used by the produce preset.
         weight_unit: Explicit weight unit recorded by weight-aware presets.
+        tax_class: Warehouse tax flag printed beside the item.
+        rx_number: Prescription identifier printed on a pharmacy slip.
+        days_supply: Prescription quantity measured in days.
+        refills: Number of refills authorized for the prescription.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -66,6 +70,10 @@ class LineItem(BaseModel):
     modifiers: tuple[ItemModifier, ...] = ()
     category: Literal["produce", "staple"] | None = None
     weight_unit: Literal["lb", "kg"] | None = None
+    tax_class: Literal["A", "E"] | None = None
+    rx_number: str | None = None
+    days_supply: int | None = Field(default=None, ge=1)
+    refills: int | None = Field(default=None, ge=0)
 
     @model_serializer(mode="wrap")
     def _serialize(self, handler: SerializerFunctionWrapHandler):  # noqa: ANN202
@@ -77,6 +85,14 @@ class LineItem(BaseModel):
             data.pop("category", None)
         if self.weight_unit is None:
             data.pop("weight_unit", None)
+        if self.tax_class is None:
+            data.pop("tax_class", None)
+        if self.rx_number is None:
+            data.pop("rx_number", None)
+        if self.days_supply is None:
+            data.pop("days_supply", None)
+        if self.refills is None:
+            data.pop("refills", None)
         return data
 
 
@@ -205,13 +221,77 @@ class RetailCheckout(BaseModel):
     approval: str
 
 
+class WarehouseTaxLine(BaseModel):
+    """One printed warehouse tax class with its rate and collected amount."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    code: Literal["A", "E"]
+    rate: float = Field(ge=0)
+    amount: float = Field(ge=0)
+
+
+class WarehouseCheckout(BaseModel):
+    """Membership, tax, and register details for a warehouse receipt."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    profile_id: str
+    member_number: str
+    member_line_total: float = Field(ge=0)
+    item_count: int = Field(ge=0)
+    tax_lines: tuple[WarehouseTaxLine, ...]
+    check_member_printed: float = Field(ge=0)
+    change: float = Field(ge=0)
+    operator: str
+    operator_id: str
+    terminal: str
+    transaction: str
+
+
+class FuelCheckout(BaseModel):
+    """Pump, card authorization, and loyalty details for a fuel receipt."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    store_number: str
+    city: str
+    region: str
+    postal: str
+    pump: str
+    grade: str
+    gallons: float = Field(gt=0)
+    price_per_gallon: float = Field(gt=0)
+    card_last_four: str
+    terminal: str
+    approval: str
+    trans_type: str
+    entry_method: str
+    points_earned: int = Field(ge=0)
+    points_balance: int = Field(ge=0)
+
+
+class PharmacyCheckout(BaseModel):
+    """Patient, prescriber, and insurance fields for a pharmacy receipt."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    patient: str
+    prescriber: str
+    plan: str
+    insurance_paid: float = Field(ge=0)
+    rx_count: int = Field(ge=1)
+    pharmacist: str
+    card_last_four: str
+    approval: str
+
+
 class CanteenCheckout(BaseModel):
     """Card tender and UK VAT display fields for a paid canteen receipt."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     currency: Literal["GBP"] = "GBP"
-    language: Literal["english", "hebrew"] = "english"
     prices_include_vat: Literal[True] = True
     wordmark: str
     vat_reference: str
@@ -225,7 +305,6 @@ class BigBoxCheckout(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    language: Literal["english", "hebrew"]
     currency: Literal["USD"] = "USD"
     lane_operator: str
     cash_tendered: float = Field(ge=0)
@@ -303,6 +382,9 @@ class ReceiptData(BaseModel):
         paid_restaurant: Selected tip and card settlement for paid checks.
         produce: Market hours and cash checkout details for produce receipts.
         retail: Operator and masked card details for general retail receipts.
+        warehouse: Membership and per-class tax details for warehouse receipts.
+        pharmacy: Patient, plan, and card details for pharmacy slips.
+        fuel: Pump, card authorization, and loyalty details for fuel receipts.
         canteen: Currency, VAT convention, and card checkout for UK canteen receipts.
         big_box: Big-box cash settlement and gift-card activation details.
         kiosk: Queue, kiosk, and card-terminal details for kiosk tickets.
@@ -350,6 +432,45 @@ class ReceiptData(BaseModel):
     canteen: CanteenCheckout | None = None
     produce: ProduceCheckout | None = None
     retail: RetailCheckout | None = None
+    warehouse: WarehouseCheckout | None = None
+    pharmacy: PharmacyCheckout | None = None
+    fuel: FuelCheckout | None = None
+
+    @model_validator(mode="after")
+    def _validate_fuel_totals(self) -> ReceiptData:
+        """Keep the dispensed volume and posted price equal to the printed subtotal."""
+        if self.fuel is None:
+            return self
+        cents = Decimal("0.01")
+        expected = (
+            Decimal(str(self.fuel.gallons)) * Decimal(str(self.fuel.price_per_gallon))
+        ).quantize(cents, rounding=ROUND_HALF_UP)
+        subtotal = Decimal(str(self.subtotal)).quantize(cents)
+        tax = Decimal(str(self.vat)).quantize(cents)
+        total = Decimal(str(self.total)).quantize(cents)
+        if len(self.items) != 1 or expected != subtotal:
+            raise ValueError("fuel volume times unit price must equal the printed subtotal")
+        if total != subtotal + tax:
+            raise ValueError("fuel total must equal the fuel subtotal plus tax")
+        return self
+
+    @model_validator(mode="after")
+    def _validate_pharmacy_totals(self) -> ReceiptData:
+        """Keep pharmacy item charges, insurance, and patient payment balanced."""
+        if self.pharmacy is None:
+            return self
+        cents = Decimal("0.01")
+        subtotal = sum((Decimal(str(item.total)) for item in self.items), Decimal(0))
+        insurance = Decimal(str(self.pharmacy.insurance_paid)).quantize(cents)
+        if self.pharmacy.rx_count != len(self.items):
+            raise ValueError("pharmacy prescription count must match its item rows")
+        if Decimal(str(self.subtotal)).quantize(cents) != subtotal:
+            raise ValueError("pharmacy subtotal must equal the prescription charges")
+        if Decimal(str(self.vat)).quantize(cents) != 0 or self.vat_rate != 0:
+            raise ValueError("pharmacy receipts are tax exempt")
+        if Decimal(str(self.total)).quantize(cents) != subtotal - insurance:
+            raise ValueError("pharmacy patient payment must equal charges after insurance")
+        return self
 
     @model_validator(mode="after")
     def _validate_settled_ticket_totals(self) -> ReceiptData:
@@ -514,6 +635,12 @@ class ReceiptData(BaseModel):
                 data.pop(key, None)
         if self.retail is None:
             data.pop("retail", None)
+        if self.warehouse is None:
+            data.pop("warehouse", None)
+        if self.pharmacy is None:
+            data.pop("pharmacy", None)
+        if self.fuel is None:
+            data.pop("fuel", None)
         if self.big_box is None:
             data.pop("big_box", None)
         if self.kiosk is None:
@@ -535,7 +662,8 @@ class GeneratedReceipt:
     layout: Layout
     noisy: bool = False
     rotated: bool = False
-    photo: bool = False
+    wrinkles: bool = True
+    background: bool = False
     settings: ReceiptConfig | None = None
 
     def save(self, path: str | Path, *, format: str | None = None) -> Path:
@@ -567,7 +695,8 @@ class GeneratedReceipt:
             "seed": self.seed,
             "noisy": self.noisy,
             "rotated": self.rotated,
-            "photo": self.photo,
+            "wrinkles": self.wrinkles,
+            "background": self.background,
             "image": image_path.name,
             "layout": self.layout.model_dump(mode="json"),
             **self.data.as_dict(),

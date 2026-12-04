@@ -6,7 +6,7 @@ import random
 import re
 import string
 
-from receiptgen.identifiers import (
+from receiptgen.data.identifiers import (
     random_barcode,
     random_branch,
     random_checkout,
