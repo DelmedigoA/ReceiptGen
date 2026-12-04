@@ -35,6 +35,7 @@ class Section(StrEnum):
     BARCODE = "barcode"
     ORDER_NUMBER = "order_number"
     GRATUITY = "gratuity"
+    CARD_SLIP = "card_slip"
 
 
 class LayoutPreset(StrEnum):
@@ -47,6 +48,8 @@ class LayoutPreset(StrEnum):
     FAST_FOOD_HEBREW = "fast-food-hebrew"
     RESTAURANT = "restaurant"
     PRODUCE = "produce"
+    KIOSK = "kiosk"
+    KIOSK_HEBREW = "kiosk-hebrew"
 
 
 #: Section order used by the original notebook and published dataset.
@@ -132,6 +135,21 @@ PRODUCE_SECTIONS: Final[tuple[Section, ...]] = (
     Section.RECEIPT_ID,
     Section.FOOTER,
 )
+
+#: Section order for a self-order kiosk ticket followed by a card terminal slip.
+KIOSK_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.ORDER_NUMBER,
+    Section.STORE,
+    Section.RECEIPT_ID,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.CARD_SLIP,
+    Section.FOOTER,
+)
+
+#: The Hebrew kiosk keeps the same order with mirrored RTL columns.
+KIOSK_HEBREW_SECTIONS: Final[tuple[Section, ...]] = KIOSK_SECTIONS
 
 #: Presets that the default random sampler may choose. English presets are opt-in.
 RANDOM_PRESETS: Final[tuple[LayoutPreset, ...]] = (
@@ -230,6 +248,18 @@ _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
         text_size_divisor=IntRange(minimum=21, maximum=23),
         sections=FAST_FOOD_HEBREW_SECTIONS,
     ),
+    LayoutPreset.KIOSK: _PresetDefaults(
+        width=IntRange(minimum=390, maximum=430),
+        height=IntRange(minimum=1000, maximum=1200),
+        text_size_divisor=IntRange(minimum=26, maximum=28),
+        sections=KIOSK_SECTIONS,
+    ),
+    LayoutPreset.KIOSK_HEBREW: _PresetDefaults(
+        width=IntRange(minimum=390, maximum=430),
+        height=IntRange(minimum=1000, maximum=1200),
+        text_size_divisor=IntRange(minimum=26, maximum=28),
+        sections=KIOSK_HEBREW_SECTIONS,
+    ),
 }
 
 
@@ -318,6 +348,16 @@ class LayoutConfig(BaseModel):
     def produce(cls) -> Self:
         """Return the English/US produce-market checkout."""
         return cls(preset=LayoutPreset.PRODUCE)
+
+    @classmethod
+    def kiosk(cls) -> Self:
+        """Return the English self-order kiosk ticket and card slip."""
+        return cls(preset=LayoutPreset.KIOSK)
+
+    @classmethod
+    def kiosk_hebrew(cls) -> Self:
+        """Return the Hebrew RTL self-order kiosk ticket and card slip."""
+        return cls(preset=LayoutPreset.KIOSK_HEBREW)
 
     def sample(
         self,

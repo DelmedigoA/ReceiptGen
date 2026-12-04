@@ -111,11 +111,13 @@ def _build_parser() -> argparse.ArgumentParser:
             "fast-food-hebrew",
             "restaurant",
             "produce",
+            "kiosk",
+            "kiosk-hebrew",
         ),
         default="random",
         help=(
-            "receipt layout (thermal, fast-food, fast-food-hebrew, restaurant, and produce "
-            "use their own locale defaults)"
+            "receipt layout (thermal, fast-food, fast-food-hebrew, restaurant, produce, "
+            "kiosk, and kiosk-hebrew use their own locale defaults)"
         ),
     )
     parser.add_argument(
@@ -331,6 +333,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             "fast-food-hebrew": LayoutConfig.fast_food_hebrew(),
             "restaurant": LayoutConfig.restaurant(),
             "produce": LayoutConfig.produce(),
+            "kiosk": LayoutConfig.kiosk(),
+            "kiosk-hebrew": LayoutConfig.kiosk_hebrew(),
         }[args.layout]
         if args.shuffle_sections:
             layout = layout.model_copy(

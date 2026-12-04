@@ -268,6 +268,19 @@ class ReceiptConfig(BaseModel):
                 **values,
             }
 
+        if preset in (LayoutPreset.KIOSK, LayoutPreset.KIOSK_HEBREW):
+            hebrew = preset is LayoutPreset.KIOSK_HEBREW
+            return {
+                "language": "hebrew" if hebrew else "english",
+                "faker_locale": "he_IL" if hebrew else "en_US",
+                "direction": "rtl" if hebrew else "ltr",
+                "max_product_name_length": 26,
+                "min_items": 3,
+                "max_items": 8,
+                "vat_rate": 0.18 if hebrew else 0.09,
+                **values,
+            }
+
         if preset == LayoutPreset.RESTAURANT:
             return {
                 "language": "english",
@@ -300,6 +313,14 @@ class ReceiptConfig(BaseModel):
             self.language != "english" or self.direction != "ltr"
         ):
             raise ValueError("produce requires English left-to-right content")
+        if self.layout.preset is LayoutPreset.KIOSK and (
+            self.language != "english" or self.direction != "ltr"
+        ):
+            raise ValueError("kiosk requires English left-to-right content")
+        if self.layout.preset is LayoutPreset.KIOSK_HEBREW and (
+            self.language != "hebrew" or self.direction != "rtl"
+        ):
+            raise ValueError("kiosk-hebrew requires Hebrew right-to-left content")
         return self
 
     def sample_layout(self, rng: random.Random) -> Layout:

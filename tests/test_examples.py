@@ -28,3 +28,32 @@ def test_daily_basket_example_image_is_readable() -> None:
     with Image.open(_EXAMPLES / "daily-basket.png") as image:
         assert image.size == (1208, 1590)
         assert image.mode in {"RGB", "RGBA"}
+
+
+def test_kiosk_examples_are_tax_inclusive_and_readable() -> None:
+    """Both kiosk examples print tax inside the total and keep their card slip."""
+    for name, preset, rate in (
+        ("english", "kiosk", 0.09),
+        ("hebrew", "kiosk-hebrew", 0.18),
+    ):
+        directory = _EXAMPLES / "kiosk"
+        payload = json.loads((directory / f"{name}.json").read_text(encoding="utf-8"))
+        modifier_total = sum(
+            modifier["total"] or 0
+            for item in payload["items"]
+            for modifier in item.get("modifiers", [])
+        )
+        gross = round(sum(item["total"] for item in payload["items"]) + modifier_total, 2)
+
+        assert payload["layout"]["preset"] == preset
+        assert "card_slip" in payload["layout"]["sections"]
+        assert payload["subtotal"] == payload["total"] == gross
+        assert payload["vat"] == round(gross * rate / (1 + rate), 2)
+        assert payload["vat_rate"] == rate
+        assert payload["kiosk"]["buzz_number"]
+        assert payload["kiosk"]["kiosk_ref"]
+
+        with Image.open(directory / f"{name}.png") as image:
+            assert image.width >= 390
+            assert image.height > image.width
+            assert image.mode in {"L", "RGB"}

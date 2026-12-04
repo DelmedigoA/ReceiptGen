@@ -11,6 +11,7 @@ from .canvas import BLACK, Canvas
 from .catalog import Catalog
 from .config import ReceiptConfig
 from .content import build_receipt_data
+from .kiosk import KioskRenderer
 from .layout import Layout, LayoutPreset
 from .models import ReceiptData
 from .produce import ProduceRenderer
@@ -55,12 +56,19 @@ class Receipt:
             height=layout.height,
             font_path=font_path,
             direction=config.direction,
-            ink={LayoutPreset.RESTAURANT: 55, LayoutPreset.PRODUCE: 32}.get(layout.preset, BLACK),
+            ink={
+                LayoutPreset.RESTAURANT: 55,
+                LayoutPreset.PRODUCE: 32,
+                LayoutPreset.KIOSK: 38,
+                LayoutPreset.KIOSK_HEBREW: 38,
+            }.get(layout.preset, BLACK),
             horizontal_scale={
                 LayoutPreset.FAST_FOOD: 0.75,
                 LayoutPreset.FAST_FOOD_HEBREW: 0.82,
                 LayoutPreset.RESTAURANT: 0.64,
                 LayoutPreset.PRODUCE: 0.83,
+                LayoutPreset.KIOSK: 0.88,
+                LayoutPreset.KIOSK_HEBREW: 0.94,
             }.get(layout.preset, 1.0),
         )
         self._data: ReceiptData | None = None
@@ -86,6 +94,8 @@ class Receipt:
             RestaurantRenderer(data, self._layout, self._canvas).render()
         elif self._layout.preset is LayoutPreset.PRODUCE:
             ProduceRenderer(data, self._layout, self._canvas).render()
+        elif self._layout.preset in (LayoutPreset.KIOSK, LayoutPreset.KIOSK_HEBREW):
+            KioskRenderer(data, self._layout, self._canvas).render()
         else:
             ReceiptRenderer(
                 data,

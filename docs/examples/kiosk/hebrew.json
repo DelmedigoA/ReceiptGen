@@ -1,0 +1,99 @@
+{
+  "seed": 22,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "hebrew.png",
+  "layout": {
+    "preset": "kiosk-hebrew",
+    "width": 398,
+    "height": 1062,
+    "text_size": 15,
+    "sections": [
+      "order_number",
+      "store",
+      "receipt_id",
+      "items",
+      "summary",
+      "payment",
+      "card_slip",
+      "footer"
+    ]
+  },
+  "store": "הסניף הכתום",
+  "date": "13/03/2026",
+  "receipt_id": "782492",
+  "branch": "9",
+  "checkout": "2",
+  "phone": "09-4091263",
+  "fax": "09-4091263",
+  "address": "עמוס 91, רימונים, 8173033",
+  "email": "hello@harbour.example",
+  "domain": "www.harbour.example",
+  "items": [
+    {
+      "code": "7393053098250",
+      "name": "המבורגר כפול קומבו",
+      "quantity": 1.0,
+      "unit_price": 57.16,
+      "total": 57.16,
+      "weighed": false,
+      "weighed_price": null,
+      "modifiers": [
+        {
+          "name": "צ׳יפס רגיל",
+          "total": null
+        },
+        {
+          "name": "קולה",
+          "total": null
+        }
+      ]
+    },
+    {
+      "code": "7155660564526",
+      "name": "קולה",
+      "quantity": 3.0,
+      "unit_price": 30.75,
+      "total": 92.25,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7295855414800",
+      "name": "מקלות מוצרלה",
+      "quantity": 2.0,
+      "unit_price": 16.15,
+      "total": 32.3,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7709593674505",
+      "name": "מקלות מוצרלה",
+      "quantity": 3.0,
+      "unit_price": 21.58,
+      "total": 64.74,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 246.45,
+  "vat_rate": 0.18,
+  "vat": 37.59,
+  "total": 246.45,
+  "barcode": "7012311131539927",
+  "time": "12:57:49",
+  "payment_method": "VISA",
+  "kiosk": {
+    "buzz_number": "178",
+    "order_type": "לקחת",
+    "kiosk_ref": "24834087",
+    "card_brand": "VISA",
+    "card_last4": "7076",
+    "approval": "F06438",
+    "merchant_id": "598771451345043",
+    "terminal_id": "04330445",
+    "transaction_type": "רכישה באשראי"
+  }
+}

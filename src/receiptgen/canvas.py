@@ -208,11 +208,12 @@ class Canvas:
         font_size: int,
         pad: int = 0,
         fill: int | None = None,
+        direction: str | None = None,
     ) -> None:
         """Draw one line flush right, leaving ``pad`` pixels of margin."""
         font = self._font(font_size)
         x = max(0, int(self.width - font.getlength(text) * self._horizontal_scale - pad))
-        self.text_at(text, x=x, font_size=font_size, fill=fill)
+        self.text_at(text, x=x, font_size=font_size, fill=fill, direction=direction)
 
     def center_mask(self, mask: Image.Image) -> None:
         """Stamp a centered grayscale ink mask at the current row."""
@@ -225,6 +226,24 @@ class Canvas:
         self._ensure_height(self.y + 1)
         self._draw.line((pad, self.y, self.width - right_pad, self.y), fill=self.ink)
         self._line_height = 1
+
+    def dashed_rule(self, *, pad: int, dash: int = 8, gap: int = 6) -> None:
+        """Draw a one-pixel dashed rule between equal left and right insets."""
+        self._ensure_height(self.y + 1)
+        right = self.width - pad
+        x = pad
+        while x < right:
+            end = min(x + dash, right)
+            self._draw.line((x, self.y, end, self.y), fill=self.ink)
+            x = end + gap
+        self._line_height = 1
+
+    def double_rule(self, *, pad: int, gap: int = 3) -> None:
+        """Draw a pair of one-pixel rules separated by ``gap`` rows."""
+        self._ensure_height(self.y + gap + 1)
+        self._draw.line((pad, self.y, self.width - pad, self.y), fill=self.ink)
+        self._draw.line((pad, self.y + gap, self.width - pad, self.y + gap), fill=self.ink)
+        self._line_height = gap + 1
 
     def advance(self, space: int = 0) -> None:
         """Move the cursor below the previous line, plus ``space`` pixels."""

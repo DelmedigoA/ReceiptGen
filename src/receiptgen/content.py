@@ -28,7 +28,14 @@ from .identifiers import (
     random_us_phone,
 )
 from .layout import LayoutPreset
-from .models import GratuitySuggestion, ItemModifier, LineItem, ReceiptData, RestaurantCheck
+from .models import (
+    GratuitySuggestion,
+    ItemModifier,
+    KioskCheck,
+    LineItem,
+    ReceiptData,
+    RestaurantCheck,
+)
 
 
 def build_receipt_data(
@@ -57,6 +64,8 @@ def build_receipt_data(
         raise ValueError(f"{preset.value} requires a product and store catalogue")
     if preset is LayoutPreset.RESTAURANT:
         return _restaurant_data(config, catalog, rng)
+    if preset in (LayoutPreset.KIOSK, LayoutPreset.KIOSK_HEBREW):
+        return _kiosk_data(config, catalog, rng, hebrew=preset is LayoutPreset.KIOSK_HEBREW)
 
     fake = Faker(config.faker_locale)
     fake.seed_instance(rng.getrandbits(32))
@@ -185,6 +194,82 @@ def _restaurant_data(config: ReceiptConfig, catalog: Catalog, rng: random.Random
     )
 
 
+def _kiosk_data(
+    config: ReceiptConfig,
+    catalog: Catalog,
+    rng: random.Random,
+    *,
+    hebrew: bool,
+) -> ReceiptData:
+    """Build a self-order kiosk ticket with tax already inside the menu prices."""
+    store = catalog.random_store(rng)
+    if hebrew:
+        fake = Faker(config.faker_locale)
+        fake.seed_instance(rng.getrandbits(32))
+        address = fake.address().replace("(", "").replace(")", "").replace("\n", ", ")
+        phone = random_telephone(rng)
+        order_type = rng.choice(("לאכילה במקום", "לקחת"))
+        transaction_type = "רכישה באשראי"
+    else:
+        street = rng.choice(
+            ("Bayfront Avenue", "Marina Walk", "Orchard Turn", "Sentosa Gateway", "Victoria Street")
+        )
+        address = (
+            f"{rng.randint(8, 88)} {street}, "
+            f"#0{rng.randint(1, 4)}-{rng.randint(10, 99)}, "
+            f"Singapore {rng.randint(100_000, 829_999):06d}"
+        )
+        phone = f"+65 {rng.randint(6000, 6999)} {rng.randint(1000, 9999)}"
+        order_type = rng.choice(("TO STAY", "TO STAY", "TAKE AWAY"))
+        transaction_type = "CreditCard Purchase"
+
+    preset = LayoutPreset.KIOSK_HEBREW if hebrew else LayoutPreset.KIOSK
+    items = _build_items(config, catalog, rng, preset)
+    modifier_total = sum(mod.total or 0 for item in items for mod in item.modifiers)
+    gross = round(sum(item.total for item in items) + modifier_total, 2)
+    vat = round(gross * config.vat_rate / (1 + config.vat_rate), 2)
+    brand = rng.choice(("MASTER", "VISA"))
+    year = rng.randint(2025, 2026)
+    month = rng.randint(1, 12)
+    day = rng.randint(1, 28)
+    date = f"{year}/{month:02d}/{day:02d}" if not hebrew else f"{day:02d}/{month:02d}/{year}"
+    time = f"{rng.randint(8, 21):02d}:{rng.randint(0, 59):02d}:{rng.randint(0, 59):02d}"
+    store_slug = "".join(char.lower() for char in store if char.isascii() and char.isalnum())
+    domain = f"www.{store_slug or 'harbour'}.example"
+
+    return ReceiptData(
+        store=store,
+        date=date,
+        receipt_id=f"{rng.randint(100_000, 999_999)}",
+        branch=str(rng.randint(1, 9)),
+        checkout=str(rng.randint(1, 6)),
+        phone=phone,
+        fax=phone,
+        address=address,
+        email=f"hello@{domain.removeprefix('www.')}",
+        domain=domain,
+        items=items,
+        subtotal=gross,
+        vat_rate=config.vat_rate,
+        vat=vat,
+        total=gross,
+        barcode=random_barcode(rng),
+        time=time,
+        payment_method="MASTERCARD" if brand == "MASTER" else brand,
+        kiosk=KioskCheck(
+            buzz_number=str(rng.randint(1, 199)),
+            order_type=order_type,
+            kiosk_ref=f"{rng.randrange(100_000_000):08d}",
+            card_brand=brand,
+            card_last4=f"{rng.randrange(10_000):04d}",
+            approval=f"F{rng.randrange(100_000):05d}",
+            merchant_id=f"{rng.randrange(10**15):015d}",
+            terminal_id=f"{rng.randrange(100_000_000):08d}",
+            transaction_type=transaction_type,
+        ),
+    )
+
+
 def _build_items(
     config: ReceiptConfig,
     catalog: Catalog,
@@ -202,6 +287,10 @@ def _build_items(
     if preset is LayoutPreset.FAST_FOOD:
         return _fast_food_items(codes, names, rng)
     if preset is LayoutPreset.FAST_FOOD_HEBREW:
+        return _hebrew_fast_food_items(codes, names, rng)
+    if preset is LayoutPreset.KIOSK:
+        return _fast_food_items(codes, names, rng)
+    if preset is LayoutPreset.KIOSK_HEBREW:
         return _hebrew_fast_food_items(codes, names, rng)
     return _classic_items(codes, names, rng)
 

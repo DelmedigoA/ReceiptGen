@@ -18,6 +18,8 @@ from .layout import (
     CLASSIC_SECTIONS,
     FAST_FOOD_HEBREW_SECTIONS,
     FAST_FOOD_SECTIONS,
+    KIOSK_HEBREW_SECTIONS,
+    KIOSK_SECTIONS,
     LEGACY_SECTIONS,
     RANDOM_PRESETS,
     THERMAL_SECTIONS,
@@ -27,7 +29,7 @@ from .layout import (
     LayoutPreset,
     Section,
 )
-from .models import GeneratedReceipt, ItemModifier, LineItem, ReceiptData
+from .models import GeneratedReceipt, ItemModifier, KioskCheck, LineItem, ReceiptData
 from .noise import apply_noise
 from .photo import apply_photo
 from .rotation import apply_rotation
@@ -38,6 +40,8 @@ __all__ = [
     "CLASSIC_SECTIONS",
     "FAST_FOOD_HEBREW_SECTIONS",
     "FAST_FOOD_SECTIONS",
+    "KIOSK_HEBREW_SECTIONS",
+    "KIOSK_SECTIONS",
     "LEGACY_SECTIONS",
     "RANDOM_PRESETS",
     "THERMAL_SECTIONS",
@@ -48,6 +52,7 @@ __all__ = [
     "GeneratedReceipt",
     "IntRange",
     "ItemModifier",
+    "KioskCheck",
     "Layout",
     "LayoutConfig",
     "LayoutPreset",

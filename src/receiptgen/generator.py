@@ -54,6 +54,17 @@ _PRODUCE_PHOTO = PhotoConfig(
     blur=0.26,
     jpeg_quality=92,
 )
+_KIOSK_PHOTO = PhotoConfig(
+    scale=1.50,
+    margin=0.075,
+    bend=0.26,
+    shadow=0.40,
+    lighting=0.09,
+    fade=0.14,
+    grain=1.1,
+    blur=0.40,
+    jpeg_quality=90,
+)
 _FAST_FOOD_FONT_FILES = {
     "share-tech-mono": "fast_food/fonts/ShareTechMono-Regular.ttf",
     "till-check-mono": "restaurant/fonts/TillCheckMono-Regular.ttf",
@@ -92,6 +103,7 @@ _HEBREW_FAST_FOOD_FONT_CANDIDATES = (
 )
 _HEBREW_DEFAULT_FONT = "fast_food/fonts/Assistant[wght].ttf"
 _TILL_CHECK_MONO = "restaurant/fonts/TillCheckMono-Regular.ttf"
+_KIOSK_FONT = "fast_food/fonts/TillMono-Regular.ttf"
 
 
 def _fast_food_toggle(value: bool | str, seed: int, feature: str) -> bool:
@@ -154,6 +166,14 @@ class ReceiptGenerator:
             catalog_language = "english/restaurant"
             if fonts is None:
                 fonts = FontBook(paths=(language_dir("english") / _TILL_CHECK_MONO,))
+        if preset is LayoutPreset.KIOSK and catalog_language == "english":
+            catalog_language = "english/fast_food"
+            if fonts is None:
+                fonts = FontBook(paths=(language_dir("english") / _KIOSK_FONT,))
+        if preset is LayoutPreset.KIOSK_HEBREW and catalog_language == "hebrew":
+            catalog_language = "hebrew/fast_food"
+            if fonts is None:
+                fonts = FontBook(paths=(language_dir("hebrew") / _HEBREW_DEFAULT_FONT,))
         if preset is LayoutPreset.PRODUCE:
             from .profiles import profiles_for_preset
 
@@ -216,6 +236,7 @@ class ReceiptGenerator:
         fast_food = layout.preset in (LayoutPreset.FAST_FOOD, LayoutPreset.FAST_FOOD_HEBREW)
         hebrew_fast_food = layout.preset is LayoutPreset.FAST_FOOD_HEBREW
         restaurant = layout.preset is LayoutPreset.RESTAURANT
+        kiosk = layout.preset in (LayoutPreset.KIOSK, LayoutPreset.KIOSK_HEBREW)
         style = self.config.fast_food
         if fast_food:
             font = style.font
@@ -282,6 +303,11 @@ class ReceiptGenerator:
         elif produce and photo_config is not None:
             decorate = None
             photo_config = _PRODUCE_PHOTO.model_copy(
+                update=photo_config.model_dump(exclude_unset=True)
+            )
+        elif kiosk and photo_config is not None:
+            decorate = None
+            photo_config = _KIOSK_PHOTO.model_copy(
                 update=photo_config.model_dump(exclude_unset=True)
             )
         else:

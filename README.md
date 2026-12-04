@@ -95,6 +95,30 @@ Use `--items` to set a line count or inclusive range, `--profile` to select one
 of the three fictional markets, and `--photo` for a camera render. In Python,
 select `ReceiptConfig(layout=LayoutConfig.produce())`.
 
+## Generate a self-order kiosk ticket
+
+`kiosk` is an opt-in self-order receipt with a framed queue number, kiosk
+reference, quantity-prefixed menu rows, a tax-inclusive total, and a card
+terminal authorization slip. Menu prices already include tax: the English
+receipt prints 9% GST inside the grand total, and the Hebrew receipt prints
+18% VAT inside the total. Both are rendered flat by default; pass `--photo`
+for the camera pass. `kiosk-hebrew` mirrors the columns right-to-left and uses
+the bundled Hebrew catalogue and fonts.
+
+```sh
+uv run --locked receiptgen --layout kiosk --seed 22 --items 4 --json \
+  --no-photo --no-noise --no-rotation -o english.png
+uv run --locked receiptgen --layout kiosk-hebrew --seed 22 --items 4 --json \
+  --no-photo --no-noise --no-rotation -o hebrew.png
+```
+
+- English [flat receipt](docs/examples/kiosk/english.png) and [matching JSON](docs/examples/kiosk/english.json), plus a [photo](docs/examples/kiosk/english-photo.jpg)
+- Hebrew [flat receipt](docs/examples/kiosk/hebrew.png) and [matching JSON](docs/examples/kiosk/hebrew.json)
+- [Reference comparison](docs/examples/kiosk/comparison.jpg) against `cindyliang/receipts-v1` train row 16
+
+In Python, use `ReceiptConfig(layout=LayoutConfig.kiosk())` or
+`ReceiptConfig(layout=LayoutConfig.kiosk_hebrew())`.
+
 ## Generate receipts in auto mode
 
 The [Python SDK example](examples/receiptgen_auto.py) samples one of five
