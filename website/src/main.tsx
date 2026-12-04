@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { BookOpen, Braces, Cpu } from "lucide-react";
 import { DropdownNavigation } from "@/components/ui/dropdown-navigation";
+import { SharedLayoutAnimation } from "@/components/ui/motion-shared-layout-animation";
 import type { NavItem } from "@/components/ui/dropdown-navigation";
 import "./style.css";
 
@@ -92,6 +93,14 @@ function App() {
           </a>
         </div>
         <PrinterSimulation />
+      </section>
+      <section aria-labelledby="featured-receipts" className="mx-auto w-full max-w-7xl px-2 pb-20 md:px-8">
+        <div className="mb-7 max-w-xl">
+          <p className="mb-2 text-sm font-medium text-muted-foreground">A closer look</p>
+          <h2 id="featured-receipts" className="text-3xl font-semibold tracking-tight sm:text-4xl">Receipts for every checkout.</h2>
+          <p className="mt-3 text-base leading-relaxed text-muted-foreground">Explore a few of the receipt styles you can generate.</p>
+        </div>
+        <SharedLayoutAnimation />
       </section>
     </main>
   );
