@@ -1,0 +1,140 @@
+{
+  "seed": 303,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "seed-303.png",
+  "layout": {
+    "preset": "cafe",
+    "width": 735,
+    "height": 1346,
+    "text_size": 30,
+    "sections": [
+      "store",
+      "details",
+      "receipt_id",
+      "date",
+      "separator",
+      "items",
+      "summary",
+      "payment",
+      "footer"
+    ]
+  },
+  "store": "SAGE STREET CAFE",
+  "date": "07/02/2023",
+  "receipt_id": "JUN274073",
+  "branch": "1",
+  "checkout": "2",
+  "phone": "+65 6822 8062",
+  "fax": "",
+  "address": "966 Fable Lane\nSingapore 000000",
+  "email": "",
+  "domain": "",
+  "items": [
+    {
+      "code": "7337207680988",
+      "name": "PLAIN FLATBREAD",
+      "quantity": 4.0,
+      "unit_price": 2.2,
+      "total": 8.8,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7328307429437",
+      "name": "LIME TEA ICE LARGE",
+      "quantity": 1.0,
+      "unit_price": 5.1,
+      "total": 5.1,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7219381348921",
+      "name": "PLAIN FLATBREAD",
+      "quantity": 3.0,
+      "unit_price": 8.8,
+      "total": 26.4,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7885236862820",
+      "name": "CRISPY CHEESE BITES",
+      "quantity": 4.0,
+      "unit_price": 7.6,
+      "total": 30.4,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7676605739640",
+      "name": "GARLIC NOODLE COMBO",
+      "quantity": 4.0,
+      "unit_price": 14.7,
+      "total": 58.8,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7400147563531",
+      "name": "CRISPY CHEESE BITES",
+      "quantity": 1.0,
+      "unit_price": 1.8,
+      "total": 1.8,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7489669554075",
+      "name": "GARLIC NOODLE COMBO",
+      "quantity": 1.0,
+      "unit_price": 4.5,
+      "total": 4.5,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7397076902302",
+      "name": "LIME TEA ICE LARGE",
+      "quantity": 1.0,
+      "unit_price": 13.9,
+      "total": 13.9,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7236905226290",
+      "name": "ROSE MILK LARGE",
+      "quantity": 3.0,
+      "unit_price": 4.8,
+      "total": 14.4,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7200866667780",
+      "name": "ROSE MILK LARGE",
+      "quantity": 4.0,
+      "unit_price": 5.7,
+      "total": 22.8,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 186.9,
+  "vat_rate": 0.09,
+  "vat": 16.82,
+  "total": 203.7,
+  "barcode": "2214772762266170",
+  "time": "12:36 PM",
+  "payment_method": "NETS",
+  "cafe_order_time": "12:36 PM",
+  "cafe_cashier": "JULES",
+  "cafe_waiter": "ELI",
+  "cafe_tax_cents": 1682,
+  "cafe_rounding_cents": -2,
+  "cafe_tender_cents": 20370,
+  "cafe_change_cents": 0
+}

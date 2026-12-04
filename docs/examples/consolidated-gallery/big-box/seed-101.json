@@ -1,0 +1,65 @@
+{
+  "seed": 101,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "seed-101.png",
+  "layout": {
+    "preset": "big-box",
+    "width": 417,
+    "height": 780,
+    "text_size": 16,
+    "sections": [
+      "receipt_id",
+      "store",
+      "details",
+      "items",
+      "summary",
+      "payment",
+      "barcode",
+      "date",
+      "footer"
+    ]
+  },
+  "store": "Market Ridge",
+  "date": "12/14/2023",
+  "receipt_id": "29066340",
+  "branch": "0281",
+  "checkout": "07",
+  "phone": "(336) 555-0181",
+  "fax": "",
+  "address": "155 Valley Crossing\nPine Hollow, NC 27000",
+  "email": "",
+  "domain": "marketridge.example",
+  "items": [
+    {
+      "code": "990000000000",
+      "name": "GIFT CARD",
+      "quantity": 1.0,
+      "unit_price": 75.0,
+      "total": 75.0,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 75.0,
+  "vat_rate": 0.075,
+  "vat": 0.0,
+  "total": 75.0,
+  "barcode": "02810729066340",
+  "time": "15:24:19",
+  "payment_method": "CASH",
+  "big_box": {
+    "language": "english",
+    "currency": "USD",
+    "lane_operator": "37213",
+    "cash_tendered": 80.0,
+    "change": 5.0,
+    "account_last_four": "5188",
+    "approval_code": "TEST80",
+    "activation_reference": "DEMO3321",
+    "beginning_balance": 0.0,
+    "activation_amount": 75.0,
+    "ending_balance": 75.0
+  }
+}

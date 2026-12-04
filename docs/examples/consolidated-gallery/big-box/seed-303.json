@@ -1,0 +1,65 @@
+{
+  "seed": 303,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "seed-303.png",
+  "layout": {
+    "preset": "big-box",
+    "width": 382,
+    "height": 780,
+    "text_size": 15,
+    "sections": [
+      "receipt_id",
+      "store",
+      "details",
+      "items",
+      "summary",
+      "payment",
+      "barcode",
+      "date",
+      "footer"
+    ]
+  },
+  "store": "Market Ridge",
+  "date": "06/16/2024",
+  "receipt_id": "11234517",
+  "branch": "0142",
+  "checkout": "15",
+  "phone": "(614) 555-0142",
+  "fax": "",
+  "address": "820 Market Ridge Way\nBrookmere, OH 43000",
+  "email": "",
+  "domain": "marketridge.example",
+  "items": [
+    {
+      "code": "990000000000",
+      "name": "GIFT CARD",
+      "quantity": 1.0,
+      "unit_price": 30.0,
+      "total": 30.0,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 30.0,
+  "vat_rate": 0.075,
+  "vat": 0.0,
+  "total": 30.0,
+  "barcode": "01421511234517",
+  "time": "08:06:11",
+  "payment_method": "CASH",
+  "big_box": {
+    "language": "english",
+    "currency": "USD",
+    "lane_operator": "55188",
+    "cash_tendered": 30.0,
+    "change": 0.0,
+    "account_last_four": "3059",
+    "approval_code": "TEST12",
+    "activation_reference": "DEMO0166",
+    "beginning_balance": 0.0,
+    "activation_amount": 30.0,
+    "ending_balance": 30.0
+  }
+}

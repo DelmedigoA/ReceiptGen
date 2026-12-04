@@ -280,6 +280,29 @@ def test_thermal_photo_option_is_rejected(
     assert not target.exists()
 
 
+def test_thermal_cli_accepts_explicit_english_font(tmp_path: Path) -> None:
+    """The CLI can pin a bundled English face for a thermal receipt."""
+    target = tmp_path / "thermal.png"
+    assert (
+        main(
+            [
+                "--layout",
+                "thermal",
+                "--thermal-font",
+                "noto-sans-mono",
+                "--seed",
+                "19",
+                "--no-noise",
+                "--no-rotation",
+                "--out",
+                str(target),
+            ]
+        )
+        == 0
+    )
+    assert target.is_file()
+
+
 @pytest.mark.parametrize("photo_flags", [[], ["--no-photo"]])
 def test_background_option_is_rejected_outside_fast_food(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], photo_flags: list[str]

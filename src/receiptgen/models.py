@@ -4,13 +4,24 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Literal
 
 from PIL import Image
-from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
 
+from .cafe_note import CafeNoteDetails
+from .closed_bill import ClosedBillDetails
 from .config import ReceiptConfig
+from .grocery_vat import GroceryVatDetails
 from .layout import Layout
 
 _RGB_FORMATS = frozenset({"JPEG", "PDF"})
@@ -39,7 +50,7 @@ class LineItem(BaseModel):
             unit-priced rows.
         modifiers: Child rows printed separately with their own optional charges.
         category: Produce or staple classification used by the produce preset.
-        weight_unit: Explicit weight unit recorded by the produce preset.
+        weight_unit: Explicit weight unit recorded by weight-aware presets.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -53,7 +64,7 @@ class LineItem(BaseModel):
     weighed_price: float | None = Field(default=None, ge=0)
     modifiers: tuple[ItemModifier, ...] = ()
     category: Literal["produce", "staple"] | None = None
-    weight_unit: Literal["lb"] | None = None
+    weight_unit: Literal["lb", "kg"] | None = None
 
     @model_serializer(mode="wrap")
     def _serialize(self, handler: SerializerFunctionWrapHandler):  # noqa: ANN202
@@ -88,6 +99,88 @@ class RestaurantCheck(BaseModel):
     suggested_gratuity: tuple[GratuitySuggestion, ...]
 
 
+class SettledTicketDetails(BaseModel):
+    """Order, ticket, and cash details printed on a settled restaurant ticket."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    server: str
+    station: int = Field(ge=1)
+    order_number: str
+    customer_name: str
+    guests: int = Field(ge=1)
+    ticket_number: int = Field(ge=1)
+    created_at: str
+    settled_at: str
+    cash_tendered: float = Field(ge=0)
+    change: float = Field(ge=0)
+
+
+class SplitSeat(BaseModel):
+    """One numbered seat and the amounts of its consecutive items."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    number: int = Field(ge=1)
+    item_count: int = Field(ge=1)
+    subtotal: float = Field(ge=0)
+    tax: float = Field(ge=0)
+    total: float = Field(ge=0)
+
+
+class SplitSeatDetails(BaseModel):
+    """Dining-room fields and seat totals for an unpaid check in USD."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    currency: Literal["USD"] = "USD"
+    server: str
+    table: str
+    seats: tuple[SplitSeat, ...] = Field(min_length=1)
+    suggested_gratuity: tuple[GratuitySuggestion, ...]
+
+
+class ComalitoCheck(BaseModel):
+    """Dine-in order fields printed by the Comalito layout."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    table: str
+    guests: int = Field(ge=1)
+    service_charge: float = Field(ge=0)
+    uen: str
+
+
+class TableServiceCheck(BaseModel):
+    """Dining-room and discount details for a paid restaurant receipt."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    server: str
+    table: str
+    order_number: int = Field(ge=1)
+    guests: int = Field(ge=1)
+    invoice: str
+    discount_rate: int = Field(ge=1, le=100)
+    discount: float = Field(ge=0)
+    saved: float = Field(ge=0)
+    vat_included: bool = False
+
+
+class PaidRestaurantCheck(BaseModel):
+    """Card settlement fields for a paid table-service check."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    server: str
+    table: str
+    card_brand: str
+    card_last_four: str = Field(pattern=r"^\d{4}$")
+    tip_rate: int = Field(gt=0, le=100)
+    tip: float = Field(ge=0)
+    final_total: float = Field(ge=0)
+
+
 class ProduceCheckout(BaseModel):
     """The market hours and cash reconciliation printed on a produce receipt."""
 
@@ -99,6 +192,77 @@ class ProduceCheckout(BaseModel):
     cashier: str | None = None
     cash_tendered: float = Field(ge=0)
     change: float = Field(ge=0)
+
+
+class RetailCheckout(BaseModel):
+    """Synthetic operator and card details printed on a retail receipt."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    operator: str
+    card_last_four: str
+    approval: str
+
+
+class CanteenCheckout(BaseModel):
+    """Card tender and UK VAT display fields for a paid canteen receipt."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    currency: Literal["GBP"] = "GBP"
+    language: Literal["english", "hebrew"] = "english"
+    prices_include_vat: Literal[True] = True
+    wordmark: str
+    vat_reference: str
+    card_last_four: str = Field(pattern=r"^[0-9]{4}$")
+    cashless_tendered: float = Field(ge=0)
+    cashier: str
+
+
+class BigBoxCheckout(BaseModel):
+    """Cash settlement and synthetic gift-card activation fields."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    language: Literal["english", "hebrew"]
+    currency: Literal["USD"] = "USD"
+    lane_operator: str
+    cash_tendered: float = Field(ge=0)
+    change: float = Field(ge=0)
+    account_last_four: str = Field(pattern=r"^[0-9]{4}$")
+    approval_code: str
+    activation_reference: str
+    beginning_balance: float = Field(default=0, ge=0)
+    activation_amount: float = Field(gt=0)
+    ending_balance: float = Field(gt=0)
+
+
+class KioskCheck(BaseModel):
+    """Self-order kiosk details and the card terminal slip printed beneath them.
+
+    Attributes:
+        buzz_number: Customer-facing queue number shown at the top.
+        order_type: ``TO STAY``/``TAKE AWAY`` (or the localized equivalent).
+        kiosk_ref: Kiosk transaction reference.
+        card_brand: Card network printed on the terminal slip.
+        card_last4: Last four digits of the masked card number.
+        approval: Terminal approval code.
+        merchant_id: Merchant identifier assigned by the acquirer.
+        terminal_id: Payment terminal identifier.
+        transaction_type: Terminal transaction description.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    buzz_number: str
+    order_type: str
+    kiosk_ref: str
+    card_brand: str
+    card_last4: str
+    approval: str
+    merchant_id: str
+    terminal_id: str
+    transaction_type: str
 
 
 class ReceiptData(BaseModel):
@@ -116,16 +280,30 @@ class ReceiptData(BaseModel):
         email: Merchant email address.
         domain: Merchant web domain.
         items: Printed line items.
-        subtotal: Sum of item and modifier totals before tax.
+        subtotal: Net amount before tax. UK canteen item prices include VAT.
+        subtotal: Sum of item and modifier totals before tax. Kiosk tickets
+            price menu items tax-inclusive, so their subtotal is the grand total.
         vat_rate: Tax rate applied to the subtotal.
-        vat: Tax amount.
+        vat: Tax amount. For kiosk tickets this is the portion included in
+            ``subtotal`` and ``total``.
         total: Final amount due.
         barcode: Machine-readable receipt value.
         time: Printed time of day, in the format used by the preset.
         payment_method: Tender printed on the receipt, such as ``VISA``.
         order_number: Customer-facing pickup number on fast-food receipts.
         restaurant: Table-service details for restaurant checks.
+        settled_ticket: Server, order, ticket, and payment details for a settled ticket.
+        split_seat: Seat breakdown and gratuity suggestions for a restaurant check.
+        grocery_vat: Item pack sizes, tax classes, and VAT invoice details.
+        cafe_note: French café transaction and included VAT details.
+        closed_bill: Cash tender, change, and closing details for a crêperie bill.
+        table_service: Table, invoice, discount, and savings for discounted checks.
+        paid_restaurant: Selected tip and card settlement for paid checks.
         produce: Market hours and cash checkout details for produce receipts.
+        retail: Operator and masked card details for general retail receipts.
+        canteen: Currency, VAT convention, and card checkout for UK canteen receipts.
+        big_box: Big-box cash settlement and gift-card activation details.
+        kiosk: Queue, kiosk, and card-terminal details for kiosk tickets.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -149,8 +327,122 @@ class ReceiptData(BaseModel):
     time: str | None = None
     payment_method: str | None = None
     order_number: str | None = None
+    cafe_order_time: str | None = None
+    cafe_cashier: str | None = None
+    cafe_waiter: str | None = None
+    cafe_tax_cents: int | None = None
+    cafe_rounding_cents: int | None = None
+    cafe_tender_cents: int | None = None
+    cafe_change_cents: int | None = None
     restaurant: RestaurantCheck | None = None
+    settled_ticket: SettledTicketDetails | None = None
+    split_seat: SplitSeatDetails | None = None
+    grocery_vat: GroceryVatDetails | None = None
+    cafe_note: CafeNoteDetails | None = None
+    closed_bill: ClosedBillDetails | None = None
+    comalito: ComalitoCheck | None = None
+    service_charge: float | None = None
+    table_service: TableServiceCheck | None = None
+    paid_restaurant: PaidRestaurantCheck | None = None
+    canteen: CanteenCheckout | None = None
     produce: ProduceCheckout | None = None
+    retail: RetailCheckout | None = None
+
+    @model_validator(mode="after")
+    def _validate_settled_ticket_totals(self) -> ReceiptData:
+        """Keep the printed item, tax, total, and cash values consistent."""
+        if self.settled_ticket is None:
+            return self
+        cents = Decimal("0.01")
+        subtotal = sum((Decimal(str(item.total)) for item in self.items), Decimal(0))
+        tax = (subtotal * Decimal(str(self.vat_rate))).quantize(cents, rounding=ROUND_HALF_UP)
+        total = subtotal + tax
+        paid = Decimal(str(self.settled_ticket.cash_tendered))
+        change = Decimal(str(self.settled_ticket.change))
+        actual = tuple(
+            Decimal(str(value)).quantize(cents) for value in (self.subtotal, self.vat, self.total)
+        )
+        if actual != (subtotal, tax, total):
+            raise ValueError("settled-ticket subtotal, tax, and total must reconcile")
+        if (paid - change).quantize(cents) != total:
+            raise ValueError("settled-ticket cash tender and change must reconcile with total")
+        return self
+
+    @model_validator(mode="after")
+    def _validate_closed_bill_totals(self) -> ReceiptData:
+        """Require whole-rupiah amounts and a balanced cash transaction."""
+        if self.closed_bill is None:
+            return self
+        rows = tuple(Decimal(str(item.total)) for item in self.items)
+        subtotal = Decimal(str(self.subtotal))
+        total = Decimal(str(self.total))
+        tendered = Decimal(str(self.closed_bill.cash_tendered))
+        change = Decimal(str(self.closed_bill.change))
+        if any(amount != amount.to_integral_value() for amount in (*rows, tendered, change)):
+            raise ValueError("closed-bill amounts must be whole rupiah")
+        if subtotal != sum(rows) or total != subtotal or self.vat != 0 or self.vat_rate != 0:
+            raise ValueError("closed-bill item charges must match the tax-free total")
+        if tendered - change != total:
+            raise ValueError("closed-bill cash tender and change must reconcile with total")
+        return self
+
+    @model_validator(mode="after")
+    def _validate_table_service_totals(self) -> ReceiptData:
+        """Keep a discounted dining total consistent with its printed rows."""
+        if self.table_service is None:
+            return self
+        cents = Decimal("0.01")
+        subtotal = sum((Decimal(str(item.total)) for item in self.items), Decimal(0))
+        discount = (subtotal * self.table_service.discount_rate / 100).quantize(
+            cents, rounding=ROUND_HALF_UP
+        )
+        taxable = subtotal - discount
+        if self.table_service.vat_included:
+            total = taxable
+            tax = (
+                total * Decimal(str(self.vat_rate)) / (1 + Decimal(str(self.vat_rate)))
+            ).quantize(cents, rounding=ROUND_HALF_UP)
+        else:
+            tax = (taxable * Decimal(str(self.vat_rate))).quantize(cents, rounding=ROUND_HALF_UP)
+            total = taxable + tax
+        actual = tuple(
+            Decimal(str(value))
+            for value in (
+                self.subtotal,
+                self.table_service.discount,
+                self.table_service.saved,
+                self.vat,
+                self.total,
+            )
+        )
+        if actual != (subtotal, discount, discount, tax, total):
+            raise ValueError("table-service subtotal, discount, tax, and total must reconcile")
+        return self
+
+    @model_validator(mode="after")
+    def _validate_paid_restaurant(self) -> ReceiptData:
+        """Reconcile a paid check's tip and authorized total to printed values."""
+        if self.paid_restaurant is None:
+            return self
+        cents = Decimal("0.01")
+        printed_tip = Decimal(str(self.paid_restaurant.tip))
+        printed_final = Decimal(str(self.paid_restaurant.final_total))
+        if printed_tip.quantize(cents, rounding=ROUND_HALF_UP) != printed_tip:
+            raise ValueError("paid restaurant tip must be recorded to cents")
+        if printed_final.quantize(cents, rounding=ROUND_HALF_UP) != printed_final:
+            raise ValueError("paid restaurant final_total must be recorded to cents")
+        expected_tip = (Decimal(str(self.subtotal)) * self.paid_restaurant.tip_rate / 100).quantize(
+            cents, rounding=ROUND_HALF_UP
+        )
+        if printed_tip != expected_tip:
+            raise ValueError("paid restaurant tip must match the selected rate and subtotal")
+        expected_final = Decimal(str(self.total)) + expected_tip
+        if printed_final != expected_final:
+            raise ValueError("paid restaurant final_total must include the tip")
+        return self
+
+    big_box: BigBoxCheckout | None = None
+    kiosk: KioskCheck | None = None
 
     @model_serializer(mode="wrap")
     def _serialize(self, handler: SerializerFunctionWrapHandler):  # noqa: ANN202
@@ -160,8 +452,40 @@ class ReceiptData(BaseModel):
             data.pop("order_number", None)
         if self.restaurant is None:
             data.pop("restaurant", None)
+        if self.settled_ticket is None:
+            data.pop("settled_ticket", None)
+        for key in ("split_seat", "grocery_vat", "cafe_note", "closed_bill"):
+            if data.get(key) is None:
+                data.pop(key, None)
+        if self.comalito is None:
+            data.pop("comalito", None)
+        if self.service_charge is None:
+            data.pop("service_charge", None)
+        if self.table_service is None:
+            data.pop("table_service", None)
+        if self.paid_restaurant is None:
+            data.pop("paid_restaurant", None)
+        if self.canteen is None:
+            data.pop("canteen", None)
         if self.produce is None:
             data.pop("produce", None)
+        if self.cafe_order_time is None:
+            for key in (
+                "cafe_order_time",
+                "cafe_cashier",
+                "cafe_waiter",
+                "cafe_tax_cents",
+                "cafe_rounding_cents",
+                "cafe_tender_cents",
+                "cafe_change_cents",
+            ):
+                data.pop(key, None)
+        if self.retail is None:
+            data.pop("retail", None)
+        if self.big_box is None:
+            data.pop("big_box", None)
+        if self.kiosk is None:
+            data.pop("kiosk", None)
         return data
 
     def as_dict(self) -> dict[str, object]:

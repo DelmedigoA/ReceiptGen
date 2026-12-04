@@ -35,7 +35,7 @@ Use `uv` for every Python command. Never run bare `python`, `pip`, `pytest`, or
 - `tests/` is the pytest suite, one module per area. The full suite runs in
   under 10 seconds.
 - `agents/` holds dataset and layout-extension guidance for agents, plus the
-  `receipt-layouts` skill. Use it when adding a new receipt family.
+  `receipt-layouts` skill. Use it when proposing or adding a new receipt family.
 - `notebooks/` holds the original notebook and assets. Reference only; it is not
   packaged.
 - `output/`, `dist/`, `.venv/`, and `augraphy_cache/` are generated or local.
@@ -68,6 +68,13 @@ Use `uv` for every Python command. Never run bare `python`, `pip`, `pytest`, or
   asking first.
 
 ## Receipt imitation and variation
+
+For a new layout proposal, use the
+[`receipt-layouts` reference selection workflow](agents/skills/receipt-layouts/SKILL.md#select-a-reference).
+If the user has not supplied a reference, select and inspect a receipt from
+the project's Hugging Face dataset before proposing the layout.
+Implement each new family in every language supported by ReceiptGen. Include
+an example image and matching JSON for each language in the preset's PR.
 
 For every new or revised receipt imitation, start with
 `agents/skills/receipt-imitation-review` and ask how the user wants to iterate.

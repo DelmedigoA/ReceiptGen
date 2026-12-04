@@ -1,0 +1,81 @@
+{
+  "seed": 11,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "hebrew-11.png",
+  "layout": {
+    "preset": "table-service",
+    "width": 530,
+    "height": 1050,
+    "text_size": 20,
+    "sections": [
+      "store",
+      "details",
+      "order_number",
+      "receipt_id",
+      "date",
+      "separator",
+      "items",
+      "summary",
+      "footer"
+    ]
+  },
+  "store": "שולחן העיר",
+  "date": "24/08/2025",
+  "receipt_id": "6064",
+  "branch": "1",
+  "checkout": "1",
+  "phone": "03-460-2465",
+  "fax": "03-196-6352",
+  "address": "רחוב אחד העם 55\nתל אביב - יפו",
+  "email": "orders@saffrontable.example",
+  "domain": "saffrontable.example",
+  "items": [
+    {
+      "code": "7406529136447",
+      "name": "לימונדה סחוטה",
+      "quantity": 1.0,
+      "unit_price": 20.0,
+      "total": 20.0,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7577534454695",
+      "name": "קרם ברולה",
+      "quantity": 1.0,
+      "unit_price": 33.0,
+      "total": 33.0,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7951390211298",
+      "name": "שקשוקה ירוקה",
+      "quantity": 1.0,
+      "unit_price": 80.0,
+      "total": 80.0,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 133.0,
+  "vat_rate": 0.18,
+  "vat": 17.24,
+  "total": 113.05,
+  "barcode": "T2G3STHESXHVZI2YN4",
+  "time": "09:07:14",
+  "payment_method": null,
+  "table_service": {
+    "server": "תמר",
+    "table": "T4",
+    "order_number": 4,
+    "guests": 2,
+    "invoice": "6064",
+    "discount_rate": 15,
+    "discount": 19.95,
+    "saved": 19.95,
+    "vat_included": true
+  }
+}

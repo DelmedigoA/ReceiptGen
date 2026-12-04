@@ -37,6 +37,7 @@ class Section(StrEnum):
     BARCODE = "barcode"
     ORDER_NUMBER = "order_number"
     GRATUITY = "gratuity"
+    CARD_SLIP = "card_slip"
 
 
 class LayoutPreset(StrEnum):
@@ -48,8 +49,45 @@ class LayoutPreset(StrEnum):
     FAST_FOOD = "fast-food"
     FAST_FOOD_HEBREW = "fast-food-hebrew"
     RESTAURANT = "restaurant"
+    SETTLED_TICKET = "settled-ticket"
+    SPLIT_SEAT = "split-seat"
+    GROCERY_VAT = "grocery-vat"
+    CAFE_NOTE = "cafe-note"
+    CLOSED_BILL = "closed-bill"
+    CAFE = "cafe"
+    COMALITO = "comalito"
+    TABLE_SERVICE = "table-service"
+    RESTAURANT_CHECK = "restaurant-check"
+    RESTAURANT_CHECK_HEBREW = "restaurant-check-hebrew"
+    RETAIL = "retail"
+    CANTEEN_UK = "canteen-uk"
+    BIG_BOX = "big-box"
+    KIOSK = "kiosk"
+    KIOSK_HEBREW = "kiosk-hebrew"
     PRODUCE = "produce"
     INFINITE = "infinite"
+
+
+BILINGUAL_RECEIPT_PRESETS: Final = (
+    LayoutPreset.SETTLED_TICKET,
+    LayoutPreset.SPLIT_SEAT,
+    LayoutPreset.GROCERY_VAT,
+    LayoutPreset.CAFE_NOTE,
+    LayoutPreset.CLOSED_BILL,
+    LayoutPreset.CAFE,
+)
+
+CAMERA_PRESETS: Final = (
+    LayoutPreset.FAST_FOOD,
+    LayoutPreset.FAST_FOOD_HEBREW,
+    LayoutPreset.SETTLED_TICKET,
+    LayoutPreset.CLOSED_BILL,
+    LayoutPreset.RETAIL,
+    LayoutPreset.CANTEEN_UK,
+    LayoutPreset.BIG_BOX,
+    LayoutPreset.KIOSK,
+    LayoutPreset.KIOSK_HEBREW,
+)
 
 
 #: Section order used by the original notebook and published dataset.
@@ -125,6 +163,71 @@ RESTAURANT_SECTIONS: Final[tuple[Section, ...]] = (
     Section.GRATUITY,
 )
 
+#: Section order used by a settled restaurant ticket.
+SETTLED_TICKET_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.ORDER_NUMBER,
+    Section.SEPARATOR,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.FOOTER,
+)
+
+CAFE_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.RECEIPT_ID,
+    Section.DATE,
+    Section.SEPARATOR,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.FOOTER,
+)
+
+#: Paid restaurant check with a centered mark, table details, and discount summary.
+TABLE_SERVICE_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.ORDER_NUMBER,
+    Section.RECEIPT_ID,
+    Section.DATE,
+    Section.SEPARATOR,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.FOOTER,
+)
+
+_CHECKOUT_SECTIONS: Final = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.FOOTER,
+)
+_CHECK_SECTIONS: Final = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.FOOTER,
+)
+
+#: Section order for a paid restaurant check with a handwritten tip and signature.
+RESTAURANT_CHECK_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.RECEIPT_ID,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.GRATUITY,
+)
+
 #: Section order for a produce-market checkout with transaction details at the foot.
 PRODUCE_SECTIONS: Final[tuple[Section, ...]] = (
     Section.STORE,
@@ -135,6 +238,57 @@ PRODUCE_SECTIONS: Final[tuple[Section, ...]] = (
     Section.RECEIPT_ID,
     Section.FOOTER,
 )
+
+#: General merchandise checkout with a card block and transaction barcode.
+RETAIL_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.RECEIPT_ID,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.BARCODE,
+    Section.DATE,
+    Section.FOOTER,
+)
+
+#: Section order for a self-order kiosk ticket followed by a card terminal slip.
+KIOSK_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.ORDER_NUMBER,
+    Section.STORE,
+    Section.RECEIPT_ID,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.CARD_SLIP,
+    Section.FOOTER,
+)
+
+#: Section order for a big-box cash sale with a gift-card activation.
+BIG_BOX_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.RECEIPT_ID,
+    Section.STORE,
+    Section.DETAILS,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.BARCODE,
+    Section.DATE,
+    Section.FOOTER,
+)
+
+#: Paid UK canteen receipt with an explicit VAT breakdown and tender footer.
+CANTEEN_UK_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.RECEIPT_ID,
+)
+
+#: The Hebrew kiosk keeps the same order with mirrored RTL columns.
+KIOSK_HEBREW_SECTIONS: Final[tuple[Section, ...]] = KIOSK_SECTIONS
 
 #: Presets that the default random sampler may choose. English presets are opt-in.
 RANDOM_PRESETS: Final[tuple[LayoutPreset, ...]] = (
@@ -342,11 +496,83 @@ _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
         text_size_divisor=IntRange.exact(20),
         sections=RESTAURANT_SECTIONS,
     ),
+    LayoutPreset.SETTLED_TICKET: _PresetDefaults(
+        width=IntRange.exact(420),
+        height=IntRange.exact(620),
+        text_size_divisor=IntRange.exact(24),
+        sections=SETTLED_TICKET_SECTIONS,
+    ),
+    LayoutPreset.SPLIT_SEAT: _PresetDefaults(
+        width=IntRange.exact(500),
+        height=IntRange.exact(1040),
+        text_size_divisor=IntRange.exact(27),
+        sections=_CHECK_SECTIONS,
+    ),
+    LayoutPreset.GROCERY_VAT: _PresetDefaults(
+        width=IntRange.exact(398),
+        height=IntRange.exact(920),
+        text_size_divisor=IntRange.exact(21),
+        sections=_CHECKOUT_SECTIONS,
+    ),
+    LayoutPreset.CAFE_NOTE: _PresetDefaults(
+        width=IntRange.exact(504),
+        height=IntRange.exact(750),
+        text_size_divisor=IntRange.exact(26),
+        sections=_CHECK_SECTIONS,
+    ),
+    LayoutPreset.CLOSED_BILL: _PresetDefaults(
+        width=IntRange.exact(620),
+        height=IntRange.exact(800),
+        text_size_divisor=IntRange.exact(24),
+        sections=_CHECKOUT_SECTIONS,
+    ),
+    LayoutPreset.CAFE: _PresetDefaults(
+        width=IntRange.exact(735),
+        height=IntRange.exact(1346),
+        text_size_divisor=IntRange.exact(24),
+        sections=CAFE_SECTIONS,
+    ),
+    LayoutPreset.COMALITO: _PresetDefaults(
+        width=IntRange.exact(392),
+        height=IntRange.exact(947),
+        text_size_divisor=IntRange.exact(18),
+        sections=RESTAURANT_SECTIONS,
+    ),
+    LayoutPreset.TABLE_SERVICE: _PresetDefaults(
+        width=IntRange.exact(530),
+        height=IntRange.exact(1050),
+        text_size_divisor=IntRange.exact(26),
+        sections=TABLE_SERVICE_SECTIONS,
+    ),
+    LayoutPreset.RESTAURANT_CHECK: _PresetDefaults(
+        width=IntRange.exact(660),
+        height=IntRange.exact(1260),
+        text_size_divisor=IntRange.exact(30),
+        sections=RESTAURANT_CHECK_SECTIONS,
+    ),
+    LayoutPreset.RESTAURANT_CHECK_HEBREW: _PresetDefaults(
+        width=IntRange.exact(660),
+        height=IntRange.exact(1260),
+        text_size_divisor=IntRange.exact(30),
+        sections=RESTAURANT_CHECK_SECTIONS,
+    ),
     LayoutPreset.PRODUCE: _PresetDefaults(
         width=IntRange(minimum=380, maximum=420),
         height=IntRange.exact(950),
         text_size_divisor=IntRange.exact(21),
         sections=PRODUCE_SECTIONS,
+    ),
+    LayoutPreset.CANTEEN_UK: _PresetDefaults(
+        width=IntRange(minimum=375, maximum=397),
+        height=IntRange.exact(750),
+        text_size_divisor=IntRange.exact(23),
+        sections=CANTEEN_UK_SECTIONS,
+    ),
+    LayoutPreset.BIG_BOX: _PresetDefaults(
+        width=IntRange(minimum=380, maximum=420),
+        height=IntRange.exact(780),
+        text_size_divisor=IntRange.exact(25),
+        sections=BIG_BOX_SECTIONS,
     ),
     LayoutPreset.FAST_FOOD: _PresetDefaults(
         width=IntRange(minimum=340, maximum=390),
@@ -359,6 +585,24 @@ _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
         height=IntRange(minimum=750, maximum=1000),
         text_size_divisor=IntRange(minimum=21, maximum=23),
         sections=FAST_FOOD_HEBREW_SECTIONS,
+    ),
+    LayoutPreset.RETAIL: _PresetDefaults(
+        width=IntRange.exact(400),
+        height=IntRange.exact(750),
+        text_size_divisor=IntRange.exact(25),
+        sections=RETAIL_SECTIONS,
+    ),
+    LayoutPreset.KIOSK: _PresetDefaults(
+        width=IntRange(minimum=390, maximum=430),
+        height=IntRange(minimum=1000, maximum=1200),
+        text_size_divisor=IntRange(minimum=26, maximum=28),
+        sections=KIOSK_SECTIONS,
+    ),
+    LayoutPreset.KIOSK_HEBREW: _PresetDefaults(
+        width=IntRange(minimum=390, maximum=430),
+        height=IntRange(minimum=1000, maximum=1200),
+        text_size_divisor=IntRange(minimum=26, maximum=28),
+        sections=KIOSK_HEBREW_SECTIONS,
     ),
 }
 
@@ -467,9 +711,84 @@ class LayoutConfig(BaseModel):
         return cls(preset=LayoutPreset.RESTAURANT)
 
     @classmethod
+    def settled_ticket(cls) -> Self:
+        """Return the bilingual settled restaurant-ticket layout."""
+        return cls(preset=LayoutPreset.SETTLED_TICKET)
+
+    @classmethod
+    def split_seat(cls) -> Self:
+        """Return a restaurant check itemized by guest seat."""
+        return cls(preset=LayoutPreset.SPLIT_SEAT)
+
+    @classmethod
+    def grocery_vat(cls) -> Self:
+        """Return the grocery receipt with a separate VAT invoice table."""
+        return cls(preset=LayoutPreset.GROCERY_VAT)
+
+    @classmethod
+    def cafe_note(cls) -> Self:
+        """Return the compact French café check."""
+        return cls(preset=LayoutPreset.CAFE_NOTE)
+
+    @classmethod
+    def closed_bill(cls) -> Self:
+        """Return the Indonesian cash-paid crêperie bill."""
+        return cls(preset=LayoutPreset.CLOSED_BILL)
+
+    @classmethod
+    def cafe(cls) -> Self:
+        """Return the dense English/ Hebrew café POS receipt layout."""
+        return cls(preset=LayoutPreset.CAFE)
+
+    @classmethod
+    def comalito(cls) -> Self:
+        """Return the fictional Comalito dine-in receipt layout."""
+        return cls(preset=LayoutPreset.COMALITO)
+
+    @classmethod
+    def table_service(cls) -> Self:
+        """Return the bilingual discounted table-service receipt layout."""
+        return cls(preset=LayoutPreset.TABLE_SERVICE)
+
+    @classmethod
+    def restaurant_check(cls) -> Self:
+        """Return the English/US paid table-service check."""
+        return cls(preset=LayoutPreset.RESTAURANT_CHECK)
+
+    @classmethod
+    def restaurant_check_hebrew(cls) -> Self:
+        """Return the Hebrew RTL paid table-service check."""
+        return cls(preset=LayoutPreset.RESTAURANT_CHECK_HEBREW)
+
+    @classmethod
+    def canteen_uk(cls) -> Self:
+        """Return the paid UK canteen layout."""
+        return cls(preset=LayoutPreset.CANTEEN_UK)
+
+    @classmethod
     def produce(cls) -> Self:
         """Return the English/US produce-market checkout."""
         return cls(preset=LayoutPreset.PRODUCE)
+
+    @classmethod
+    def retail(cls) -> Self:
+        """Opt into the bilingual general merchandise checkout layout."""
+        return cls(preset=LayoutPreset.RETAIL)
+
+    @classmethod
+    def big_box(cls) -> Self:
+        """Return the English/US big-box gift-card checkout."""
+        return cls(preset=LayoutPreset.BIG_BOX)
+
+    @classmethod
+    def kiosk(cls) -> Self:
+        """Return the English self-order kiosk ticket and card slip."""
+        return cls(preset=LayoutPreset.KIOSK)
+
+    @classmethod
+    def kiosk_hebrew(cls) -> Self:
+        """Return the Hebrew RTL self-order kiosk ticket and card slip."""
+        return cls(preset=LayoutPreset.KIOSK_HEBREW)
 
     def sample(
         self,

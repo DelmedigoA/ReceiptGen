@@ -45,7 +45,7 @@ the spacing around it stay fixed as the bend varies?”
 | Camera roll | Subtle | 82% of angles use a triangular distribution within ±2.5°; 18% are sampled uniformly within ±11°. |
 | Tabletop | Subtle | Reframe the same light-wood surface with a 1.10–1.42× crop. |
 | Shadows | Subtle | Bias direction toward the reference. Vary softness and strength within bounded ranges. |
-| Middle bend | Broad | Ridge position ranges from 1–99% of paper height, with either flex direction and independently sampled slope. 20% of receipts have almost no bend (0–0.07); the rest range from 0.13–0.72 strength. |
+| Middle bend | Broad | Ridge position starts at 1–99% of paper height, then moves out of 18–34% so it misses the pickup band and the cut edges. Either flex direction; slope ±0.16 plus a small quadratic curve. 20% of receipts have almost no overall curl (0–0.07); the rest range from 0.13–0.72. The fold is a 4–18° dihedral over a 1.0–2.8% transition. |
 | Edge legend | Broad | None 15%, left 20%, right 45%, both 20%. Each printed side samples wording and ink. |
 | Reverse print | Broad | Vary mirrored copy and placement; keep show-through faint with a 0.88–1.00 opacity multiplier. The QR artwork appears 80% of the time. |
 | Paper length | Broad | Fit to the order. The wider default range is 2–14 items. Explicit item bounds take priority. |
@@ -53,3 +53,18 @@ the spacing around it stay fixed as the bend varies?”
 
 These are the trial's current settings. Record any user-approved revisions
 with the exact comparison and settings after each review round.
+
+## Surface bend model
+
+The fast-food `bend` variation builds one paper surface and derives the
+warp, the shading, and the tabletop shadow from it. See
+`docs/bend-realism/README.md` for the parameter table and the before/after
+sheets.
+
+| Component | Treatment | Choices or bounds |
+| --- | --- | --- |
+| Cross-section | Broad | Flat contact zone 18–42% of paper width, both edges roll 0–27° independently, and the curl weakens by up to 45% toward one end. |
+| Fold | Broad | Dihedral 4–18°, transition 1.0–2.8% of paper height, position 17–84% after the pick-up band guard. |
+| Shading | Shared | One key light per receipt (azimuth −160° to −110°, elevation 34–58°) drives surface shading, the camera-light gradient, and the shadow direction. |
+| Shadows | Derived | Height bands for contact, mid, and lifted paper replace the single silhouette copy. |
+
