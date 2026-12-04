@@ -110,12 +110,13 @@ def _build_parser() -> argparse.ArgumentParser:
             "fast-food",
             "fast-food-hebrew",
             "restaurant",
+            "cafe",
             "produce",
             "infinite",
         ),
         default="random",
         help=(
-            "receipt layout (thermal, fast-food, fast-food-hebrew, restaurant, and produce "
+            "receipt layout (thermal, fast-food, fast-food-hebrew, restaurant, cafe, and produce "
             "use their own locale defaults)"
         ),
     )
@@ -308,8 +309,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     fast_food_layout = args.layout in ("fast-food", "fast-food-hebrew")
     infinite_layout = args.layout == "infinite"
-    if args.language is not None and not infinite_layout:
-        parser.error("--language requires --layout infinite")
+    if args.language is not None and not (infinite_layout or args.layout == "cafe"):
+        parser.error("--language requires --layout infinite or cafe")
     if infinite_layout and args.shuffle_sections:
         parser.error("--shuffle-sections cannot be combined with --layout infinite")
     if infinite_layout and args.photo is True:
@@ -352,6 +353,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "fast-food": LayoutConfig.fast_food(),
             "fast-food-hebrew": LayoutConfig.fast_food_hebrew(),
             "restaurant": LayoutConfig.restaurant(),
+            "cafe": LayoutConfig.cafe(),
             "produce": LayoutConfig.produce(),
             "infinite": LayoutConfig.infinite(language=args.language),
         }[args.layout]
@@ -370,6 +372,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "min_items": 4,
                 "vat_rate": 0.0825,
             }
+        if args.layout == "cafe" and args.language == "hebrew":
+            content_settings.update(language="hebrew", faker_locale="he_IL", direction="rtl")
         if args.items is not None:
             content_settings["min_items"], content_settings["max_items"] = args.items
         toggles = {None: True, "on": True, "off": False, "auto": "auto"}

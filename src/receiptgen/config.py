@@ -282,6 +282,19 @@ class ReceiptConfig(BaseModel):
                 "vat_rate": 0.0775,
                 **values,
             }
+
+        if preset == LayoutPreset.CAFE:
+            hebrew = values.get("language") == "hebrew"
+            return {
+                "language": "hebrew" if hebrew else "english",
+                "faker_locale": "he_IL" if hebrew else "en_SG",
+                "direction": "rtl" if hebrew else "ltr",
+                "min_items": 10,
+                "max_items": 14,
+                "max_product_name_length": 24,
+                "vat_rate": 0.09,
+                **values,
+            }
         if preset == LayoutPreset.PRODUCE:
             return {
                 "language": "english",
@@ -303,6 +316,11 @@ class ReceiptConfig(BaseModel):
             self.language != "english" or self.direction != "ltr"
         ):
             raise ValueError("produce requires English left-to-right content")
+        if self.layout.preset is LayoutPreset.CAFE and (
+            self.language not in ("english", "hebrew")
+            or self.direction != ("rtl" if self.language == "hebrew" else "ltr")
+        ):
+            raise ValueError("cafe supports English LTR or Hebrew RTL content")
         if self.layout.preset is LayoutPreset.INFINITE:
             width_range = self.layout.width or INFINITE_WIDTH_RANGE
             maximum_width = self.width if self.width is not None else width_range.maximum

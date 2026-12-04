@@ -149,6 +149,13 @@ class ReceiptData(BaseModel):
     time: str | None = None
     payment_method: str | None = None
     order_number: str | None = None
+    cafe_order_time: str | None = None
+    cafe_cashier: str | None = None
+    cafe_waiter: str | None = None
+    cafe_tax_cents: int | None = None
+    cafe_rounding_cents: int | None = None
+    cafe_tender_cents: int | None = None
+    cafe_change_cents: int | None = None
     restaurant: RestaurantCheck | None = None
     produce: ProduceCheckout | None = None
 
@@ -162,6 +169,17 @@ class ReceiptData(BaseModel):
             data.pop("restaurant", None)
         if self.produce is None:
             data.pop("produce", None)
+        if self.cafe_order_time is None:
+            for key in (
+                "cafe_order_time",
+                "cafe_cashier",
+                "cafe_waiter",
+                "cafe_tax_cents",
+                "cafe_rounding_cents",
+                "cafe_tender_cents",
+                "cafe_change_cents",
+            ):
+                data.pop(key, None)
         return data
 
     def as_dict(self) -> dict[str, object]:

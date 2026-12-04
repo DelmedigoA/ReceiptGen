@@ -7,6 +7,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from .cafe import CafeRenderer
 from .canvas import BLACK, Canvas
 from .catalog import Catalog
 from .config import ReceiptConfig
@@ -82,7 +83,9 @@ class Receipt:
             self._layout.preset,
             seed=self._seed,
         )
-        if self._layout.preset is LayoutPreset.RESTAURANT:
+        if self._layout.preset is LayoutPreset.CAFE:
+            CafeRenderer(data, self._layout, self._canvas).render()
+        elif self._layout.preset is LayoutPreset.RESTAURANT:
             RestaurantRenderer(data, self._layout, self._canvas).render()
         elif self._layout.preset is LayoutPreset.PRODUCE:
             ProduceRenderer(data, self._layout, self._canvas).render()

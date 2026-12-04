@@ -48,6 +48,7 @@ class LayoutPreset(StrEnum):
     FAST_FOOD = "fast-food"
     FAST_FOOD_HEBREW = "fast-food-hebrew"
     RESTAURANT = "restaurant"
+    CAFE = "cafe"
     PRODUCE = "produce"
     INFINITE = "infinite"
 
@@ -123,6 +124,18 @@ RESTAURANT_SECTIONS: Final[tuple[Section, ...]] = (
     Section.SUMMARY,
     Section.PAYMENT,
     Section.GRATUITY,
+)
+
+CAFE_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.RECEIPT_ID,
+    Section.DATE,
+    Section.SEPARATOR,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.FOOTER,
 )
 
 #: Section order for a produce-market checkout with transaction details at the foot.
@@ -342,6 +355,12 @@ _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
         text_size_divisor=IntRange.exact(20),
         sections=RESTAURANT_SECTIONS,
     ),
+    LayoutPreset.CAFE: _PresetDefaults(
+        width=IntRange.exact(735),
+        height=IntRange.exact(1346),
+        text_size_divisor=IntRange.exact(24),
+        sections=CAFE_SECTIONS,
+    ),
     LayoutPreset.PRODUCE: _PresetDefaults(
         width=IntRange(minimum=380, maximum=420),
         height=IntRange.exact(950),
@@ -465,6 +484,11 @@ class LayoutConfig(BaseModel):
     def restaurant(cls) -> Self:
         """Return the English/US table-service restaurant check."""
         return cls(preset=LayoutPreset.RESTAURANT)
+
+    @classmethod
+    def cafe(cls) -> Self:
+        """Return the dense English/ Hebrew café POS receipt layout."""
+        return cls(preset=LayoutPreset.CAFE)
 
     @classmethod
     def produce(cls) -> Self:
