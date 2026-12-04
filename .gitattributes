@@ -1,8 +1,0 @@
-src/receiptgen/cli.py merge=union
-src/receiptgen/config.py merge=union
-src/receiptgen/content.py merge=union
-src/receiptgen/generator.py merge=union
-src/receiptgen/layout.py merge=union
-src/receiptgen/models.py merge=union
-src/receiptgen/receipt.py merge=union
-src/receiptgen/__init__.py merge=union
