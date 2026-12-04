@@ -118,6 +118,7 @@ def _build_parser() -> argparse.ArgumentParser:
             "closed-bill",
             "cafe",
             "comalito",
+            "table-service",
             "produce",
             "infinite",
         ),
@@ -129,8 +130,8 @@ def _build_parser() -> argparse.ArgumentParser:
         choices=("english", "hebrew"),
         default=None,
         help=(
-            "pin the language for infinite, settled-ticket, split-seat, grocery-vat, "
-            "cafe-note, or closed-bill (default: English except infinite)"
+            "pin the language for a bilingual receipt layout "
+            "(default: English except infinite, which is seed-selected per receipt)"
         ),
     )
     font_group = parser.add_mutually_exclusive_group()
@@ -141,6 +142,11 @@ def _build_parser() -> argparse.ArgumentParser:
         "--settled-ticket-font", type=Path, help="font file for the settled-ticket layout"
     )
     parser.add_argument(
+        "--table-service-font",
+        type=Path,
+        help="explicit font file for a table-service receipt (default: Gisha Bold)",
+    )
+    parser.add_argument(
         "--shuffle-sections",
         type=_probability,
         default=0.0,
@@ -149,7 +155,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--noise",
         action=argparse.BooleanOptionalAction,
-        default=True,
+        default=None,
         help="apply scanner noise (default: enabled)",
     )
     parser.add_argument(
@@ -167,7 +173,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--rotation",
         action=argparse.BooleanOptionalAction,
-        default=True,
+        default=None,
         help="apply 2D/3D page rotation (default: enabled)",
     )
     parser.add_argument(
@@ -323,12 +329,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     fast_food_layout = args.layout in ("fast-food", "fast-food-hebrew")
     infinite_layout = args.layout == "infinite"
     bilingual_layout = args.layout in BILINGUAL_RECEIPT_PRESETS
-    if args.language is not None and not (infinite_layout or bilingual_layout):
+    table_service_layout = args.layout == "table-service"
+    if args.language is not None and not (
+        infinite_layout or bilingual_layout or table_service_layout
+    ):
         parser.error("--language requires infinite or a bilingual receipt layout")
     if args.font is not None and not bilingual_layout:
         parser.error("--font requires a bilingual receipt layout")
     if args.settled_ticket_font is not None and args.layout != "settled-ticket":
         parser.error("--settled-ticket-font requires --layout settled-ticket")
+    if args.table_service_font is not None and not table_service_layout:
+        parser.error("--table-service-font requires --layout table-service")
     if infinite_layout and args.shuffle_sections:
         parser.error("--shuffle-sections cannot be combined with --layout infinite")
     if args.layout not in CAMERA_PRESETS:
@@ -356,13 +367,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     output_format, out_is_file = _resolve_format(args.out, args.format, args.count, parser)
 
     try:
-        noise = NoiseConfig(
-            enabled=args.noise, probability=args.noise_probability, scope=args.noise_scope
+        noise = (
+            NoiseConfig(
+                enabled=args.noise, probability=args.noise_probability, scope=args.noise_scope
+            )
+            if args.noise is not None
+            else None
         )
-        rotation = RotationConfig(
-            enabled=args.rotation,
-            max_angle=args.max_angle,
-            perspective_probability=args.perspective_probability,
+        rotation = (
+            RotationConfig(
+                enabled=args.rotation,
+                max_angle=args.max_angle,
+                perspective_probability=args.perspective_probability,
+            )
+            if args.rotation is not None
+            else None
         )
         layout = {
             "random": LayoutConfig(),
@@ -379,6 +398,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "closed-bill": LayoutConfig.closed_bill(),
             "cafe": LayoutConfig.cafe(),
             "comalito": LayoutConfig.comalito(),
+            "table-service": LayoutConfig.table_service(),
             "produce": LayoutConfig.produce(),
             "infinite": LayoutConfig.infinite(language=args.language),
         }[args.layout]
@@ -399,6 +419,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             }
         if args.language is not None and bilingual_layout:
             content_settings["language"] = args.language
+        if args.layout == "table-service":
+            content_settings["language"] = args.language or "english"
+            content_settings["table_service_font"] = (
+                str(args.table_service_font) if args.table_service_font is not None else None
+            )
         if args.items is not None:
             content_settings["min_items"], content_settings["max_items"] = args.items
         toggles = {None: True, "on": True, "off": False, "auto": "auto"}
@@ -419,16 +444,19 @@ def main(argv: Sequence[str] | None = None) -> int:
             photo = PhotoConfig(enabled=args.photo is not False, background=args.background)
         elif args.photo is not None:
             photo = PhotoConfig(enabled=args.photo is not False)
-        config = ReceiptConfig(
-            layout=layout,
-            width=args.width,
-            noise=noise,
-            rotation=rotation,
-            photo=photo,
-            fast_food=fast_food,
-            semantic=SemanticConfig(enabled=args.semantic, profile_id=args.profile),
+        config_settings: dict[str, object] = {
+            "layout": layout,
+            "width": args.width,
+            "photo": photo,
+            "fast_food": fast_food,
+            "semantic": SemanticConfig(enabled=args.semantic, profile_id=args.profile),
             **content_settings,
-        )
+        }
+        if noise is not None:
+            config_settings["noise"] = noise
+        if rotation is not None:
+            config_settings["rotation"] = rotation
+        config = ReceiptConfig(**config_settings)  # type: ignore[arg-type]
         font = args.font or args.settled_ticket_font
         generator = ReceiptGenerator(
             config=config,

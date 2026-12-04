@@ -1,0 +1,81 @@
+{
+  "seed": 33,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "english-33.png",
+  "layout": {
+    "preset": "table-service",
+    "width": 530,
+    "height": 1050,
+    "text_size": 20,
+    "sections": [
+      "store",
+      "details",
+      "order_number",
+      "receipt_id",
+      "date",
+      "separator",
+      "items",
+      "summary",
+      "footer"
+    ]
+  },
+  "store": "THE FIG ROOM",
+  "date": "5/12/25",
+  "receipt_id": "5580",
+  "branch": "1",
+  "checkout": "1",
+  "phone": "(646) 555-4376",
+  "fax": "(646) 555-8206",
+  "address": "829 Orchard Street\nNew York, NY 10012",
+  "email": "orders@saffrontable.example",
+  "domain": "saffrontable.example",
+  "items": [
+    {
+      "code": "7529063174166",
+      "name": "Pickled Carrots",
+      "quantity": 1.0,
+      "unit_price": 19.7,
+      "total": 19.7,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7989745304026",
+      "name": "Tomatillo Rice",
+      "quantity": 1.0,
+      "unit_price": 23.3,
+      "total": 23.3,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7953427894293",
+      "name": "Tomatillo Rice",
+      "quantity": 1.0,
+      "unit_price": 10.3,
+      "total": 10.3,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 53.3,
+  "vat_rate": 0.0885,
+  "vat": 2.36,
+  "total": 29.01,
+  "barcode": "8208587660506125",
+  "time": "8:36:36 AM",
+  "payment_method": null,
+  "table_service": {
+    "server": "Mira",
+    "table": "T5",
+    "order_number": 2,
+    "guests": 4,
+    "invoice": "5580",
+    "discount_rate": 50,
+    "discount": 26.65,
+    "saved": 26.65,
+    "vat_included": false
+  }
+}

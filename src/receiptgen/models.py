@@ -151,6 +151,22 @@ class ComalitoCheck(BaseModel):
     uen: str
 
 
+class TableServiceCheck(BaseModel):
+    """Dining-room and discount details for a paid restaurant receipt."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    server: str
+    table: str
+    order_number: int = Field(ge=1)
+    guests: int = Field(ge=1)
+    invoice: str
+    discount_rate: int = Field(ge=1, le=100)
+    discount: float = Field(ge=0)
+    saved: float = Field(ge=0)
+    vat_included: bool = False
+
+
 class ProduceCheckout(BaseModel):
     """The market hours and cash reconciliation printed on a produce receipt."""
 
@@ -193,6 +209,7 @@ class ReceiptData(BaseModel):
         grocery_vat: Item pack sizes, tax classes, and VAT invoice details.
         cafe_note: French café transaction and included VAT details.
         closed_bill: Cash tender, change, and closing details for a crêperie bill.
+        table_service: Table, invoice, discount, and savings for discounted checks.
         produce: Market hours and cash checkout details for produce receipts.
     """
 
@@ -232,6 +249,7 @@ class ReceiptData(BaseModel):
     closed_bill: ClosedBillDetails | None = None
     comalito: ComalitoCheck | None = None
     service_charge: float | None = None
+    table_service: TableServiceCheck | None = None
     produce: ProduceCheckout | None = None
 
     @model_validator(mode="after")
@@ -272,6 +290,39 @@ class ReceiptData(BaseModel):
             raise ValueError("closed-bill cash tender and change must reconcile with total")
         return self
 
+    @model_validator(mode="after")
+    def _validate_table_service_totals(self) -> ReceiptData:
+        """Keep a discounted dining total consistent with its printed rows."""
+        if self.table_service is None:
+            return self
+        cents = Decimal("0.01")
+        subtotal = sum((Decimal(str(item.total)) for item in self.items), Decimal(0))
+        discount = (subtotal * self.table_service.discount_rate / 100).quantize(
+            cents, rounding=ROUND_HALF_UP
+        )
+        taxable = subtotal - discount
+        if self.table_service.vat_included:
+            total = taxable
+            tax = (
+                total * Decimal(str(self.vat_rate)) / (1 + Decimal(str(self.vat_rate)))
+            ).quantize(cents, rounding=ROUND_HALF_UP)
+        else:
+            tax = (taxable * Decimal(str(self.vat_rate))).quantize(cents, rounding=ROUND_HALF_UP)
+            total = taxable + tax
+        actual = tuple(
+            Decimal(str(value))
+            for value in (
+                self.subtotal,
+                self.table_service.discount,
+                self.table_service.saved,
+                self.vat,
+                self.total,
+            )
+        )
+        if actual != (subtotal, discount, discount, tax, total):
+            raise ValueError("table-service subtotal, discount, tax, and total must reconcile")
+        return self
+
     @model_serializer(mode="wrap")
     def _serialize(self, handler: SerializerFunctionWrapHandler):  # noqa: ANN202
         """Omit preset-specific fields from layouts that never use them."""
@@ -289,6 +340,8 @@ class ReceiptData(BaseModel):
             data.pop("comalito", None)
         if self.service_charge is None:
             data.pop("service_charge", None)
+        if self.table_service is None:
+            data.pop("table_service", None)
         if self.produce is None:
             data.pop("produce", None)
         if self.cafe_order_time is None:

@@ -23,6 +23,7 @@ from .renderer import ReceiptRenderer
 from .restaurant import RestaurantRenderer
 from .settled_ticket import SettledTicketRenderer
 from .split_seat import SplitSeatRenderer
+from .table_service import TableServiceRenderer
 
 _PRESET_RENDERERS = {
     LayoutPreset.CAFE: CafeRenderer,
@@ -82,6 +83,8 @@ class Receipt:
                 LayoutPreset.GROCERY_VAT: 36,
                 LayoutPreset.SPLIT_SEAT: 44,
                 LayoutPreset.COMALITO: 48,
+                LayoutPreset.TABLE_SERVICE: 35,
+                LayoutPreset.PRODUCE: 32,
             }.get(layout.preset, BLACK),
             horizontal_scale={
                 LayoutPreset.FAST_FOOD: 0.75,
@@ -115,6 +118,8 @@ class Receipt:
         )
         if self._layout.preset is LayoutPreset.COMALITO:
             ComalitoRenderer(data, self._canvas).render()
+        elif self._layout.preset is LayoutPreset.TABLE_SERVICE:
+            TableServiceRenderer(data, self._layout, self._canvas).render()
         elif renderer := _PRESET_RENDERERS.get(self._layout.preset):
             renderer(data, self._layout, self._canvas).render()
         else:

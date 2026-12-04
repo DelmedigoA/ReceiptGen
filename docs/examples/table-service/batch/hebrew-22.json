@@ -1,0 +1,81 @@
+{
+  "seed": 22,
+  "noisy": false,
+  "rotated": false,
+  "photo": false,
+  "image": "hebrew-22.png",
+  "layout": {
+    "preset": "table-service",
+    "width": 530,
+    "height": 1050,
+    "text_size": 20,
+    "sections": [
+      "store",
+      "details",
+      "order_number",
+      "receipt_id",
+      "date",
+      "separator",
+      "items",
+      "summary",
+      "footer"
+    ]
+  },
+  "store": "הגפן והזעתר",
+  "date": "12/06/2026",
+  "receipt_id": "3120",
+  "branch": "1",
+  "checkout": "1",
+  "phone": "03-529-9207",
+  "fax": "03-430-7230",
+  "address": "רחוב אחד העם 28\nתל אביב - יפו",
+  "email": "orders@saffrontable.example",
+  "domain": "saffrontable.example",
+  "items": [
+    {
+      "code": "7875332463758",
+      "name": "לחם מחמצת",
+      "quantity": 1.0,
+      "unit_price": 28.0,
+      "total": 28.0,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7673626687417",
+      "name": "מלבי ופירות העונה",
+      "quantity": 1.0,
+      "unit_price": 40.0,
+      "total": 40.0,
+      "weighed": false,
+      "weighed_price": null
+    },
+    {
+      "code": "7576863547478",
+      "name": "ניוקי חמאה ומרווה",
+      "quantity": 1.0,
+      "unit_price": 57.0,
+      "total": 57.0,
+      "weighed": false,
+      "weighed_price": null
+    }
+  ],
+  "subtotal": 125.0,
+  "vat_rate": 0.18,
+  "vat": 16.21,
+  "total": 106.25,
+  "barcode": "K-HEPS6G-PZEADWOET",
+  "time": "13:08:02",
+  "payment_method": null,
+  "table_service": {
+    "server": "נועה",
+    "table": "T3",
+    "order_number": 22,
+    "guests": 4,
+    "invoice": "3120",
+    "discount_rate": 15,
+    "discount": 18.75,
+    "saved": 18.75,
+    "vat_included": true
+  }
+}

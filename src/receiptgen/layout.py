@@ -55,6 +55,7 @@ class LayoutPreset(StrEnum):
     CLOSED_BILL = "closed-bill"
     CAFE = "cafe"
     COMALITO = "comalito"
+    TABLE_SERVICE = "table-service"
     PRODUCE = "produce"
     INFINITE = "infinite"
 
@@ -173,6 +174,20 @@ CAFE_SECTIONS: Final[tuple[Section, ...]] = (
     Section.FOOTER,
 )
 
+#: Paid restaurant check with a centered mark, table details, and discount summary.
+TABLE_SERVICE_SECTIONS: Final[tuple[Section, ...]] = (
+    Section.STORE,
+    Section.DETAILS,
+    Section.ORDER_NUMBER,
+    Section.RECEIPT_ID,
+    Section.DATE,
+    Section.SEPARATOR,
+    Section.ITEMS,
+    Section.SUMMARY,
+    Section.PAYMENT,
+    Section.FOOTER,
+)
+
 _CHECKOUT_SECTIONS: Final = (
     Section.STORE,
     Section.DETAILS,
@@ -188,7 +203,6 @@ _CHECK_SECTIONS: Final = (
     Section.SUMMARY,
     Section.FOOTER,
 )
-
 
 #: Section order for a produce-market checkout with transaction details at the foot.
 PRODUCE_SECTIONS: Final[tuple[Section, ...]] = (
@@ -449,6 +463,12 @@ _PRESET_DEFAULTS: Final[dict[LayoutPreset, _PresetDefaults]] = {
         text_size_divisor=IntRange.exact(18),
         sections=RESTAURANT_SECTIONS,
     ),
+    LayoutPreset.TABLE_SERVICE: _PresetDefaults(
+        width=IntRange.exact(530),
+        height=IntRange.exact(1050),
+        text_size_divisor=IntRange.exact(26),
+        sections=TABLE_SERVICE_SECTIONS,
+    ),
     LayoutPreset.PRODUCE: _PresetDefaults(
         width=IntRange(minimum=380, maximum=420),
         height=IntRange.exact(950),
@@ -607,6 +627,11 @@ class LayoutConfig(BaseModel):
     def comalito(cls) -> Self:
         """Return the fictional Comalito dine-in receipt layout."""
         return cls(preset=LayoutPreset.COMALITO)
+
+    @classmethod
+    def table_service(cls) -> Self:
+        """Return the bilingual discounted table-service receipt layout."""
+        return cls(preset=LayoutPreset.TABLE_SERVICE)
 
     @classmethod
     def produce(cls) -> Self:

@@ -273,12 +273,21 @@ or the `ReceiptConfig.language` field. Each example has a matching JSON sidecar.
 | `grocery-vat` | ZAR checkout with pack sizes, a weighed row, and a separate VAT table | [Image](docs/examples/grocery-vat/english.png) · [JSON](docs/examples/grocery-vat/english.json) | [Image](docs/examples/grocery-vat/hebrew.png) · [JSON](docs/examples/grocery-vat/hebrew.json) |
 | `cafe-note` | French café check with a slanted wordmark, euro total, and tax-inclusive prices | [Image](docs/examples/cafe-note/english.png) · [JSON](docs/examples/cafe-note/english.json) | [Image](docs/examples/cafe-note/hebrew.png) · [JSON](docs/examples/cafe-note/hebrew.json) |
 | `closed-bill` | Crêperie check with whole-rupiah amounts, cash tender, change, and a closing timestamp | [Image](docs/examples/closed-bill/english.png) · [JSON](docs/examples/closed-bill/english.json) | [Image](docs/examples/closed-bill/hebrew.png) · [JSON](docs/examples/closed-bill/hebrew.json) |
+| `table-service` | Flat restaurant check with a leaf mark, lunch discount, and savings line; English adds US sales tax, Hebrew includes VAT | [Image](docs/examples/table-service/english.png) · [JSON](docs/examples/table-service/english.json) | [Image](docs/examples/table-service/hebrew.png) · [JSON](docs/examples/table-service/hebrew.json) |
 
 ```sh
 uv run receiptgen --layout split-seat --language hebrew --seed 50 --items 5 \
   --no-photo --no-noise --no-rotation --json -o split-seat.png
+uv run --locked receiptgen --layout table-service --language english --seed 22 \
+  --no-photo --no-noise --no-rotation --json -o english-generated.png
+uv run --locked receiptgen --layout table-service --language hebrew --seed 22 \
+  --no-photo --no-noise --no-rotation --json -o hebrew.png
 ```
 
 Use `--font PATH` to supply a body typeface. The fonts must support the selected
-language. The [layout review notes](docs/receipts/README.md) provide each
-example's seed, item count, reference, and variation details.
+language. `table-service` defaults to Gisha Bold; use `--table-service-font PATH`
+to override it. The [layout review notes](docs/receipts/README.md) provide each
+example's seed, item count, reference, and variation details. The
+[table-service reference and replay bundle](assets/imitations/table-service/)
+preserves the original visual study.
+
