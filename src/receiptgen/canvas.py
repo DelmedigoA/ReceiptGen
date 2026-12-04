@@ -28,6 +28,9 @@ def text_height(font: ImageFont.FreeTypeFont, text: str) -> int:
     This reproduces the original measurement, including the font's ink offset,
     because layout coordinates depend on it.
     """
+    if "\n" in text:
+        lines = text.splitlines()
+        return sum(text_height(font, line) for line in lines)
     ascent, descent = font.getmetrics()
     (_, _), (_, offset_y) = font.font.getsize(text)
     return ascent - offset_y + descent
@@ -116,7 +119,12 @@ class Canvas:
         """Reduce ``preferred`` until ``text`` fits the available width."""
         limit = self.width if max_width is None else max_width
         size = max(minimum, preferred)
-        while size > minimum and self._font(size).getlength(text) * self._horizontal_scale > limit:
+        while (
+            size > minimum
+            and max((self._font(size).getlength(line) for line in text.splitlines()), default=0.0)
+            * self._horizontal_scale
+            > limit
+        ):
             size -= 1
         return size
 
@@ -139,7 +147,8 @@ class Canvas:
         original layout's positioning scheme.
         """
         font = self._font(font_size)
-        gap = self.width - font.getlength(text) * self._horizontal_scale
+        width = max((font.getlength(line) for line in text.splitlines()), default=0.0)
+        gap = self.width - width * self._horizontal_scale
         x = int(gap / x_factor) + x_offset
         self.text_at(text, x=x, font_size=font_size, fill=fill, bold=bold, direction=direction)
 
@@ -162,6 +171,19 @@ class Canvas:
         ``direction`` overrides the canvas direction for one line. Use it for
         an LTR timestamp on an otherwise RTL receipt.
         """
+        if "\n" in text:
+            lines = text.splitlines()
+            for index, line in enumerate(lines):
+                self.text_at(
+                    line,
+                    x=x,
+                    font_size=font_size,
+                    fill=fill,
+                    direction=direction,
+                )
+                if index < len(lines) - 1:
+                    self.advance()
+            return
         font = self._font(font_size)
         text_direction = direction or self.direction
         stroke_width = 1 if bold else 0

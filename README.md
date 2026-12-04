@@ -305,10 +305,10 @@ to the order and defaults to 2–14 items. Item and price columns shift by a few
 pixels, and the gap above the pickup number varies slightly. Use `--items` to
 specify a count or range. Edge legends can appear on neither edge, either edge,
 or both. Reverse print varies the mirrored copy, layout, placement, and faint
-show-through. The current fast-food font candidate pool samples equally from
-Share Tech Mono, Till Check Mono, Till Mono, and IBM Plex Mono; the matched
-font crops are pending user approval. Use `--fast-food-font` to choose one
-font explicitly. All listed variations are on by default for fast-food; pass
+show-through. The default fast-food sampler keeps its original font behavior so
+existing seeds retain their output. Pass `--fast-food-font diverse` to opt into
+the expanded curated pool; `auto` retains the original sampler. Or name a face
+explicitly. All listed variations are on by default for fast-food; pass
 `--vary-fast-food` with a subset to choose components, or
 `--no-fast-food-variation` to disable them. Edge and reverse variation also
 work with `--no-photo`.
@@ -327,7 +327,8 @@ uv run receiptgen --layout fast-food-hebrew --seed 22 --json \
 
 The preset uses the bundled Hebrew fast-food catalogues and samples from Heebo,
 Heebo Medium, David Libre, Arial, and Gisha. Pass `--fast-food-font` to choose a
-face explicitly; English fast-food faces are rejected for this preset. The same
+face explicitly; English fast-food faces and the English-only `diverse` sampler
+are rejected for this preset. The same
 `--vary-fast-food`, `--stickers`, `--edge-print`, and `--items` options apply.
 
 [before and after examples](docs/examples/fast-food-hebrew/) use seed 22.
@@ -390,3 +391,67 @@ uv run --locked receiptgen --layout big-box --seed 22 --json \
 `ReceiptConfig(layout=LayoutConfig.big_box())` and set `language="hebrew"`
 for RTL print. Pass a single-font `FontBook` to the generator to override the
 default typeface.
+## Choose receipt fonts
+
+Font controls are opt-in and belong to the layout they affect. Without a font
+option, each preset keeps its existing typeface behavior and seeded output.
+Use `auto` for deterministic sampling from fonts selected for that layout and
+script, or pass a font name to pin it. English layouts accept `share-tech-mono`,
+`till-check-mono`, `till-mono`, `ibm-plex-mono`, and `noto-sans-mono`. Font
+names are checked against the receipt language and glyph coverage;
+generation reports unsupported characters instead of silently drawing missing
+glyph boxes.
+
+```sh
+uv run receiptgen --layout thermal --thermal-font auto --seed 42 -o thermal.png
+```
+
+The Python API uses the same layout-specific fields:
+
+```python
+from receiptgen import LayoutConfig, ReceiptConfig, ReceiptGenerator
+
+config = ReceiptConfig(
+    layout=LayoutConfig.thermal(),
+    language="english",
+    faker_locale="en_US",
+    direction="ltr",
+    thermal_font="noto-sans-mono",
+)
+receipt = ReceiptGenerator(config).generate(seed=42)
+```
+
+`--thermal-font`, `--restaurant-font`, `--produce-font`, and `--infinite-font`
+correspond to the matching layout. Python callers can also use `legacy_font`
+and `classic_font` after configuring `language="english"`.
+Fast-food keeps `--fast-food-font` and `FastFoodConfig.font`; `auto` preserves
+the original sampler and `diverse` opts into the expanded seeded pool. Infinite layouts
+sample English faces with `--infinite-font auto`; Hebrew designs keep their
+existing `font_index` selection. Pin `--language english` when choosing one
+explicit infinite font. All font files are bundled, so font selection works
+offline without installing fonts on the host.
+
+This change adds English selectors only. Hebrew rendering and its existing
+font choices are unchanged; Hebrew font diversity was not evaluated for this
+PR. The shared glyph check still validates Hebrew text against whichever font
+the existing Hebrew behavior selects. English `legacy` and `classic` selection
+is available in the Python API by setting `language="english"`,
+`faker_locale="en_US"`, and `direction="ltr"`; the CLI keeps `--language`
+limited to `infinite` for backward compatibility.
+
+The additional Noto Sans Mono files are from the [Google Fonts Noto Sans Mono
+repository](https://github.com/google/fonts/tree/main/ofl/notosansmono) and
+are distributed under the SIL Open Font License 1.1; the original license is
+bundled beside the font. Existing bundled Till Mono, Till Check Mono, IBM Plex
+Mono, Share Tech Mono, Assistant, Heebo, David Libre, and Alef files retain
+their original source notices; OFL files are bundled beside those fonts.
+VT323 and Spleen 8x16 were reviewed in the English visual comparison and
+excluded because their dense or pixel display forms reduce legibility at
+receipt sizes. Thermal Sans Mono
+was excluded pending a separate review of its GPL-2.0 license and unfinished
+glyph coverage.
+
+Matched clean and degraded examples, including identical fictional content
+and aligned glyph crops, are in
+[docs/font-comparison](docs/font-comparison/README.md). These are synthetic
+receipts, generated with ReceiptGen's normal synthetic-output safeguards.
